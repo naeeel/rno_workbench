@@ -54,6 +54,29 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 6. F5 — lihat bagian "F5 — arsip KPI harian" di bawah (yang menunggu dari user).
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
 
+## F7 — aturan Workable 13 Okt (14 Okt 2026)
+### F7-1 version control — lihat "Status singkat".
+### F7-2 Workable per BAND SATUAN (sumber: konfirmasi PIC 13 Okt; alasan reject Submission Plan 13 Okt menyebut band satuan)
+- Dinilai per L850/L900/L1800/L2100/L2300 (L700 hanya bila opsi "L700 = LB"), bukan LB/MB/HB. Kolom `SE L2100` dst.;
+  sheet Per band ikut band satuan.
+- `data/workable_daily_ambang.csv` kolom `profil,sumber`: **reviewer** (default, PIC 13 Okt "ambang toleransi reviewer"):
+  SE L850/L900 >1,1 · L1800/L2100 >1,5 · L2300 >1,9; Rank2 >20 semua band (**ASUMSI**: PIC tidak menyebut band); CQI >7;
+  QPSK <50 blokir (PIC 8 Okt, tidak dicabut). **spesifikasi 8 Okt** (pembanding): SE 1,0/1,5/1,7; Rank2 20/35/35; CQI >7;
+  QPSK <50. Profil dipilih di tab Workable (setting `workable_profil`); tiap run menghitung profil lain → kolom
+  `Status (<profil>)` + jumlah site berubah (log & Source).
+- **Avail stable** (PIC 13 Okt, ≥99%, blokir, semua profil): availability per band H-1..H-n (setting `avail_hari`, default 3)
+  dari PRS `L.Cell.Unavail.Dur.Sys` (4G_KPI_Daily), PMOWS `4G_NAV_Exclude_Project_KPI` (= Sys saja, setara PRS; ASUMSI
+  varian), arsip lama. Gagal → status **HOLD (Avail)** / kelas "HOLD · Avail <99%"; alasan di Failed KPI
+  ("Avail L2100 97.2% H-2 (thr >=99%)"). Tidak ada data → Avail stable = NO DATA → site lolos KPI jadi NO DATA (bukan PASS);
+  rencana tarik memisahkan "butuh availability". **Laptop: `state\archive` & `state\kpi` belum ada → semua NO DATA sampai
+  4G_KPI_Daily / PMOWS NAV masuk.** Riwayat KPI Status H-2/H-3 = KPI saja (tanpa Avail).
+- Mode lama (`WD.VERSI_LAMA`: kelompok + spesifikasi 8 Okt + tanpa Avail) dipakai gerbang regresi G4.16–G4.20, G6.2, G6.3.
+- Temuan PRS 8 Okt: KWG-1015/1017/1114 gagal SE L2100 (KWG-1015 dulu PASS lewat MB 1,64). **Koreksi:** CBI-8363 L2100
+  lolos (SE 1,504, CQI 9,9, Rank2 43, QPSK 11,8); site tetap tidak PASS karena L850 (SE 0,805, CQI 6,73, QPSK 59 → HOLD).
+- Sebaran KPI Status (G7.2, `python tests\run_gates_f7.py --detail`): 11 Okt lama PASS 70/FAIL 38/MARG 19/HOLD 20/ND 10 →
+  per band reviewer 51/50/25/21/10 → spesifikasi 52/50/24/21/10. 12 Okt lama 77/35/23/16/8 → reviewer 56/49/29/19/6 →
+  spesifikasi 59/46/28/19/7. Dengan Avail (arsip kosong): NO DATA 61 (11 Okt) / 62 (12 Okt).
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

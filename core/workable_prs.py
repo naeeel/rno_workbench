@@ -183,16 +183,21 @@ def per_band(df: pd.DataFrame, tdd_faktor: float = TDD_FAKTOR, log=print) -> pd.
                          "tdd": g["tdd"], "sumber": "PRS"})
 
 
-def tdd_sensitif(df: pd.DataFrame, hasil: pd.DataFrame, faktor=(0.60, 0.75), ambang_path=None) -> pd.DataFrame:
+def tdd_sensitif(df: pd.DataFrame, hasil: pd.DataFrame, faktor=(0.60, 0.75), ambang_path=None,
+                 avail: pd.DataFrame | None = None, tanggal: str | None = None) -> pd.DataFrame:
     """Tambah 'KPI Status @TDD f' untuk tiap faktor + 'SE HB TDD-sensitive' = 'ya' bila status berubah.
-    Faktor TDD masih perkiraan: kolom ini menunjukkan site mana yang vonisnya bergantung pada perkiraan itu."""
+    Faktor TDD masih perkiraan: kolom ini menunjukkan site mana yang vonisnya bergantung pada perkiraan itu.
+    avail/tanggal: data Avail stable yang sama dengan run utama (aturan aktif), supaya hanya faktor TDD yang berbeda."""
     from core import workable_daily as WD
     amb = WD.load_ambang(ambang_path or WD.AMBANG_CSV)
     kol = "Status KPI" if "Status KPI" in hasil.columns else "Status"
     out = hasil.copy()
     alt = []
     for f in faktor:
-        st = WD.nilai_site(per_band(df, f, log=lambda *_: None), amb).set_index("Site")["Status"]
+        pbf = per_band(df, f, log=lambda *_: None)
+        if ("Avail", "*") in amb and tanggal:
+            pbf = WD.tambah_avail(pbf, avail, tanggal)
+        st = WD.nilai_site(pbf, amb).set_index("Site")["Status"]
         c = f"KPI Status @TDD {f:.2f}"
         out[c] = out["Site"].map(st).fillna(out[kol])
         alt.append(c)
@@ -223,7 +228,8 @@ def ringkas(df: pd.DataFrame, pb: pd.DataFrame, tanggal: str, tdd_faktor: float)
         ("SE", "L.Thrp.bits.DL / (PRB.DL.Used.Avg × 180 kHz × 86400 s) — struktur sama dengan SE V2 PMOWS"),
         ("SE TDD (L2300)", f"Den × faktor {tdd_faktor:g} (porsi subframe DL) — PERKIRAAN sampai uji kesetaraan G4.21; "
                            "kolom 'SE HB TDD-sensitive' = status berubah bila faktor 0,60/0,75"),
-        ("Band", "dari nama cell XX4G<kode>: 09=L900, 85=L850, 18=L1800, 21=L2100, 23=L2300"),
+        ("Band", "dari nama cell XX4G<kode>: 09=L900, 85=L850, 18=L1800, 21=L2100, 23=L2300 — "
+                 + ("dinilai per band satuan (PIC 13 Okt)" if _WD.PER_BAND else "dinilai per kelompok LB/MB/HB (aturan lama)")),
         ("Not evaluated", "; ".join(tidak) or "-"),
         ("XL/SF", "PRS tidak memisahkan operator: semua cell Huawei dinilai satu baris per site (Tech = XL)"),
     ]

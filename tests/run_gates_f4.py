@@ -35,6 +35,16 @@ def gate(gid, desc):
     return deco
 
 
+def versi_lama(fn):
+    """Gerbang yang mengunci angka ATURAN LAMA (sebelum PIC 13 Okt: kelompok LB/MB/HB, spesifikasi 8 Okt, tanpa Avail)
+    — report cloud 9 Okt & tarikan uji 8 Okt. Aturan baru (band satuan) diuji di G7.x."""
+    def w():
+        from core import workable_daily as WD
+        with WD.aturan(**WD.VERSI_LAMA):
+            return fn()
+    return w
+
+
 def _archive():
     if "arch" in CTX:
         return CTX["arch"]
@@ -467,7 +477,8 @@ def g_prs_preset():
             ) if ok else ("FAIL", f"{bad[:3]} miss={miss[:3]} n={n}")
 
 
-@gate("G4.16", "Workable Daily: nilai per site×band = mesin draf SSH; urutan Workable→Hampir→Sulit→Jangan submit")
+@gate("G4.16", "(aturan lama) Workable Daily: nilai per site×band = mesin draf SSH; urutan Workable→Hampir→Sulit→Jangan submit")
+@versi_lama
 def g_workable():
     import pandas as pd
     from core import workable_daily as WD
@@ -499,6 +510,7 @@ def g_workable():
 
 
 @gate("G4.17", "Remaining SSH: SSH Tracker V2 dibaca dari pivot cache, 166 remaining (= pivot 164 + milestone 9/10), hygiene terpetakan")
+@versi_lama
 def g_ssh_tracker():
     from core import inbox, ssh_tracker as ST, workable_daily as WD
     f = FIX / "remaining_SSH_8oct_update.xlsx"
@@ -525,6 +537,7 @@ def g_ssh_tracker():
 
 
 @gate("G4.18", "Tarikan uji 8 Okt (4 site, Day, 29 Sep–7 Okt): cell nama ganda kosong dibuang, daily = hourly, lintas domain ditolak")
+@versi_lama
 def g_tarikan_uji():
     import pandas as pd
     from core import inbox, workable_daily as WD
@@ -572,7 +585,8 @@ def g_tql_sf():
 WPX = FIX / "workable_prs"
 
 
-@gate("G4.20", "Workable dari PRS: nama report unik, CSV Query Result dikenali, hasil = report cloud 9 Okt (164 site × 36 kolom)")
+@gate("G4.20", "(aturan lama) Workable dari PRS: nama report unik, CSV Query Result dikenali, hasil = report cloud 9 Okt (164 site × 36 kolom)")
+@versi_lama
 def g_workable_prs():
     import logging
     import re

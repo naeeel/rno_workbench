@@ -1,13 +1,50 @@
-kpi,band,op,ambang,peran,catatan
-SE,LB,>,1.0,nilai,SE > LB 1.0 (konfirmasi PIC 8 Okt 2026)
-SE,MB,>,1.5,nilai,SE > MB 1.5
-SE,HB,>,1.7,nilai,SE > HB 1.7
-CQI,LB,>,7.0,nilai,CQI > 7.0 semua band
-CQI,MB,>,7.0,nilai,
-CQI,HB,>,7.0,nilai,
-Rank2,LB,>,20,nilai,Rank2 > LB 20%
-Rank2,MB,>,35,nilai,Rank2 > MB 35%
-Rank2,HB,>,35,nilai,HB ikut ambang MB (konfirmasi PIC)
-QPSK,LB,<,50,blokir,"QPSK < 50, bila tidak: jangan submit"
-QPSK,MB,<,50,blokir,
-QPSK,HB,<,50,blokir,
+profil,kpi,band,op,ambang,peran,sumber,catatan
+reviewer,SE,L700,>,1.1,nilai,PIC 13 Okt,L700 dinilai hanya bila opsi 'L700 = LB' ON (ikut ambang L850/L900)
+reviewer,SE,L850,>,1.1,nilai,PIC 13 Okt,ambang toleransi reviewer
+reviewer,SE,L900,>,1.1,nilai,PIC 13 Okt,
+reviewer,SE,L1800,>,1.5,nilai,PIC 13 Okt,
+reviewer,SE,L2100,>,1.5,nilai,PIC 13 Okt,
+reviewer,SE,L2300,>,1.9,nilai,PIC 13 Okt,
+reviewer,Rank2,L700,>,20,nilai,PIC 13 Okt,ASUMSI: PIC tidak menyebut band → semua band
+reviewer,Rank2,L850,>,20,nilai,PIC 13 Okt,ASUMSI: semua band
+reviewer,Rank2,L900,>,20,nilai,PIC 13 Okt,ASUMSI: semua band
+reviewer,Rank2,L1800,>,20,nilai,PIC 13 Okt,ASUMSI: semua band
+reviewer,Rank2,L2100,>,20,nilai,PIC 13 Okt,ASUMSI: semua band
+reviewer,Rank2,L2300,>,20,nilai,PIC 13 Okt,ASUMSI: semua band
+reviewer,CQI,L700,>,7.0,nilai,PIC 13 Okt,semua band
+reviewer,CQI,L850,>,7.0,nilai,PIC 13 Okt,
+reviewer,CQI,L900,>,7.0,nilai,PIC 13 Okt,
+reviewer,CQI,L1800,>,7.0,nilai,PIC 13 Okt,
+reviewer,CQI,L2100,>,7.0,nilai,PIC 13 Okt,
+reviewer,CQI,L2300,>,7.0,nilai,PIC 13 Okt,
+reviewer,QPSK,L700,<,50,blokir,PIC 8 Okt,"QPSK < 50, bila tidak: HOLD (tidak dicabut PIC 13 Okt)"
+reviewer,QPSK,L850,<,50,blokir,PIC 8 Okt,
+reviewer,QPSK,L900,<,50,blokir,PIC 8 Okt,
+reviewer,QPSK,L1800,<,50,blokir,PIC 8 Okt,
+reviewer,QPSK,L2100,<,50,blokir,PIC 8 Okt,
+reviewer,QPSK,L2300,<,50,blokir,PIC 8 Okt,
+spesifikasi 8 Okt,SE,L700,>,1.0,nilai,PIC 8 Okt,LB
+spesifikasi 8 Okt,SE,L850,>,1.0,nilai,PIC 8 Okt,LB 1.0
+spesifikasi 8 Okt,SE,L900,>,1.0,nilai,PIC 8 Okt,LB 1.0
+spesifikasi 8 Okt,SE,L1800,>,1.5,nilai,PIC 8 Okt,MB 1.5
+spesifikasi 8 Okt,SE,L2100,>,1.5,nilai,PIC 8 Okt,MB 1.5
+spesifikasi 8 Okt,SE,L2300,>,1.7,nilai,PIC 8 Okt,HB 1.7
+spesifikasi 8 Okt,Rank2,L700,>,20,nilai,PIC 8 Okt,LB 20
+spesifikasi 8 Okt,Rank2,L850,>,20,nilai,PIC 8 Okt,LB 20
+spesifikasi 8 Okt,Rank2,L900,>,20,nilai,PIC 8 Okt,LB 20
+spesifikasi 8 Okt,Rank2,L1800,>,35,nilai,PIC 8 Okt,MB 35
+spesifikasi 8 Okt,Rank2,L2100,>,35,nilai,PIC 8 Okt,MB 35
+spesifikasi 8 Okt,Rank2,L2300,>,35,nilai,PIC 8 Okt,HB ikut MB 35
+spesifikasi 8 Okt,CQI,L700,>,7.0,nilai,PIC 8 Okt,semua band
+spesifikasi 8 Okt,CQI,L850,>,7.0,nilai,PIC 8 Okt,
+spesifikasi 8 Okt,CQI,L900,>,7.0,nilai,PIC 8 Okt,
+spesifikasi 8 Okt,CQI,L1800,>,7.0,nilai,PIC 8 Okt,
+spesifikasi 8 Okt,CQI,L2100,>,7.0,nilai,PIC 8 Okt,
+spesifikasi 8 Okt,CQI,L2300,>,7.0,nilai,PIC 8 Okt,
+spesifikasi 8 Okt,QPSK,L700,<,50,blokir,PIC 8 Okt,"QPSK < 50, bila tidak: HOLD"
+spesifikasi 8 Okt,QPSK,L850,<,50,blokir,PIC 8 Okt,
+spesifikasi 8 Okt,QPSK,L900,<,50,blokir,PIC 8 Okt,
+spesifikasi 8 Okt,QPSK,L1800,<,50,blokir,PIC 8 Okt,
+spesifikasi 8 Okt,QPSK,L2100,<,50,blokir,PIC 8 Okt,
+spesifikasi 8 Okt,QPSK,L2300,<,50,blokir,PIC 8 Okt,
+*,Avail,*,>=,99,blokir,PIC 13 Okt,"Avail stable: availability ≥ 99% per band pada H-1..H-n (n = AVAIL_HARI, default 3); berlaku untuk semua profil"

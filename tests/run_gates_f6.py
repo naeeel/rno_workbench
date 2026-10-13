@@ -31,6 +31,15 @@ def gate(gid, desc):
     return deco
 
 
+def versi_lama(fn):
+    """Gerbang yang mengunci angka ATURAN LAMA (sebelum PIC 13 Okt) — mis. fakta plan 'Workable by KPI = app 11 Okt'."""
+    def w():
+        from core import workable_daily as WD
+        with WD.aturan(**WD.VERSI_LAMA):
+            return fn()
+    return w
+
+
 def _workable(tracker, tanggal, snap=None, **kw):
     from core import ssh_tracker as ST, workable_daily as WD, workable_prs as WP
     df = WP.baca(sorted(FX.glob("4G_Workable_Daily_IP*.csv")), tanggal, log=q)
@@ -110,7 +119,8 @@ def _status_hari_csv(sites):
     return f
 
 
-@gate("G6.2", "Workable multi-hari: KPI Status H-1/H-2/H-3 dari arsip (hari kosong = NO DATA), PASS streak, Stabil = PASS 3 hari")
+@gate("G6.2", "(aturan lama) Workable multi-hari: KPI Status H-1/H-2/H-3 dari arsip (hari kosong = NO DATA), PASS streak, Stabil = PASS 3 hari")
+@versi_lama
 def g_multi():
     import duckdb
     import pandas as pd
@@ -261,7 +271,8 @@ def g_a2():
                     "arsip lama tetap ditulis (transisi)") if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
-@gate("G6.3", "Submission Plan: kolom dari nama kepala, Customer Site ID = Site ID Old, beda plan vs app, sheet 'Untuk Submission Plan'")
+@gate("G6.3", "(aturan lama) Submission Plan: kolom dari nama kepala, Customer Site ID = Site ID Old, beda plan vs app, sheet 'Untuk Submission Plan'")
+@versi_lama
 def g_plan():
     import pandas as pd
     from core import ssh_tracker as ST, submission_plan as SP, workable_daily as WD

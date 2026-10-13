@@ -1618,6 +1618,20 @@ class Workbench(tk.Tk):
             ttk.Label(row, text=t).pack(side="left", padx=(12, 4))
             ttk.Entry(row, textvariable=self.wd[k], width=w, font=S.F["mono"]).pack(side="left")
         ttk.Checkbutton(row, text="hanya site di tab Tarik", variable=self.wd_pakai_tarik).pack(side="left", padx=12)
+        # F7-2 aturan 13 Okt: band satuan; profil ambang (reviewer = default, spesifikasi 8 Okt = pembanding); Avail stable
+        import csv as _csv
+        try:
+            with open(ROOT / "data" / "workable_daily_ambang.csv", encoding="utf-8-sig", newline="") as fh:
+                profil = list(dict.fromkeys(r["profil"].strip() for r in _csv.DictReader(fh)
+                                            if (r.get("profil") or "*").strip() != "*"))
+        except (OSError, KeyError):
+            profil = ["reviewer"]
+        self.wd_profil = tk.StringVar(value=self.s.get("workable_profil", "reviewer"))
+        ttk.Label(row, text="Profil").pack(side="left", padx=(0, 4))
+        ttk.Combobox(row, textvariable=self.wd_profil, values=profil, width=16, state="readonly").pack(side="left")
+        self.wd_avail_hari = tk.StringVar(value=self.s.get("avail_hari", "3"))
+        ttk.Label(row, text="Avail ≥99% hari").pack(side="left", padx=(8, 4))
+        ttk.Entry(row, textvariable=self.wd_avail_hari, width=3, font=S.F["mono"]).pack(side="left", padx=(0, 10))
         ttk.Button(row, text="Hitung", style="Primary.TButton", command=self._workable).pack(side="left")
         ttk.Button(row, text="Ambang…", command=lambda: self._open_path(ROOT / "data" / "workable_daily_ambang.csv")
                    ).pack(side="left", padx=6)
@@ -1642,7 +1656,7 @@ class Workbench(tk.Tk):
         stats = tk.Frame(f, bg=S.BG)
         stats.pack(fill="x", pady=(0, 10))
         self.wd_stat = {}
-        for k, col in (("PASS / P1", S.OK), ("MARGINAL / P2", S.WARN), ("FAIL / P3", S.ERR), ("HOLD (QPSK)", S.SUB),
+        for k, col in (("PASS / P1", S.OK), ("MARGINAL / P2", S.WARN), ("FAIL / P3", S.ERR), ("HOLD (QPSK/Avail)", S.SUB),
                        ("NO DATA / P4", S.SUB)):
             st = S.Stat(stats, k, col)
             st.pack(side="left", fill="x", expand=True, padx=(0, 8))
@@ -1685,9 +1699,30 @@ class Workbench(tk.Tk):
         self.s["l700_lb"] = "1" if l700 else "0"
         closed = bool(self.wd_closed.get())
         self.s["closed_admin"] = "1" if closed else "0"
+        profil = self.wd_profil.get() or "reviewer"
+        try:
+            n_av = int(self.wd_avail_hari.get())
+            if not 1 <= n_av <= 14:
+                raise ValueError
+        except ValueError:
+            log.warning("Workable: 'Avail ≥99% hari' harus bilangan 1–14")
+            return
+        self.s["workable_profil"], self.s["avail_hari"] = profil, str(n_av)
 
-        def work():
+        def work():          # F7-2: aturan 13 Okt (band satuan, profil, Avail stable) berlaku selama satu run
+            with WD.aturan(per_band=True, profil=profil, avail=True, hari=n_av):
+                return _work()
+
+        def _work():
             WD.HAMPIR_MAX_GAGAL, WD.HAMPIR_MAX_GAP = mg, mp
+            log.info("Workable aturan: %s", WD.aturan_teks())
+            av = WD.avail_hari(v["tanggal"], n_av, kpi_root=s["kpi_archive"], archive=s["archive"], peta=cells,
+                               utama="PRS" if prs else "PMOWS")
+            av_teks = (f"availability H-1..H-{n_av}: {av['site'].nunique()} site, sumber "
+                       + ", ".join(f"{k} {v_}" for k, v_ in av["sumber"].value_counts().items())
+                       if len(av) else f"availability H-1..H-{n_av} belum ada di arsip (PRS 4G_KPI_Daily "
+                                       f"L.Cell.Unavail.Dur.Sys / PMOWS {WD.NAV_PMOWS}) → Avail stable NO DATA")
+            (log.info if len(av) else log.warning)("Workable %s", av_teks)
             df_prs = ssh_semua = None
             if prs:
                 from core import workable_prs as WP
@@ -1721,24 +1756,38 @@ class Workbench(tk.Tk):
                         sumber = WP.ringkas(df_prs, pb_prs, v["tanggal"], tdd)
                     if remaining:      # PMOWS: store bersama dulu (F6 A1), arsip lama cadangan selama transisi
                         h, pb, tgl = WD.run_remaining(Path(s["archive"]), ssh, v["tanggal"], snap, log=lg, per_band=pb_prs,
-                                                      kpi_root=s["kpi_archive"], peta=cells)
+                                                      kpi_root=s["kpi_archive"], peta=cells, avail=av)
                     else:
                         h, pb, tgl = WD.run(Path(s["archive"]), v["tanggal"], ss, v["cluster"] or None, snap, log=lg,
-                                            per_band=pb_prs, kpi_root=s["kpi_archive"], peta=cells)
+                                            per_band=pb_prs, kpi_root=s["kpi_archive"], peta=cells, avail=av)
                     return h, pb, tgl, sumber
                 finally:
                     WD.L700_LB = False
                     STK.CLOSED_ADMIN = True
             hasil, pb, tgl, sumber = hitung(l700, log.info)
+            amb_akt = WD.baris_ambang()
+            sumber = (sumber or []) + [
+                ("Aturan", f"{WD.aturan_teks()} — PIC 13 Okt: penilaian per band satuan (bukan LB/MB/HB); profil "
+                           f"'{WD.PROFIL}' ({', '.join(sorted({r['sumber'] for r in amb_akt if r.get('sumber')}))}); "
+                           "Rank2 >20 semua band = ASUMSI (PIC tidak menyebut band)"),
+                ("Pembanding", hasil.attrs.get("pembanding", "-")),
+                ("Avail stable", av_teks + f"; ambang ≥99% per band H-1..H-{n_av} (PIC 13 Okt), blokir → HOLD (Avail); "
+                                           f"PMOWS memakai {WD.NAV_PMOWS} (= Sys saja, setara counter PRS)")]
+            if hasil.attrs.get("pembanding"):
+                log.info("Workable %s", hasil.attrs["pembanding"])
             if hasil.attrs.get("hygiene_sumber"):
                 sumber = (sumber or []) + [("Hygiene", "SSH Tracker " + hasil.attrs["hygiene_sumber"])]
-            # multi-hari: KPI Status H-1..H-3 + PASS streak + Stabil (arsip KPI, cadangan CSV PRS; hari kosong = NO DATA)
-            amb = WD.load_ambang()
+            # multi-hari: KPI Status H-1..H-3 + PASS streak + Stabil (arsip KPI, cadangan CSV PRS; hari kosong = NO DATA).
+            # Riwayat = penilaian KPI hari itu TANPA syarat Avail (Avail punya kolom sendiri per hari)
+            amb = WD.load_ambang(avail=False)
             sites_h = set(hasil["Site"].astype(str))
 
             def status_hari(d):
                 import pandas as pd
-                WD.L700_LB = l700
+                with WD.aturan(avail=False, l700=l700):
+                    return _status_hari(d, pd)
+
+            def _status_hari(d, pd):
                 try:
                     if prs:
                         try:
@@ -1753,15 +1802,14 @@ class Workbench(tk.Tk):
                     return hd.set_index("Site")["Status"].astype(str).to_dict()
                 except runtime.DataTidakAda:
                     return None
-                finally:
-                    WD.L700_LB = False
             hasil = WD.riwayat_status(hasil, tgl, status_hari)
             tg = hasil.attrs.get("riwayat_tanggal", [])
             n_st = int(hasil["Stabil"].eq("ya").sum())
             log.info("Workable multi-hari: H-1 %s · H-2 %s · H-3 %s · %d site Stabil (PASS ≥3 hari)", *(tg + ["?"] * 3)[:3], n_st)
             sumber = (sumber or []) + [("Multi-hari", f"KPI Status H-1 = {tg[0] if tg else tgl}, H-2 = {tg[1] if len(tg) > 1 else '?'}, "
                                                       f"H-3 = {tg[2] if len(tg) > 2 else '?'}; PASS streak dihitung s/d 7 hari; "
-                                                      "Stabil = PASS ≥ 3 hari berturut-turut; hari tanpa data = NO DATA")]
+                                                      "Stabil = PASS ≥ 3 hari berturut-turut; hari tanpa data = NO DATA; "
+                                                      "H-2/H-3 = penilaian KPI hari itu tanpa syarat Avail")]
             # dampak opsi L700 = LB: hitung ulang dengan opsi dibalik (diam), tampilkan site yang statusnya berubah
             try:
                 alt = hitung(not l700, lambda *a: None)[0]
@@ -1778,7 +1826,8 @@ class Workbench(tk.Tk):
             nama = (f"Workable_{'Remaining_SSH' if remaining else 'Daily'}_{tgl}_{'PRS' if prs else 'PMOWS'}"
                     f"{'_L700LB' if l700 else ''}_{datetime.now():%H%M%S}.xlsx")
             if prs:
-                hasil = WP.tdd_sensitif(df_prs, hasil)
+                with WD.aturan(l700=l700):
+                    hasil = WP.tdd_sensitif(df_prs, hasil, avail=av, tanggal=tgl)
                 n_s = int(hasil["SE HB TDD-sensitive"].eq("ya").sum())
                 if n_s:
                     log.warning("%d site berubah status bila faktor TDD 0,60/0,75 (kolom 'SE HB TDD-sensitive') — faktor "
@@ -1858,7 +1907,7 @@ class Workbench(tk.Tk):
         from core import workable_daily as WD
         kol = "Tingkat" if "Tingkat" in df.columns else "Status"
         alias = {"PASS / P1": ("Workable", "Mudah"), "MARGINAL / P2": ("Hampir", "Sedang"), "FAIL / P3": ("Sulit",),
-                 "HOLD (QPSK)": ("Jangan submit",), "NO DATA / P4": ("Data kurang", "KPI belum ada")}
+                 "HOLD (QPSK/Avail)": ("Jangan submit", "Tidak stabil"), "NO DATA / P4": ("Data kurang", "KPI belum ada")}
         for k, st in self.wd_stat.items():
             n = int(df[kol].isin(alias[k]).sum())
             st.set(f"{n:,}".replace(",", "."), f"{n / len(df) * 100:.0f}% baris" if len(df) else "")
@@ -1878,7 +1927,8 @@ class Workbench(tk.Tk):
         a, self.tv_wd = tree(self.wd_box, tuple(cols), widths, 16)
         a.pack(fill="both", expand=True)
         warna = {"#067647": ("PASS", WD.LABEL_KELAS["Mudah"]), "#B54708": ("MARGINAL", WD.LABEL_KELAS["Sedang"]),
-                 "#B42318": ("FAIL", WD.LABEL_KELAS["Sulit"]), "#667085": ("HOLD (QPSK)", WD.LABEL_KELAS["Jangan submit"]),
+                 "#B42318": ("FAIL", WD.LABEL_KELAS["Sulit"]),
+                 "#667085": ("HOLD (QPSK)", WD.LABEL_KELAS["Jangan submit"], "HOLD (Avail)", WD.LABEL_KELAS["Tidak stabil"]),
                  "#8E99A8": ("NO DATA", WD.LABEL_KELAS["KPI belum ada"])}
         for c, ks in warna.items():
             for k in ks:
