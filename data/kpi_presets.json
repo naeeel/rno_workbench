@@ -1,0 +1,29 @@
+{
+  "Payload": {
+    "4G": ["Total Payload 4G (GB)", "SQM_Total_Traffic_GB_MOCN"],
+    "5G": ["HTI_5G Payload(GB)"]
+  },
+  "Payload 5G DL/UL": {
+    "5G": ["HTI_5G DL Payload(GB)", "HTI_5G UL Payload(GB)"]
+  },
+  "User Throughput": {
+    "4G": ["SQM_User_DL_Thp_Mbps_s", "SQM_User_UL_Thp_Mbps_s"],
+    "5G": ["HTI_DL User Throughput(Mbps)", "HTI_UL User Throughput(Mbps)"]
+  },
+  "PRB Utilization": {
+    "4G": ["SQM_DL_PRB_Util_s"],
+    "5G": ["HTI_DL PRB Utilization,", "HTI_UL PRB Utilization,"]
+  },
+  "RRC User": {
+    "4G": ["HTI_LTE Avg RRC User", "HTI_LTE MAX RRC User"],
+    "5G": ["HTI_Avg RRC User", "HTI_5G Active User Max"]
+  },
+  "Availability": {
+    "4G": ["Cell Availability (LTE)"],
+    "5G": ["HTI_Cell Availability Rate (%)"]
+  },
+  "Access & Retain": {
+    "4G": ["SQM_ERAB_Setup_SR", "SQM_ERAB_Drop_Rate_s", "SQM_HO SR (Intra+Inter)"],
+    "5G": ["HTI_SgNB Add Success Rate", "HTI_SgNB Drop Rate"]
+  }
+}

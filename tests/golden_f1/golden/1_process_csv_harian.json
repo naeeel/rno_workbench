@@ -1,0 +1,242 @@
+{
+  "flow": "process_csv",
+  "files": {
+    "20000101/4G Trend Macro CL14 Karawang_20260927-20260929.xlsx": {
+      "md5": "bccccb0a5530801c67b8616574b6dd61",
+      "size": 903536,
+      "content": "e463443c1718196e20b8519c82e2ff27"
+    }
+  },
+  "messages": [
+    {
+      "type": "log",
+      "text": "Run: <TIMESTAMP>  |  Output Split Mode: No Split / Keep Full Input Range",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "Memuat siteref cache...",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 2,
+      "label": "Memuat cache..."
+    },
+    {
+      "type": "log",
+      "text": "  ✓ Cache: 70,459 entries, 91 cluster — Build: <TIMESTAMP>",
+      "kind": "ok"
+    },
+    {
+      "type": "progress",
+      "pct": 5,
+      "label": "Mencari file CSV..."
+    },
+    {
+      "type": "log",
+      "text": "\n━━ Source File Check ━━",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  2G CSV      : MISSING",
+      "kind": "warn"
+    },
+    {
+      "type": "log",
+      "text": "  WARNING: 2G file not found. 2G output will be skipped.",
+      "kind": "warn"
+    },
+    {
+      "type": "log",
+      "text": "  4G XL CSV   : FOUND  (20261002_4G_Hourly.csv)",
+      "kind": "ok"
+    },
+    {
+      "type": "log",
+      "text": "  4G SF CSV   : FOUND  (20261002_4G_Hourly_SF.csv)",
+      "kind": "ok"
+    },
+    {
+      "type": "log",
+      "text": "\n━━ Phase 1: Muat & lookup CSV ━━",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 15,
+      "label": "Loading 4G [XL]..."
+    },
+    {
+      "type": "log",
+      "text": "  Loading 4G [XL] (20261002_4G_Hourly.csv)...",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Loaded: 1,800 rows",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 22,
+      "label": "Loading 4G [SF]..."
+    },
+    {
+      "type": "log",
+      "text": "  Loading 4G [SF] (20261002_4G_Hourly_SF.csv)...",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Loaded: 648 rows",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 30,
+      "label": "Concat 4G XL + SF..."
+    },
+    {
+      "type": "log",
+      "text": "  Total 4G: 2,448 rows  (XL: 1,800  SF: 648)",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 35,
+      "label": "Rename + Lookup 4G..."
+    },
+    {
+      "type": "log",
+      "text": "  ✓ 4G: 1 cluster ditemukan",
+      "kind": "ok"
+    },
+    {
+      "type": "log",
+      "text": "\n  Total: 1 jobs (0 2G + 1 4G)\n",
+      "kind": "info"
+    },
+    {
+      "type": "total_jobs",
+      "count": 1
+    },
+    {
+      "type": "log",
+      "text": "━━ Phase 2: Proses & tulis Excel per cluster ━━",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Output Split Mode: No Split / Keep Full Input Range",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Period type  2G: UNKNOWN  |  4G: HOURLY",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 40,
+      "label": "[4G] CL14 Karawang"
+    },
+    {
+      "type": "log",
+      "text": "    📄 4G Trend Macro CL14 Karawang [20260927→20260929]: 2,448 rows",
+      "kind": "ok"
+    },
+    {
+      "type": "log",
+      "text": "  ✓ 4G CL14 Karawang: 2,448 rows total (0 dibuang) → 1 file(s)",
+      "kind": "ok"
+    },
+    {
+      "type": "job_done",
+      "label": "CL14 Karawang",
+      "ok": true
+    },
+    {
+      "type": "log",
+      "text": "\n━━ ZMG Tracker Check ━━",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  ⚠ Gagal mengambil ZMG Tracker sheet (HTTP Error 403: Forbidden) — pengecekan site dilewati untuk run ini.",
+      "kind": "warn"
+    },
+    {
+      "type": "progress",
+      "pct": 100,
+      "label": "Selesai!"
+    },
+    {
+      "type": "done",
+      "elapsed": "<ELAPSED>",
+      "summary": [
+        {
+          "cluster": "CL14 Karawang",
+          "type": "4G",
+          "rows": 2448,
+          "drop": 0,
+          "status": "OK",
+          "days": 1
+        }
+      ],
+      "out_dir": "<ABSPATH>",
+      "report_data": {
+        "n_2g_ok": 0,
+        "n_4g_ok": 1,
+        "n_complete": 0,
+        "n_missing_4g_sf": 0,
+        "n_missing_2g": 1,
+        "n_unmatched": 0,
+        "cluster_rows": [
+          {
+            "cluster": "CL14 Karawang",
+            "2g_rows": 0,
+            "4g_xl_rows": 1800,
+            "4g_sf_rows": 648,
+            "4g_combined": 2448,
+            "has_2g_output": "No",
+            "has_4g_output": "Yes",
+            "status": "MISSING_2G"
+          }
+        ],
+        "source_files": [
+          [
+            "2G CSV",
+            "-",
+            "MISSING"
+          ],
+          [
+            "4G XL CSV",
+            "20261002_4G_Hourly.csv",
+            "FOUND"
+          ],
+          [
+            "4G SF CSV",
+            "20261002_4G_Hourly_SF.csv",
+            "FOUND"
+          ]
+        ],
+        "unmatched_rows": [],
+        "missing_clusters": [
+          [
+            "CL14 Karawang",
+            "MISSING_2G"
+          ]
+        ],
+        "output_split_mode": "No Split / Keep Full Input Range",
+        "period_type_2g": "UNKNOWN",
+        "period_type_4g": "HOURLY",
+        "zmg_missing_sites": []
+      },
+      "comp_path": "<ABSPATH>",
+      "unmatch_path": null
+    }
+  ],
+  "error": null
+}

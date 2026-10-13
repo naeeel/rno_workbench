@@ -1,0 +1,229 @@
+"""
+core/workable_prs.py — KPI Workable Daily dari hasil report PRS "4G Workable Daily" (tanpa tkinter).
+
+Masukan: CSV "Query Result" per sheet hasil run report PRS (satu CSV per sheet, IP69 dan IP197 terpisah):
+    Date,eNodeB Name,Cell FDD TDD Indication,Cell Name,LocalCell Id,eNodeB Function Name,Integrity,
+    L.ChMeas.CQI.DL.0 … .15, L.Thrp.bits.DL(bit), L.Thrp.Time.Cell.DL.HighPrecision(ms), L.ChMeas.PRB.DL.Avail,
+    L.ChMeas.PRB.DL.Used.Avg, L.ChMeas.RI.Rank1–4, L.Traffic.DL.SCH.QPSK/16QAM/64QAM/256QAM.TB
+Grain DAY (template) — bila yang datang HOUR, baris per jam dijumlah per hari (counter, bukan rata-rata rasio);
+SE memakai detik periode yang sebenarnya (24 jam × 3600 = 86400 per hari).
+
+Rumus per site × kelompok band (Σ atas cell):
+    CQI    = Σ(i·CQI.DL.i) / Σ CQI.DL.i                        (≈ 4G_Cell_CQI PMOWS)
+    Rank2% = Σ RI.Rank2 / Σ RI.Rank1..4 × 100                   (identik PMOWS, G0.7)
+    QPSK%  = Σ QPSK.TB / Σ (QPSK+16QAM+64QAM+256QAM).TB × 100   (identik PMOWS, G0.7)
+    SE     = Σ L.Thrp.bits.DL / Σ (PRB.DL.Used.Avg × 180e3 × detik periode × f)
+             f = TDD_FAKTOR (porsi subframe DL, default 0,66) untuk CELL_TDD, 1 untuk FDD.
+             Struktur sama dengan SE V2 PMOWS; faktor TDD masih PERKIRAAN sampai uji kesetaraan (G4.21) lulus.
+Band dari nama cell XX4G<kode>: 09=L900, 85=L850, 18=L1800, 21=L2100, 23=L2300. Kode lain (mis. 07) dilaporkan,
+tidak dinilai. Site dari tag '#TOWER#' di eNodeB Name. PRS tidak memisahkan operator: semua cell Huawei dinilai
+satu baris per site (tech 4G_XL, sama dengan report cloud 9 Okt).
+"""
+from __future__ import annotations
+
+import io
+import re
+from pathlib import Path
+
+import pandas as pd
+
+from core.runtime import DataTidakAda, KontrakRusak
+
+TDD_FAKTOR = 0.66
+PRB_HZ = 180e3
+#: 07 = L700 / Band 28 (whole-network: band 28, DL EARFCN 9285, 15 MHz) — dinilai hanya bila workable_daily.L700_LB
+BAND_KODE = {"09": "900", "85": "850", "18": "1800", "21": "2100", "23": "2300", "07": "700"}
+CQI = [f"L.ChMeas.CQI.DL.{i}" for i in range(16)]
+RI = [f"L.ChMeas.RI.Rank{i}" for i in range(1, 5)]
+TB = [f"L.Traffic.DL.SCH.{m}.TB" for m in ("QPSK", "16QAM", "64QAM", "256QAM")]
+BITS, PRB_USED = "L.Thrp.bits.DL", "L.ChMeas.PRB.DL.Used.Avg"
+WAJIB = CQI + RI + TB + [BITS, PRB_USED]
+_TAG = re.compile(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#")
+_KODE = re.compile(r"^[A-Z0-9]{2}4G(\d\d)")
+
+
+def kepala(lines: list[str]) -> int:
+    """Indeks baris kepala hasil report PRS: 'Date,' / 'Start Time,' + eNodeB Name + Cell Name; -1 bila bukan."""
+    for i, l in enumerate(lines[:30]):
+        s = l.lstrip("﻿").strip('"')
+        if s.startswith(("Date,", 'Date",', "Start Time,", 'Start Time",')) and "eNodeB Name" in l and "Cell Name" in l:
+            return i
+    return -1
+
+
+def read_prs_csv(path) -> pd.DataFrame:
+    """Satu CSV hasil report → tabel baku: date, ne, site, cell, local_cell, mode (FDD/TDD), kode_band, band, counter…"""
+    p = Path(path)
+    raw = p.read_bytes()
+    for enc in ("utf-8-sig", "gbk", "latin-1"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    lines = text.splitlines()
+    i = kepala(lines)
+    if i < 0:
+        raise KontrakRusak(f"{p.name}: bukan hasil report PRS (tidak ada baris kepala 'Date,…eNodeB Name…Cell Name')")
+    df = pd.read_csv(io.StringIO("\n".join(lines[i:])), dtype=str)
+    df.columns = [re.sub(r"\((bit|ms|s|%)\)$", "", c.strip()) for c in df.columns]
+    tcol = "Date" if "Date" in df.columns else "Start Time"
+    df["date"] = pd.to_datetime(df[tcol], errors="coerce")
+    df = df[df["date"].notna()].copy()                   # baris footer/ringkasan tanpa tanggal dibuang
+    hilang = [c for c in WAJIB if c not in df.columns]
+    if hilang:
+        raise KontrakRusak(f"{p.name}: kolom counter Workable tidak lengkap — hilang {', '.join(hilang[:6])}"
+                           f"{' …' if len(hilang) > 6 else ''}. Pakai preset '4G Workable Daily' di tab Tarik.")
+    num = [c for c in df.columns if c.startswith(("L.", "N."))]
+    for c in num:
+        df[c] = pd.to_numeric(df[c].str.replace(",", "", regex=False), errors="coerce")
+    out = pd.DataFrame({
+        "date": df["date"].dt.normalize(), "jam": df["date"].dt.hour, "ne": df["eNodeB Name"].astype(str),
+        "cell": df["Cell Name"].astype(str), "local_cell": df["LocalCell Id"].astype(str),
+        "mode": df["Cell FDD TDD Indication"].astype(str).str.replace("CELL_", "", regex=False),
+    })
+    out["site"] = out["ne"].str.extract(_TAG)[0]
+    out["kode_band"] = out["cell"].str.extract(_KODE)[0]
+    out["band"] = out["kode_band"].map(BAND_KODE)
+    out["berkas"] = p.name
+    return pd.concat([out, df[num].reset_index(drop=True).set_axis(out.index)], axis=1)
+
+
+def baca(paths, tanggal: str | None = None, log=print) -> pd.DataFrame:
+    """Gabung beberapa CSV (IP69 + IP197); baris ganda (berkas sama dimasukkan dua kali) dibuang; saring tanggal."""
+    frames = [read_prs_csv(p) for p in paths]
+    if not frames:
+        raise DataTidakAda("belum ada CSV hasil report PRS 4G Workable Daily — masukkan lewat tab Data")
+    df = pd.concat(frames, ignore_index=True)
+    n0 = len(df)
+    df = df.drop_duplicates(["date", "jam", "ne", "local_cell"], keep="last")
+    if len(df) < n0:
+        log(f"PRS: {n0 - len(df)} baris ganda (tanggal, eNodeB, LocalCell sama) dibuang")
+    if tanggal:
+        ada = sorted(df["date"].dt.strftime("%Y-%m-%d").unique())
+        df = df[df["date"] == pd.Timestamp(tanggal)]
+        if df.empty:
+            raise DataTidakAda(f"CSV PRS tidak punya tanggal {tanggal}; yang ada: {', '.join(ada[-7:])}")
+    return df
+
+
+def baca_arsip(kpi_root, tanggal: str) -> pd.DataFrame:
+    """Sama dengan baca() tetapi dari arsip KPI Parquet (source=PRS/tech=4G/grain=1d, view batch terbaru). Kosong →
+    DataTidakAda (tanggal itu belum diarsip / counter Workable belum ada)."""
+    import duckdb
+    from core import arsip_kpi as A
+    con = duckdb.connect()
+    try:
+        try:
+            cnt = A.view(con, kpi_root, "4G", "1d")
+        except FileNotFoundError:
+            raise DataTidakAda("arsip KPI PRS 4G daily kosong") from None
+        hilang = [c for c in WAJIB if c not in cnt]
+        if hilang:
+            raise DataTidakAda(f"arsip belum memuat counter Workable ({', '.join(hilang[:3])} …)")
+        kol = ", ".join(['"' + c + '"' for c in WAJIB])
+        d = con.execute(f"SELECT date, ne, cell, local_cell, mode, site, {kol} FROM prs WHERE date = DATE '{tanggal}' "
+                        f"AND \"{CQI[0]}\" IS NOT NULL").df()
+    finally:
+        con.close()
+    if d.empty:
+        raise DataTidakAda(f"arsip KPI tidak punya data Workable tanggal {tanggal}")
+    d["date"] = pd.to_datetime(d["date"])
+    d["jam"] = 0
+    d["kode_band"] = d["cell"].astype(str).str.extract(_KODE)[0]
+    d["band"] = d["kode_band"].map(BAND_KODE)
+    d["berkas"] = "arsip KPI"
+    return d
+
+
+def per_band(df: pd.DataFrame, tdd_faktor: float = TDD_FAKTOR, log=print) -> pd.DataFrame:
+    """→ bentuk yang sama dengan workable_daily.nilai_per_band: tech, site, band (LB/MB/HB), cluster, n_cell, SE…QPSK."""
+    from core.workable_daily import band_group
+    if df.empty:
+        return pd.DataFrame()
+    tanpa_site = df[df["site"].isna()]
+    if len(tanpa_site):
+        log(f"PRS: {tanpa_site['cell'].nunique()} cell tanpa tag '#TOWER#' di eNodeB Name — tidak dinilai "
+            f"(contoh: {', '.join(tanpa_site['ne'].unique()[:3])})")
+    lain = df[df["site"].notna() & df["band"].isna()]
+    if len(lain):
+        kode = ", ".join(sorted(lain["kode_band"].fillna("?").unique()))
+        log(f"PRS: {lain['cell'].nunique()} cell kode band {kode} (band belum diketahui) tidak dinilai — site: "
+            + ", ".join(sorted(lain["site"].unique())))
+    from core import workable_daily as _WD
+    l7 = df[df["site"].notna() & (df["band"] == "700")]
+    if len(l7) and not _WD.L700_LB:
+        log(f"PRS: {l7['cell'].nunique()} cell L700 (Band 28) tidak dinilai — keputusan PIC belum ada "
+            f"(opsi 'L700 = LB' di tab Workable); site: {', '.join(sorted(l7['site'].unique())[:20])}"
+            f"{' …' if l7['site'].nunique() > 20 else ''}")
+    d = df[df["site"].notna() & df["band"].notna()].copy()
+    d = d[d["band"].map(band_group).notna()]
+    # detik periode per baris: DAY = 86400, HOUR = 3600 (jam di kolom tanggal ≠ 0 atau ada >1 baris per hari)
+    per_hari = d.groupby(["date", "ne", "local_cell"])["jam"].transform("count")
+    d["detik"] = (per_hari > 1).map({True: 3600, False: 86400})
+    d["faktor"] = d["mode"].eq("TDD").map({True: tdd_faktor, False: 1.0})
+    d["se_den"] = d[PRB_USED] * PRB_HZ * d["detik"] * d["faktor"]
+    d["cqi_num"] = sum(d[c] * i for i, c in enumerate(CQI))
+    d["cqi_den"] = d[CQI].sum(axis=1)
+    d["ri_den"] = d[RI].sum(axis=1)
+    d["tb_den"] = d[TB].sum(axis=1)
+    d["bg"] = d["band"].map(band_group)
+    # n_cell = TOTAL cell kelompok band (L1800 + L2100), sama dengan jalur PMOWS; kolom Cell site = Σ kelompok.
+    # Cell kode band tak dikenal (07) tidak dinilai → tidak dihitung. (Report cloud 9 Okt memakai maks per band mentah.)
+    nc = d.groupby(["site", "bg"])["cell"].nunique().rename("n_cell")
+    g = d.groupby(["site", "bg"]).agg(bits=(BITS, "sum"), se_den=("se_den", "sum"),
+                                      cqi_num=("cqi_num", "sum"), cqi_den=("cqi_den", "sum"),
+                                      r2=("L.ChMeas.RI.Rank2", "sum"), ri_den=("ri_den", "sum"),
+                                      qpsk=("L.Traffic.DL.SCH.QPSK.TB", "sum"), tb_den=("tb_den", "sum"),
+                                      tdd=("mode", lambda s: bool(s.eq("TDD").any()))).join(nc).reset_index()
+    rasio = lambda n, dd, k=1: (g[n] / g[dd] * k).where(g[dd] > 0)
+    return pd.DataFrame({"tech": "4G_XL", "site": g["site"], "band": g["bg"], "cluster": None, "n_cell": g["n_cell"],
+                         "SE": rasio("bits", "se_den"), "CQI": rasio("cqi_num", "cqi_den"),
+                         "Rank2": rasio("r2", "ri_den", 100), "QPSK": rasio("qpsk", "tb_den", 100),
+                         "tdd": g["tdd"], "sumber": "PRS"})
+
+
+def tdd_sensitif(df: pd.DataFrame, hasil: pd.DataFrame, faktor=(0.60, 0.75), ambang_path=None) -> pd.DataFrame:
+    """Tambah 'KPI Status @TDD f' untuk tiap faktor + 'SE HB TDD-sensitive' = 'ya' bila status berubah.
+    Faktor TDD masih perkiraan: kolom ini menunjukkan site mana yang vonisnya bergantung pada perkiraan itu."""
+    from core import workable_daily as WD
+    amb = WD.load_ambang(ambang_path or WD.AMBANG_CSV)
+    kol = "Status KPI" if "Status KPI" in hasil.columns else "Status"
+    out = hasil.copy()
+    alt = []
+    for f in faktor:
+        st = WD.nilai_site(per_band(df, f, log=lambda *_: None), amb).set_index("Site")["Status"]
+        c = f"KPI Status @TDD {f:.2f}"
+        out[c] = out["Site"].map(st).fillna(out[kol])
+        alt.append(c)
+    beda = (out[alt].ne(out[kol], axis=0)).any(axis=1)
+    out["SE HB TDD-sensitive"] = beda.map({True: "ya", False: None})
+    return out
+
+
+def ringkas(df: pd.DataFrame, pb: pd.DataFrame, tanggal: str, tdd_faktor: float) -> list[tuple[str, str]]:
+    """Baris sheet 'Source' xlsx: asal data dan rumus (dibaca orang yang memeriksa angka)."""
+    from core import workable_daily as _WD
+    berkas = ", ".join(sorted(df["berkas"].unique()))
+    lain = df[df["site"].notna() & df["band"].isna()]
+    l7 = df[df["site"].notna() & (df["band"] == "700")]
+    tidak = []
+    if len(lain):
+        tidak.append(f"{lain['cell'].nunique()} cell kode band {', '.join(sorted(lain['kode_band'].fillna('?').unique()))}: "
+                     + ", ".join(sorted(lain["site"].unique())))
+    if len(l7) and not _WD.L700_LB:
+        tidak.append(f"{l7['cell'].nunique()} cell L700 (Band 28, kode 07; menunggu keputusan PIC): "
+                     + ", ".join(sorted(l7["site"].unique())))
+    return [
+        ("Source", f"PRS 4G_Workable_Daily, tanggal {tanggal} (Day) · {df['cell'].nunique()} cell, "
+                   f"{df['site'].nunique()} site · {berkas}"),
+        ("CQI", "Σ(i·CQI.DL.i)/ΣCQI.DL.i — setara 4G_Cell_CQI PMOWS (uji kesetaraan G4.21)"),
+        ("Rank2 %", "RI.Rank2/Σ RI.Rank1..4 ×100 — identik dengan PMOWS (gate G0.7)"),
+        ("QPSK %", "DL.SCH.QPSK.TB/Σ TB (QPSK+16QAM+64QAM+256QAM) ×100 — identik dengan PMOWS (gate G0.7)"),
+        ("SE", "L.Thrp.bits.DL / (PRB.DL.Used.Avg × 180 kHz × 86400 s) — struktur sama dengan SE V2 PMOWS"),
+        ("SE TDD (L2300)", f"Den × faktor {tdd_faktor:g} (porsi subframe DL) — PERKIRAAN sampai uji kesetaraan G4.21; "
+                           "kolom 'SE HB TDD-sensitive' = status berubah bila faktor 0,60/0,75"),
+        ("Band", "dari nama cell XX4G<kode>: 09=L900, 85=L850, 18=L1800, 21=L2100, 23=L2300"),
+        ("Not evaluated", "; ".join(tidak) or "-"),
+        ("XL/SF", "PRS tidak memisahkan operator: semua cell Huawei dinilai satu baris per site (Tech = XL)"),
+    ]

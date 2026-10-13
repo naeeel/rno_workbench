@@ -1,0 +1,35 @@
+kpi_laporan,num,den,skala,catatan
+RRC Connection Setup Success Rate,4G_Cell_RRC Setup Success Rate_Num,4G_Cell_RRC Setup Success Rate_Den,100,GANTI dari Session Setup Success Rate_A — RRC dan Session adalah dua tahap berbeda; uji apakah anomali >100% hilang
+eRAB Setup Success Rate,4G_Cell_ERAB Setup Success Rate_Num,4G_Cell_ERAB Setup Success Rate_Den,100,perlu dikonfirmasi
+CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Num,4G_Cell_CSFB Success Rate_Den,100,terverifikasi katalog
+S1 Signalling Success Rate,S1 Success rate_Num,S1 Success rate_DeNum,100,DeNum adalah ejaan asli PMOWS
+VoLTE Call Setup Success Rate,,,100,ADA DI KATALOG tapi berupa 4 pasang: 4G_Cell_VoLTE CSSR_Num 1..4 dan _Denom 1..4 — perlu keputusan dijumlah dulu atau dipilih salah satu
+eRAB Drop Rate,4G_LERABDropRate_Num,4G_LERABDropRate_Den,100,dipakai app lama
+VoLTE Drop Call Rate,4G_Cell_VOLTE Call Drop Rate_Num,4G_Cell_VOLTE Call Drop Rate_Denom,100,3 varian — dipilih Call Drop Rate
+Intra-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Intra Frequency_Num,4G_Cell_Handover Success Rate Intra Frequency_Den,100,terverifikasi katalog MSXL_MPI
+Inter-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Inter Frequency_Num,4G_Cell_Handover Success Rate Inter Frequency_Den,100,terverifikasi katalog MSXL_MPI
+IRAT HO Success Rate,4G_Voice Inter RAT Handover Success Rate_Num,4G_Voice Inter RAT Handover Success Rate_Denom,100,katalog XL HANYA punya versi voice-specific
+Outgoing HO Success Rate,,,100,TIDAK ADA DI KATALOG — nol hasil untuk pola Outgoing
+Incoming Success Rate,,,100,TIDAK ADA DI KATALOG — nol hasil untuk pola Incoming
+VoLTE Handover Success Rate,4G_Cell_VOLTE Handover Success Rate exclude InterFddTdd_Num,4G_Cell_VOLTE Handover Success Rate exclude InterFddTdd_Denom,100,terverifikasi katalog
+SRVCC Success Rate,4G_SRVCC Success Rate_Num,4G_SRVCC Success Rate_Denom,100,19 varian di katalog — dipilih yang polos
+Average CQI (Busy Hour),4G_Cell_CQI_Num,4G_Cell_CQI_Den,1,butuh data Busy Hour
+DL BLER,4G_DL BLER_Num,4G_DL BLER_Denom,100,terverifikasi katalog
+UL BLER,4G_UL BLER_Num,4G_UL BLER_Denom,100,terverifikasi katalog
+EUT (Busy Hour),4G_Downlink User Throughput_Num,4G_Downlink User Throughput_Den,1,diasumsikan EUT = End User Throughput; butuh data Busy Hour
+Rank2,4G_Cell_MIMO Transmission Rank eq 2 Rate_Num,4G_Cell_MIMO Transmission Rank eq 2 Rate_Den,100,dipakai app lama
+Rank4,,,100,TIDAK ADA DI KATALOG — hanya Rank eq 2 yang tersedia; tidak bisa ditutup dengan menambah kolom tarikan
+UL Interference L900,4G_UL RSSI_Num,4G_UL RSSI_Denom,1,DUGAAN KUAT: UL Interference = UL RSSI. Rentang nilai nyata -118..-96 dBm cocok dengan ambang <=-105. Filter band 900 harus diterapkan terpisah
+UL Interference Non-L900,4G_UL RSSI_Num,4G_UL RSSI_Denom,1,sama seperti L900 tapi band selain 900; ambang <=-110
+QPSK,4G_Cell_QPSK Rate_Num,4G_Cell_QPSK Rate_Den,100,dipakai app lama
+VoLTE MOS,,,1,TIDAK ADA DI KATALOG — kemungkinan dari sistem voice quality terpisah, bukan PMOWS
+Last TTI,4G_Cell_Last TTI Ratio_Num,4G_Cell_Last TTI Ratio_Den,100,level SITE bukan sektor
+DL User Throughput,4G_Downlink User Throughput_Num,4G_Downlink User Throughput_Den,1,ambang Improve
+UL User Throughput,4G_Cell_Uplink User Throughput_Num,4G_Cell_Uplink User Throughput_Den,1,ambang Improve
+DL Cell Throughput,4G_PDCP Cell Throughput DL_Num,4G_PDCP Cell Throughput DL_Denom,1,ambang Improve
+UL Cell Throughput,4G_PDCP Cell Throughput UL_Num,4G_PDCP Cell Throughput UL_Den,1,ambang Improve
+Traffic,4G_Total Payload GB_KPI,,1,KPI jadi — dijumlahkan, bukan rasio; ambang Improve
+RRC Connected User,4G_Connected User_KPI,,1,KPI jadi — dijumlahkan; ambang Improve
+RB Utilization (BH),4G_DL Resource Block Utilizing Rate Num_MPI,4G_DL Resource Block Utilizing Rate Den_MPI,100,Info Only; butuh data Busy Hour
+Traffic PLMN 3ID,4G_Payload per PLMN_MPI,,1,ADA DI KATALOG (indicator set MOCN_MPI) — perlu dipastikan bagaimana PLMN termaterialisasi jadi kolom saat ditarik
+Traffic PLMN IO,4G_Payload per PLMN_MPI,,1,sama seperti PLMN 3ID tapi PLMN yang berbeda

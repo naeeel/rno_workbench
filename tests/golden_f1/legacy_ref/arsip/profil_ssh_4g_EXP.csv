@@ -1,0 +1,43 @@
+# profil laporan SSH — kolom Before: SEC 1 | SEC 2 | SEC 3
+# kolom After: S1 BEAM-A | S1 BEAM-B | S2 BEAM-A | S2 BEAM-B | S3 BEAM-A | S3 BEAM-B
+# Ambang boleh disunting di sini tanpa menyentuh kode. Tambah baris kalau ada KPI baru.
+urutan,jenis,kpi,level,ambang,kategori
+0,kategori,Accessibility,,,
+1,kpi,RRC Connection Setup Success Rate,Sector,> 99.5%,Accessibility
+2,kpi,eRAB Setup Success Rate,Sector,> 99%,Accessibility
+3,kpi,CSFB Setup Success Rate,Sector,> 99%,Accessibility
+4,kpi,S1 Signalling Success Rate,Sector,> 98%,Accessibility
+5,kpi,VoLTE Call Setup Success Rate,Sector,> 99%,Accessibility
+6,kategori,Retainability,,,
+7,kpi,eRAB Drop Rate,Sector,<=0.5%,Retainability
+8,kpi,VoLTE Drop Call Rate,Sector,<=0.8%,Retainability
+9,kategori,Mobility,,,
+10,kpi,Intra-Frequency Handover Success Rate,Sector,>=98%,Mobility
+11,kpi,Inter-Frequency Handover Success Rate,Sector,>=97%,Mobility
+12,kpi,IRAT HO Success Rate,Sector,>=96%,Mobility
+13,kpi,Outgoing HO Success Rate,Sector,Info Only,Mobility
+14,kpi,Incoming Success Rate,Sector,Info Only,Mobility
+15,kpi,VoLTE Handover Success Rate,Sector,>=98%,Mobility
+16,kpi,SRVCC Success Rate,Sector,>=98%,Mobility
+17,kategori,Quality,,,
+18,kpi,Average CQI (Busy Hour),Sector,> 8.5,Quality
+19,kpi,DL BLER,Sector,< 0.2,Quality
+20,kpi,UL BLER,Sector,< 0.4,Quality
+21,kpi,EUT (Busy Hour),Sector,>= 3 Mbps,Quality
+22,kpi,Rank2,Sector,>10%,Quality
+23,kpi,Rank4,Sector,Info Only (4T4R),Quality
+24,kpi,UL Interference L900,Sector,<=-105,Quality
+25,kpi,UL Interference Non-L900,Sector,<=-110,Quality
+26,kpi,QPSK,Sector,<40%,Quality
+27,kpi,VoLTE MOS,Sector,Info Only,Quality
+28,kpi,Last TTI,Site,<30%,Quality
+29,kategori,Integrity,,,
+30,kpi,DL User Throughput,Sector,Improve,Integrity
+31,kpi,UL User Throughput,Sector,Improve,Integrity
+32,kpi,DL Cell Throughput,Sector,Improve,Integrity
+33,kpi,UL Cell Throughput,Sector,Improve,Integrity
+34,kpi,Traffic,Sector,Improve,Integrity
+35,kpi,RRC Connected User,Sector,Improve,Integrity
+36,kpi,RB Utilization (BH),Sector,Info Only,Integrity
+37,kpi,Traffic PLMN 3ID,Sector,Info Only,Integrity
+38,kpi,Traffic PLMN IO,Sector,Info Only,Integrity

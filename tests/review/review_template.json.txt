@@ -1,0 +1,9 @@
+{
+  "site": "JAW-JB-KWG-1082",
+  "berkas_draf": "Draf_4G_KPI_JAW-JB-KWG-1082.xlsx",
+  "periode": "Before 2026-09-27 · After 2026-09-29 (MOCN 2026-09-28 17:25)",
+  "peninjau": "<nama RNO>",
+  "tanggal": "<YYYY-MM-DD>",
+  "status": "DITERIMA atau REVISI",
+  "catatan": "<apa yang perlu diubah: KPI, ambang, format, angka>"
+}

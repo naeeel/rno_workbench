@@ -1,0 +1,41 @@
+engine_v19: baris 1–5766 (mesin) | GUI baris 5767–akhir
+ssh_app/pmows_ingest.py                              -> core/archive/ingest.py
+arsip_kpi_pmows/pmows_query.py                       -> core/archive/query.py
+arsip_kpi_pmows/reconcile.py                         -> core/archive/reconcile.py  (1 import ditulis ulang)
+arsip_kpi_pmows/ssv_reader.py                        -> core/archive/ssv_reader.py  (1 import ditulis ulang)
+arsip_kpi_pmows/ssv_prep.py                          -> core/archive/ssv_prep.py
+arsip_kpi_pmows/excel_report.py                      -> core/reports/excel_report.py  (1 import ditulis ulang)
+arsip_kpi_pmows/flash_report.py                      -> core/reports/flash_report.py  (1 import ditulis ulang)
+arsip_kpi_pmows/monthly_report.py                    -> core/reports/monthly_report.py  (1 import ditulis ulang)
+arsip_kpi_pmows/daily_run.py                         -> tools/daily_run.py  (3 import ditulis ulang)
+arsip_kpi_pmows/mcp_server.py                        -> tools/mcp_server.py  (7 import ditulis ulang)
+arsip_kpi_pmows/build_template_spec.py               -> tools/build_template_spec.py  (1 import ditulis ulang)
+arsip_kpi_pmows/build_addendum_spec.py               -> tools/build_addendum_spec.py  (1 import ditulis ulang)
+ssh_app/ssh_rules.py                                 -> core/ssh/rules.py
+ssh_app/ssh_profile.py                               -> core/ssh/profile.py
+ssh_app/ssh_draft.py                                 -> core/ssh/draft.py  (4 import ditulis ulang)
+ssh_app/ssh_batch.py                                 -> core/ssh/batch.py  (3 import ditulis ulang)
+ssh_app/band_map.py                                  -> core/ssh/band_map.py
+ssh_app/identitas_sel.py                             -> core/ssh/identitas_sel.py
+ssh_app/siteref_tool.py                              -> core/ssh/siteref_tool.py
+ssh_app/tarikan_5g.py                                -> core/ssh/tarikan_5g.py  (1 import ditulis ulang)
+ssh_app/tql_tool.py                                  -> core/ssh/tql_tool.py  (2 import ditulis ulang)
+ssh_app/workable_status.py                           -> core/ssh/workable_status.py  (7 import ditulis ulang)
+ssh_app/workable_v2.py                               -> core/ssh/workable_v2.py  (6 import ditulis ulang)
+ssh_app/workable_dari_tarikan.py                     -> core/ssh/workable_dari_tarikan.py  (5 import ditulis ulang)
+ssh_app/rekonsiliasi.py                              -> tools/rekonsiliasi_ssh.py
+cluster_siteref_toolkit/prs_4g_generator.py          -> core/legacy/prs_4g_generator.py
+cluster_siteref_toolkit/siteref_check.py             -> core/legacy/siteref_check.py
+cluster_siteref_toolkit/tools/tracker_sync.py        -> core/legacy/tracker_sync.py
+cluster_siteref_toolkit/tools/export_to_parquet.py   -> tools/export_to_parquet.py
+cluster_siteref_toolkit/tools/make_sequence_sheet.py -> tools/make_sequence_sheet.py
+cluster_siteref_toolkit/tools/merge_2g_pulls.py      -> tools/merge_2g_pulls.py
+cluster_siteref_toolkit/tools/reference_profiler.py  -> tools/reference_profiler.py
+cluster_siteref_toolkit/tools/schema_manifest.py     -> tools/schema_manifest.py
+arsip_kpi_pmows/app_kpi_archive.py                   -> ui/legacy/app_kpi_archive.py  (21 import ditulis ulang)
+arsip_kpi_pmows/chart_view.py                        -> ui/legacy/chart_view.py  (2 import ditulis ulang)
+arsip_kpi_pmows/chart_canvas_fallback.py             -> ui/legacy/chart_canvas_fallback.py  (1 import ditulis ulang)
+ssh_app/date_picker.py                               -> ui/legacy/date_picker.py  (1 import ditulis ulang)
+ssh_app/app_ssh.py                                   -> ui/legacy/app_ssh.py  (19 import ditulis ulang)
+cluster_siteref_toolkit/ui_app.py                    -> ui/legacy/ui_app.py
+cluster_siteref_toolkit/tools/ui_prototype_v2.py     -> ui/legacy/ui_prototype_v2.py

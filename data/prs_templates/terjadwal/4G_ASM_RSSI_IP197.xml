@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="2.0">
+  <report name="4G_ASM_RSSI_IP197" path="\OSS ZMG" commonObj="false" commonTime="false" desc="">
+    <sheet name="ASM" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <queryObjDimTypeId objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <objTypeForObjTree objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="LocalCellId" colName="Local cell ID" dataType="0" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="SectorEqmId" colName="Sector equipment ID" dataType="0" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="eNodeBId" colName="eNodeB ID Configured with Sector Equipment" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526737656" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737657" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737658" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737659" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737660" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737661" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737662" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737663" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant7" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-09-19 00:00" endDate="2026-09-19 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="TOPN" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+    <sheet name="RSSI" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="LTECell" displayName="LTE Cell"/>
+        <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
+        <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
+        <objectViewType viewType="BYVIEW" viewName="OSS"/>
+        <objectInstance>
+          <objType objTypeId="LTECellGrp">
+            <attrs>
+              <attr objTypeId="LTECellGrp" name="LTECellGrpName" valueType="7"/>
+            </attrs>
+            <instances>
+              <object LTECellGrpName="OSS=Taishan01,Rule Name=sView_OSS" parentGrpName="-1"/>
+              <object LTECellGrpName="OSS=Taishan02,Rule Name=sView_OSS" parentGrpName="-1"/>
+            </instances>
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+          <objType objTypeId="LTECellGrp">
+            <attrs>
+              <attr objTypeId="LTECellGrp" name="LTECellGrpName" valueType="7"/>
+            </attrs>
+            <instances>
+              <object selectStat="ALL_SELECT" LTECellGrpName="OSS=Taishan01,Rule Name=sView_OSS"/>
+              <object selectStat="ALL_SELECT" LTECellGrpName="OSS=Taishan02,Rule Name=sView_OSS"/>
+            </instances>
+          </objType>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="FddTddInd" colName="Cell FDD TDD Indication" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="CellName" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="LocalCellId" colName="LocalCell Id" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="ENodeBFunctionName" colName="eNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526728298" name="L.UL.Interference.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728297" name="L.UL.Interference.Max" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728435" name="L.UL.Interference.Min" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-09-19 00:00" endDate="2026-09-19 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="TOPN" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+  </report>
+  <userCounters>
+  </userCounters>
+</root>

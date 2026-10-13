@@ -1,0 +1,63 @@
+tech,kpi_laporan,indikator_pmows,status,jenis_data
+4G_XL,RRC Connection Setup Success Rate,4G_Cell_RRC Setup Success Rate_Num,ada di katalog XL,WD
+4G_XL,RRC Connection Setup Success Rate,4G_Cell_RRC Setup Success Rate_Den,ada di katalog XL,WD
+4G_XL,eRAB Setup Success Rate,4G_Cell_ERAB Setup Success Rate_Num,ada di katalog XL,WD
+4G_XL,eRAB Setup Success Rate,4G_Cell_ERAB Setup Success Rate_Den,ada di katalog XL,WD
+4G_XL,CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Num,ada di katalog XL,WD
+4G_XL,CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Den,ada di katalog XL,WD
+4G_XL,S1 Signalling Success Rate,S1 Success rate_Num,ada di katalog XL,WD
+4G_XL,S1 Signalling Success Rate,S1 Success rate_DeNum,ada di katalog XL,WD
+4G_XL,VoLTE Drop Call Rate,4G_Cell_VOLTE Call Drop Rate_Num,ada di katalog XL,WD
+4G_XL,VoLTE Drop Call Rate,4G_Cell_VOLTE Call Drop Rate_Denom,ada di katalog XL,WD
+4G_XL,Intra-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Intra Frequency_Num,ada di katalog XL,WD
+4G_XL,Intra-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Intra Frequency_Den,ada di katalog XL,WD
+4G_XL,Inter-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Inter Frequency_Num,ada di katalog XL,WD
+4G_XL,Inter-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Inter Frequency_Den,ada di katalog XL,WD
+4G_XL,IRAT HO Success Rate,4G_Voice Inter RAT Handover Success Rate_Num,ada di katalog XL,WD
+4G_XL,IRAT HO Success Rate,4G_Voice Inter RAT Handover Success Rate_Denom,ada di katalog XL,WD
+4G_XL,VoLTE Handover Success Rate,4G_Cell_VOLTE Handover Success Rate exclude InterFddTdd_Num,ada di katalog XL,WD
+4G_XL,VoLTE Handover Success Rate,4G_Cell_VOLTE Handover Success Rate exclude InterFddTdd_Denom,ada di katalog XL,WD
+4G_XL,SRVCC Success Rate,4G_SRVCC Success Rate_Num,ada di katalog XL,WD
+4G_XL,SRVCC Success Rate,4G_SRVCC Success Rate_Denom,ada di katalog XL,WD
+4G_XL,DL BLER,4G_DL BLER_Num,ada di katalog XL,WD
+4G_XL,DL BLER,4G_DL BLER_Denom,ada di katalog XL,WD
+4G_XL,UL BLER,4G_UL BLER_Num,ada di katalog XL,WD
+4G_XL,UL BLER,4G_UL BLER_Denom,ada di katalog XL,WD
+4G_XL,UL Interference L900,4G_UL RSSI_Num,ada di katalog XL,WD
+4G_XL,UL Interference L900,4G_UL RSSI_Denom,ada di katalog XL,WD
+4G_XL,UL Interference Non-L900,4G_UL RSSI_Num,ada di katalog XL,WD
+4G_XL,UL Interference Non-L900,4G_UL RSSI_Denom,ada di katalog XL,WD
+4G_XL,Traffic PLMN 3ID,4G_Payload per PLMN_MPI,ada di katalog XL,WD
+4G_XL,Traffic PLMN IO,4G_Payload per PLMN_MPI,ada di katalog XL,WD
+4G_SF,RRC Connection Setup Success Rate,SQM_RRC_Setup_SR,ada di katalog SF (peran VALUE),WD
+4G_SF,RRC Connection Setup Success Rate,SQM_RRC_Setup_SR_Den,ada di katalog SF (peran DEN),WD
+4G_SF,RRC Connection Setup Success Rate,SQM_RRC_Setup_SR_Num,ada di katalog SF (peran NUM),WD
+4G_SF,eRAB Setup Success Rate,ERAB Setup Success Rate,ada di katalog SF (peran VALUE),WD
+4G_SF,eRAB Setup Success Rate,ERAB Setup Success Rate_Den,ada di katalog SF (peran DEN),WD
+4G_SF,eRAB Setup Success Rate,ERAB Setup Success Rate_Num,ada di katalog SF (peran NUM),WD
+4G_SF,CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_KPI,ada di katalog SF (peran KPI),WD
+4G_SF,CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Den,ada di katalog SF (peran DEN),WD
+4G_SF,CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Num,ada di katalog SF (peran NUM),WD
+4G_SF,S1 Signalling Success Rate,S1 Success Rate,ada di katalog SF (peran VALUE),WD
+4G_SF,S1 Signalling Success Rate,S1 Success Rate_Den,ada di katalog SF (peran DEN),WD
+4G_SF,S1 Signalling Success Rate,S1 Success Rate_Num,ada di katalog SF (peran NUM),WD
+4G_SF,VoLTE Drop Call Rate,Voice Call Drop Rate (VoLTE),ada di katalog SF (peran VALUE),WD
+4G_SF,VoLTE Drop Call Rate,Voice Call Drop Rate (VoLTE)_Den,ada di katalog SF (peran DEN),WD
+4G_SF,VoLTE Drop Call Rate,Voice Call Drop Rate (VoLTE)_Num,ada di katalog SF (peran NUM),WD
+4G_SF,Intra-Frequency Handover Success Rate,Handover Success Rate Intra Frequency,ada di katalog SF (peran VALUE),WD
+4G_SF,Intra-Frequency Handover Success Rate,Handover Success Rate Intra Frequency_Den,ada di katalog SF (peran DEN),WD
+4G_SF,Intra-Frequency Handover Success Rate,Handover Success Rate Intra Frequency_Num,ada di katalog SF (peran NUM),WD
+4G_SF,Inter-Frequency Handover Success Rate,Handover Success Rate Inter Frequency,ada di katalog SF (peran VALUE),WD
+4G_SF,Inter-Frequency Handover Success Rate,Handover Success Rate Inter Frequency_Den,ada di katalog SF (peran DEN),WD
+4G_SF,Inter-Frequency Handover Success Rate,Handover Success Rate Inter Frequency_Num,ada di katalog SF (peran NUM),WD
+4G_SF,DL BLER,DL iBLER,ada di katalog SF (peran VALUE),WD
+4G_SF,DL BLER,DL iBLER_Den,ada di katalog SF (peran DEN),WD
+4G_SF,DL BLER,DL iBLER_Num1,ada di katalog SF (peran VALUE),WD
+4G_SF,DL BLER,DL iBLER_Num2,ada di katalog SF (peran VALUE),WD
+4G_SF,UL BLER,UL iBLER,ada di katalog SF (peran VALUE),WD
+4G_SF,UL BLER,UL iBLER_Den,ada di katalog SF (peran DEN),WD
+4G_SF,UL BLER,UL iBLER_Num,ada di katalog SF (peran NUM),WD
+4G_SF,RB Utilization (BH),DL PRB Utilization_MAX,ada di katalog SF (peran VALUE),WD
+4G_SF,RB Utilization (BH),DL PRB Utilization_Den,ada di katalog SF (peran DEN),WD
+4G_SF,RB Utilization (BH),DL PRB Utilization_Max_MPI,ada di katalog SF (peran MPI),WD
+4G_SF,RB Utilization (BH),DL PRB Utilization_Num,ada di katalog SF (peran NUM),WD

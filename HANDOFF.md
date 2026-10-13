@@ -1,0 +1,549 @@
+# HANDOFF — RNO Workbench
+
+Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pakai ada di README.md.
+
+> **Asal berkas ini (9 Okt 2026 malam).** HANDOFF.md versi sesi cloud tidak ditemukan di laptop (dicari di folder proyek,
+> D:\KERJA, Downloads, Desktop, Documents, OneDrive). Berkas ini disusun dari README 0.9.9 (riwayat dipindah utuh) +
+> keputusan yang disampaikan di chat. Bagian "Temuan 9 Okt malam" direkonstruksi dari instruksi chat — **bila versi
+> cloud tersedia, gabungkan ke sini** (jangan dua berkas).
+
+## Status singkat
+- Versi app: **0.13-F6** (`ui/workbench.py: APP_VERSION`), 13 Okt 2026 — F6: bug hygiene SSH Tracker (Open_/Closed_),
+  Workable multi-hari, Submission Plan, migrasi bertahap ke store bersama (Workable + draf SSH), data hygiene mentah per
+  cluster, TQL/XML per cluster. Lihat bagian "F6" di bawah.
+- 0.12-F5: PMOWS di store bersama (format lebar, tulis ganda ke arsip lama selama transisi), Request ambil PMOWS, opsi
+  L700 = LB, koordinat neighbor.
+- Jalan harian: `python run_workbench.py`. Folder kerja laptop: `D:\KERJA\testing app\rno_workbench`.
+- Golden master (`core/legacy/engine_v19.py`) **tidak boleh diubah**; isi `state\` tidak disentuh tanpa permintaan.
+- Backup sebelum perubahan besar: `_backup\<yyyymmdd-hhmm>\` (hanya berkas yang diubah).
+- **Version control (mulai 13 Okt 2026):** git lokal di folder project, tanpa remote (`C:\Program Files\Git\cmd\git.exe`,
+  Git for Windows via winget). Commit awal = 0.13-F6. **Satu commit per langkah, pesan "F7-x: …"; semua gerbang dijalankan
+  sebelum commit** (FAIL → perbaiki dulu, jangan commit). `.gitignore`: `state\`, `_state\` (state runtime gerbang),
+  `_backup\`, `__pycache__\`, `*.parquet` kecuali parquet acuan kecil (`data/indicator_catalog.parquet`, salinan legacy &
+  golden, `tests/fixtures/**`) yang dibutuhkan app/gerbang. Backup `_backup\` tetap dibuat sebelum perubahan besar.
+
+## Gerbang (laptop Windows, 13 Okt 2026)
+| Suite | PASS | PENDING | FAIL |
+|---|---|---|---|
+| `tests/run_gates.py` (F0) | 8 | – | 0 |
+| `tests/run_gates_f1.py` | 6 | G1.5 | 0 |
+| `tests/run_gates_f2.py` | 9 | G2.5 | 0 |
+| `tests/run_gates_f3.py` | 7 | G3.1, G3.3, G3.5, G3.10 | 0 |
+| `tests/run_gates_f4.py` | 19 | G4.5, G4.21 | 0 |
+| `tests/run_gates_f5.py` | 8 | G5.6 | 0 |
+| `tests/run_gates_f6.py` | 7 | – | 0 |
+
+Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
+di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
+G5.6 kesetaraan per KPI (menunggu tarikan 1 hari, 3–5 site, PMOWS + PRS 4G_KPI_Daily).
+Catatan: G2.10 sensitif terhadap beban laptop (game/OBS berjalan → "jendela tampil" 4–6 s); ulangi saat laptop longgar.
+
+Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai **angka patokan** bila Tracker 2 Okt /
+5 Okt ditemukan, selain itu **invarian** lintas versi (saat ini: invarian, Tracker 7 & 9 Okt).
+
+## Yang menunggu
+1. **C — kesetaraan PMOWS vs PRS** (`core/prs/kesetaraan.py`, G4.21): tarikan PMOWS Day 8 Okt site yang sama dengan PRS
+   (≥1 site L2300 TDD, 1 L900, 1 dengan cell SF). Tujuan: memastikan faktor TDD (0,66 perkiraan) dan definisi SE V2.
+   Toleransi disepakati 0,5 % dari ΣNum/ΣDen harian.
+2. Hygiene Report → isi `tests/test_data_paths.json` kunci `hygiene` (membuka G2.5, G3.1, G3.3, G3.5, G3.10).
+3. Tracker 2 Okt / 5 Okt bila masih ada → `master_tracker` di `tests/test_data_paths.json` (gerbang kembali ke mode patokan).
+4. G4.5 tinjauan RNO (tab SSH → "Catat tinjauan RNO").
+5. Kode band nama cell `07` = **L700 / LTE Band 28 (APT)**: whole-network export Frequency band 28, DL EARFCN 9285
+   (tengah 765,5 MHz), 15 MHz (N75) — 8.913 cell (IP69 4.287 + IP197 4.626); W36 juga L700. Keputusan PIC: masuk LB?
+   Sampai ada keputusan: dilaporkan, tidak dinilai. Usul: band dari siteref F3 (W36) sebagai sumber utama, kode nama cadangan.
+6. F5 — lihat bagian "F5 — arsip KPI harian" di bawah (yang menunggu dari user).
+7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
+
+## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
+Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
+Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master
+Tracker 12 Okt 141 baris — gerbang tidak bergantung pada `state\`).
+
+### B — Hygiene Class 159/159 "Remote (OSS)" (diperbaiki)
+- Sebab: SSH Tracker 13 Okt memakai format baru `Open_<kode>_<detail>` / `Closed_<kode>_<detail>` di Issue Subcategory;
+  pencocokan tingkat hanya kenal `05.1. …` → semua jatuh ke default Sedang (Remote). Koreksi: tracker **12 Okt masih format
+  lama** (status Open/Closed ada di kolom Hygiene); format baru ada di tracker 13 Okt (yang dipakai app untuk Workable 12 Okt).
+- `ssh_tracker.urai_hygiene / kolom_hygiene / tier_of`: awalan diurai, detail → kolom **Hygiene Detail**, status → **Hygiene
+  Status**; log mencatat kolom tracker yang dipakai + format + jumlah Open/Closed. Opsi **Closed_ = Admin/Doc** (default ON,
+  `closed_admin`, MENUNGGU KONFIRMASI) — semua Closed_ di tracker 13 Okt berkode 00, jadi opsi ini belum mengubah angka.
+- Priority Class sebelum → sesudah: 11 Okt (tracker 12 Okt) tidak berubah P1 13 / P2 39 / P3 75 / HOLD 20 / P4 10.
+  12 Okt (tracker 13 Okt): P2 100 / P3 35 / HOLD 16 / P4 8 (Remote 159) → **P1 16 / P2 40 / P3 79 / HOLD 16 / P4 8**
+  (Site visit 70 / Remote 52 / Admin 37).
+
+### C — Workable multi-hari
+KPI Status H-1/H-2/H-3 (arsip Parquet; cadangan CSV PRS / arsip PMOWS), PASS streak (s/d 7 hari), Stabil = PASS ≥ 3 hari
+berturut; hari tanpa data = NO DATA (10 Okt kosong di fixture). Uji: 36 site berubah status 11→12 Okt; 9 Okt 62 site Stabil.
+
+### D — Submission Plan (`core/submission_plan.py`)
+- Kunci Site ID XL; Customer Site ID = Site ID Old Master Tracker; semua kolom dicari dari NAMA kepala; `Prio ddmmyy`
+  terbaru → "Prio terbaru"; nama ganda (Hygiene ×2) → "Hygiene (2)". Inbox mengenali (`SUBMISSION_PLAN`) → setting
+  `submission_plan`. Tombol Workable **Submission Plan…**; tab Tarik **Dari Submission Plan**.
+- Excel Workable + sheet **Untuk Submission Plan** (urutan plan: Site ID XL, KPI Status H-1..3, PASS streak, Stabil, Failed
+  KPI, Priority Class, Catatan) dan **Beda plan vs app** (ada di remaining SSH?, ada di Master Tracker?, milestone plan vs
+  SSH Tracker + arah, Workable by KPI plan vs app).
+- Fakta 13 Okt terkonfirmasi (G6.3): 21/21 di remaining SSH 12 Okt; 20/21 di Master Tracker (GRT-0023 New Site — wajar);
+  Workable by KPI = app 11 Okt 21/21; CBI-8385 milestone plan ('13. Waiting 3 days KPI SSV Dash') lebih maju dari SSH
+  Tracker 13 Okt ('12. Need Optimization') — terhadap tracker 12 Okt tidak beda.
+- Catatan: plan 13 Okt berisi **17 cluster untuk 21 site** → keluaran per cluster kebanyakan 1–2 site per berkas.
+
+### A — migrasi bertahap ke store bersama (penulisan ganda arsip PMOWS lama tetap jalan)
+- A1 Workable jalur PMOWS (`workable_daily.fetch_store`): store dipakai bila tanggal ada di sana; paritas 168 baris
+  site×band×indikator + status 3 hari identik (G6.A1).
+- A2 draf SSH (`ssh/draft.fetch_store`, `build(kpi_root=, peta=)`): Before/After dari store bila kedua jendela lengkap di
+  sana; site = siteref (cell → tower) seperti site_id arsip lama, jam bernilai kosong ikut n_jam. Paritas: fetch 4.522 baris
+  cell×indikator (termasuk potongan SSV), draf XL & SF identik (G6.A2). Cadangan arsip lama: jendela belum lengkap di store,
+  atau store tidak punya baris untuk site (siteref belum dimuat — temuan G2.9). BH draf tetap dari arsip lama (grain BH
+  PMOWS tidak dimigrasi).
+- **Masih membaca arsip lama** (langkah berikutnya, satu per langkah + gerbang paritas): cek site tanpa KPI di "TQL
+  remaining SSH" (`_workable_tql` → `WD.fetch`), auto tech/grain draf SSH (`_ssh_auto`), BH draf SSH, `WD.diagnosa`,
+  cadangan Request + kolom "PMOWS-lama" kalender cakupan, `core/ssh/batch.py`/`workable_status.py` (CLI lama).
+
+### E — data hygiene mentah per cluster (`core/hygiene_mentah.py`) — BUKAN Hygiene Report format RNO
+- Template terjadwal (`scheduled.HYGIENE`, per IP): 4G_TA_Daily (DAY, L.RA.TA.UE.Index0–11; **opsional — counter sama sudah
+  di 4G_KPI_Daily**), 4G_ASM_Hourly (HOUR, CellSectorEQUIP RSSI Ant0–7, objek dipilih saat menjadwalkan — README),
+  5G_TA_Daily (N.RA.TA.UE.Index0–15), 5G_RSSI_Hourly (N.UL.NI.Avg + N.User.RRCConn.Avg); 4G RSSI dari 4G_KPI_Hourly_Core.
+- Arsip: ASM per sector equipment — kunci baris `local_cell = '<lc>-<seqm>'` (dulu dua sector equipment satu local cell
+  akan saling menimpa), `lc_id` = join ke cell 4G, kolom cell kosong (kompaksi butuh). Kompaksi > 30 hari: ASM diringkas
+  ke BH cell 4G yang sama (`bh_driver = 'L.Traffic.User.Avg (cell 4G)'`), 5G RSSI dengan N.User.RRCConn.Avg.
+- Ekspor: tombol Workable **Hygiene mentah per cluster** (tanggal = kolom Tanggal) → `<harian_out>/hygiene_mentah/<tgl>/
+  Hygiene_Mentah_<cluster>_<tgl>.xlsx`, sheet 4G_TA · 4G_ASM_BH · 4G_RSSI_BH · 5G_TA · 5G_RSSI_BH (Tower ID + Cluster di
+  depan, kolom seperti hasil PRS, bh_driver) · Site tanpa data · Source. Hanya site plan/daftar.
+- Proyeksi disk: LINGKUP + ASM (163.591 objek × 24 × 8), 5G TA/RSSI (**40.000 cell 5G = DUGAAN**); sebelum ada tarikan,
+  byte/counter = rata-rata yang sudah terukur (label "perkiraan"). Uji sintetis: ASM tetap ±4,4 GB (30 hari penuh + BH).
+- Belum diuji dengan hasil PRS nyata (G6.4 memakai CSV sintetis berformat PRS) — kepala kolom ASM/5G nyata perlu dicek
+  saat tarikan pertama masuk.
+
+### F — TQL / XML per cluster (`core/per_cluster.py`)
+Tab Tarik → centang **per cluster** → TQL `<cluster>.txt` per cluster; XML tetap per IP: `<cluster>_IP69_<n>s_<waktu>.xml`
+(nama report = nama berkas). Cluster dari Submission Plan, cadangan siteref, lalu "Tanpa cluster".
+
+### Catatan proses
+- Backup: `_backup\20261013-2033_F6D`, `_backup\20261013-2049_F6E`. `core/ssh/draft.py` dan `core/inbox.py` sempat diubah
+  sebelum dibackup — versi asli direkonstruksi (perubahan saya dibalik) ke `_backup\20261013-2033_F6D`.
+
+### Menunggu dari user (F6)
+1. Konfirmasi **Closed_ = Admin/Doc** (default ON).
+2. Grup view per IP (`data/prs_view_groups.json`) + jadwalkan template hygiene; tarikan pertama ASM/5G untuk cek kepala
+   kolom nyata dan jumlah cell 5G (proyeksi).
+3. Keputusan PIC L700; G5.6 kesetaraan; uji retensi PMOWS; setting `koordinat_site`.
+
+## F5 — arsip KPI harian (PRS + PMOWS) + tab Request (mulai 10 Okt 2026)
+Tujuan: request RNO ("payload site A tanggal X–Y", hourly/daily, TA/ASM/RSSI/trend) dilayani dari arsip lokal tanpa VPN.
+VPN hanya sekali tiap pagi untuk mengunduh hasil scheduled report PRS + tarikan PMOWS → satu folder inbox → "Proses inbox".
+
+### Fakta & keputusan (diskusi sesi cloud 10 Okt)
+| # | Keputusan |
+|---|---|
+| 1 | PMOWS: retensi diduga hourly ±7 hari, daily ±1 bulan (suffix tabel `_1w_`/`_1m_`, belum dikonfirmasi) → arsip lokal = satu-satunya histori. PMOWS tanpa jadwal → tarik manual |
+| 2 | PRS Scheduled Report (Periodic, Day, maks 30 file di server). Email hanya ke alamat Huawei → hasil diunduh manual dari server. Syarat: tanggal relatif **Yesterday** (WEB_YESTERDAY) + objek **custom view** seluruh jaringan (`xml_builder.run_view` / `core/prs/scheduled.py`). Jangan pakai XML PRS cepat (SPECIFIED + daftar site). Start 05:00–06:00, CSV + compress |
+| 3 | PRS tanpa 2G dan tanpa cell Ericsson → PMOWS tetap untuk 2G, sisa cell Ericsson 4G, dan KPI berstatus `tidak`/`belum`. PRS memakai SYSTEM counter (ID sama IP69=IP197); user counter SQM/HTI hanya IP197 → pembanding |
+| 4 | DAILY: all network, semua KPI (71 kolom), permanen. HOURLY: area kerja (IP197/Jabo ±163 rb cell), counter inti, rolling 90 hari (`hourly_hari`); hourly lain on-demand (PRS cepat/PMOWS) tetap masuk arsip |
+| 5 | Parquet (zstd) + DuckDB, tanpa server; partisi hive `source/tech/grain/date`; data PRS format LEBAR, urut cell+waktu; konversi CSV→Parquet lewat DuckDB streaming; mentah disimpan 30 hari (`raw_hari`); katalog batch; tarikan lebih baru menggantikan; simpan level cell + Num/Den, agregasi site/cluster ΣNum/ΣDen saat query (cell→site lewat siteref) |
+| 6 | Pemetaan PMOWS → counter PRS: `data/kpi_map_pmows_prs.csv` (status ok/kira/tidak/belum); app memilih sumber per KPI dari status |
+
+### Yang dibangun (10 Okt)
+- **Template terjadwal** `core/prs/scheduled.py` → `data/prs_templates/terjadwal/` (IP69 & IP197, nama report TETAP):
+  `4G_KPI_Daily` 88 system counter DAY · `4G_KPI_Hourly_Core` 46 counter HOUR · `4G_TA`, `4G_ASM_RSSI`, `5G_RSSI_ZMG`
+  (template lama → view + Yesterday, isi lain identik). Grup view per IP di `data/prs_view_groups.json` (**perlu dikonfirmasi**).
+  Sheet ASM (CellSectorEQUIP) tidak punya objek view → objek dipilih saat membuat jadwal di PRS. G5.1.
+- **Pipeline arsip** `core/arsip_kpi.py` + tab Data "Inbox harian → arsip KPI" (Proses inbox, cek otomatis saat start,
+  progres, Batal). Skema & aturan ada di docstring modul. Ekspor PRS ber-pembuka (nama report/Save Time/User Name) dan
+  penutup `Total N Records` terbaca; jumlah baris dicocokkan dengan penutup (berkas terpotong ditolak). Counter bernilai bulat
+  → BIGINT + zstd level 9 (±17 % lebih kecil, nilai identik). Batch = waktu tarikan PRS (dari nama `Query_Result_<ts>` /
+  Save Time) → berkas lama yang dimasukkan belakangan tidak menimpa tarikan baru. G5.2, G5.4, G5.5.
+
+### Temuan 10 Okt
+- **Bobot TA indeks → meter** ditemukan di definisi user counter `Average TA (m)` (template 4G_TA): 156, 234, 546, 1014,
+  1950, 3510, 6630, 14430, 30030, 53430, 76830 (Index0–10). Definisi server: Index11 tidak dipakai dan Den menjumlah Index10
+  dua kali — ditiru apa adanya di kpi_map (Average TA: `belum` → `kira`).
+- Ukuran nyata Parquet: ±3,0 B per counter per baris (daily 4G, berkas besar), 3,6 B (berkas kecil). Kolom identitas hampir
+  gratis (5G RSSI hourly 887 rb baris × 1 counter = 1,2 MB). Proyeksi: daily 4G all network (344 rb cell × 88) ±0,09–0,11
+  GB/hari = **33–40 GB/tahun**; hourly IP197 (163,6 rb × 24 × 46) ±0,54–0,65 GB/hari = **49–58 GB / 90 hari**.
+  **Sisa D: 42–46 GB → rencana hourly 90 hari + daily setahun tidak muat** (lihat pilihan di bawah).
+- Ekspor PRS: nama berkas tanpa `_IP69/_IP197` (mis. `5G_RSSI_ZMG_Query_Result_…`) → IP tidak diketahui; nama report di PRS
+  sebaiknya berakhiran `_IP69/_IP197` (template terjadwal sudah).
+
+### Keputusan 11 Okt (jawaban atas langkah 1–2)
+| # | Keputusan |
+|---|---|
+| 1 | `4G_KPI_Hourly_Core` = **30 counter**: histogram CQI dibuang (CQI tetap di Daily). Daftar: bits DL/UL, User.Avg, bits.DL.LastTTI, Time.DL.RmvLastTTI, bits.UE.UL.LastTTI, Time.UE.UL.RmvLastTTI, PRB.DL.Used.Avg, PRB.DL.Avail, RI.Rank1–4, DL.SCH.QPSK/16QAM/64QAM/256QAM.TB, E-RAB.AbnormRel, E-RAB.NormRel, E-RAB.SuccEst.QCI.1, E-RAB.AttEst.QCI.1, 8 × L.HHO.(IntraeNB/IntereNB).(IntraFreq/InterFreq).ExecSuccOut/ExecAttOut, UL.Interference.Avg |
+| 2 | Retensi hourly: penuh 30 hari (`hourly_penuh`); hari 31–90 hanya **busy hour per cell** (jam L.Traffic.User.Avg tertinggi, kolom `bh_driver`); > 90 hari hapus (`hourly_hari`). Daily permanen |
+| 3 | Lokasi arsip `kpi_archive` diatur di Pengaturan (default `state\kpi` di D:, BUKAN C:); ganti lokasi tidak memindah data (WARNING di log) |
+| 4 | Indikator disk di tab Data + WARNING di log saat terpakai ≥ 80 % atau sisa < 10 GB; proyeksi GB/bulan dari ukuran nyata di panel arsip |
+| 5 | Grup view per IP di `data/prs_view_groups.json` (diisi user); template terjadwal dibangkitkan per IP dari file itu (tombol "Template terjadwal", tab Tarik) |
+| 6 | Skema Parquet + kpi_map **disetujui**. Kompaksi: daily digabung per bulan, hourly per hari, saat start/idle, aman bila terputus |
+| 7 | Average TA dua versi di kpi_map: "meniru server" (Index10 ganda, Index11 tidak dipakai; terpetakan ke kolom PMOWS) dan "benar"; selisih ditulis di Ringkasan Request |
+
+### Yang dibangun 11 Okt
+- `core/arsip_kpi.py`: `kompaksi()` (tmp → rename → hapus sumber; baris kembar disatukan saat query), busy hour, `disk()`,
+  `peringatan_disk()`, `proyeksi()` (byte/counter/baris nyata × lingkup penuh), `cakupan()` (kalender + tarik ulang dalam
+  retensi server: PRS 30 hari, PMOWS hourly 7 / daily 30). Katalog batch mendapat kolom `counter`.
+- `core/request.py` + **tab Request** (10 tab): site/cluster tempel bebas, neighbor (radius km; koordinat dari
+  `koordinat_site`, mis. Complete_Site_Ref_All_Cluster.xlsx — siteref tidak punya lat/long), preset Workable/Trend Macro/TA/
+  ASM-RSSI/kustom, rentang, grain, level → satu Excel (Data · Ringkasan · Num_Den · Source & formula · Cakupan); riwayat
+  `state/request/riwayat.jsonl` + Ulangi. KPI ok/kira dari arsip PRS; tidak/belum → catatan "tarik PMOWS kolom …"
+  (penggabungan arsip PMOWS ke Request belum dibuat — arsip PMOWS laptop masih kosong).
+- Perbaikan start: `tracker_snapshot` dan `workable_daily` tidak lagi diimpor di thread UI saat jendela dibangun (pandas
+  ±2 s); pemanasan impor & cek inbox mulai 4 s / 6 s sesudah start. Folder pantau Tracker kini mengenali nama "Master Tracker"
+  (dengan spasi) — dulu tidak pernah cocok.
+- Proyeksi terbaru (byte nyata 3,6 B/counter/baris): daily all network ±3,3 GB/bulan; hourly IP197 tetap ±14 GB.
+
+### Review 0.11 → 0.12 (13 Okt)
+| # | Keputusan / hasil |
+|---|---|
+| 1 | Hourly_Core + `L.Cell.Unavail.Dur.Sys` (outage per jam) → **31 counter**; template terjadwal diregenerasi (G5.1) |
+| 2 | Daftar tarik ulang: retensi PMOWS 7/30 hari ditandai **(dugaan)** sampai hasil uji retensi dikirim (`RETENSI_DUGAAN`) |
+| 3 | **PMOWS di store bersama** `state/kpi/source=PMOWS/tech=2G\|4G_XL\|4G_SF\|5G/grain=…/date=…`: format lebar (cell = MOEntity, ne = cell, local_cell = ''; kolom indikator = nama ternormalisasi seperti arsip lama), katalog batch, tarikan lebih baru menang (waktu berkas diunduh). Grain dari isi data. **Transisi: ingest PMOWS menulis ganda** (store bersama + arsip lama `state/archive`) karena ±10 modul (workable_daily, ssh/draft, archive/query, reconcile, ssv_*, flash/monthly_report, workable_status, app lama) masih membaca format panjang — pengalihannya langkah terpisah (menunggu keputusan). Migrasi arsip lama: `migrasi_pmows()` / tombol "Migrasi PMOWS lama…" (dry-run → konfirmasi; arsip lama tidak dihapus). **Laptop: `state\archive` tidak ada → 0 untuk dimigrasi.** G5.9 |
+| 3b | Request: KPI `tidak`/`belum` dari PMOWS; KPI `ok`/`kira` yang belum ada di PRS → cadangan PMOWS (dicatat); 2G → sheet "Data 2G (PMOWS)"; kolom KPI berlabel sumber `[PRS]`/`[PMOWS]`; KPI `ok` di dua sumber → PRS dipakai, kolom PRS/PMOWS/selisih % di sheet Source. Tarikan 4G SF belum dipetakan ke kpi_map (nama kolom SF berbeda) |
+| 4 | Koordinat: **Complete_Site_Ref_All_Cluster.xlsx TIDAK layak** (lat/long hanya 260/66.924 baris; Latest Update 18 Okt 2025–15 Feb 2026). **JaboSeq.xlsx** (3 Agu 2026, Site ID XL): 99,0 % site Tracker, 99,0 % ZMG, 143/164 remaining SSH. Rinjani cache (6 Okt): 70 %. EP JABO 4G: 27,8 %. Gabungan: 99,4 % / 145 dari 164. 19 remaining tanpa koordinat di semua sumber (banyak ID XL lama, mis. JAW-JB-CBI-0184, GRT-0023, KWG-0034). `koordinat_site` menerima beberapa berkas dipisah `;` — usul: `D:/KERJA/reference/JaboSeq.xlsx;D:/KERJA/reference/Rinjani_Internal_Clean_List.rinjani_cache.csv` (47.267 tower) |
+| 5 | L700 (Band 28): tetap tidak dinilai; opsi **"L700 = LB (menunggu PIC)"** di tab Workable (default OFF, setting `l700_lb`). Tiap Hitung juga menghitung dengan opsi dibalik dan mencatat site yang berubah (log + sheet Source). Data 8 Okt: ON → **4 site berubah**: BAL-BA-MGW-0877, JAW-JB-CBI-8397, JAW-JB-NPH-0032 HOLD → P3 (QPSK LB turun < 50 % karena L700 ikut), JAW-BT-TGR-0090 P3 → P4 (KPI×band kosong) (G4.20) |
+
+### Menunggu dari user (F5)
+1. Nama grup custom view per server → `data/prs_view_groups.json`, lalu "Template terjadwal" dan impor ke PRS.
+2. Ukuran zip 1 hari hourly IP197 nyata (proyeksi hourly), hasil uji retensi PMOWS (hapus tanda "dugaan").
+3. Tarikan kesetaraan PMOWS + PRS (G5.6, juga faktor TDD & SE V2); daftar KPI 4G SF / 5G; jumlah cell Ericsson di area kerja.
+4. Keputusan PIC L700 (LB atau tidak dinilai).
+5. Keputusan: alihkan konsumen arsip PMOWS lama ke store bersama (lalu hentikan tulis ganda & pensiunkan `state/archive`).
+6. Isi `koordinat_site` di Pengaturan (usul di atas).
+
+## Keputusan (berlaku sampai diubah pemakai)
+| Tanggal | Keputusan |
+|---|---|
+| 9 Okt | Workable tetap **H-1 untuk semua site**; rekomendasi tanggal per site tidak diperlukan |
+| 9 Okt | Preset XML PRS default = **4G Workable Daily (CQI · SE · Rank2 · QPSK)** (`4G_Workable_Daily_IP69/197.xml`, DAY, 28 system counter, lolos impor + run PRS 9 Okt). Template lama berlabel "4G CQI · SE · THP · Rank2 · QPSK + RSSI" |
+| 9 Okt | Nama report PRS `<preset>_IP<ip>_<n>s_<mmddHHMMSS>` = nama berkas; `run_view` tetap bernama tetap (sengaja di-replace) |
+| 9 Okt | SE dari PRS = L.Thrp.bits.DL / (PRB.DL.Used.Avg × 180e3 × 86400); CELL_TDD × faktor (setting, default 0,66) di Den. Periode DAY = 86400 s |
+| 9 Okt | Band dari nama cell XX4G<kode>: 09=L900, 85=L850, 18=L1800, 21=L2100, 23=L2300; kode lain dilaporkan, tidak dinilai |
+| 9 Okt | Label engineering di app & xlsx: P1–P4/HOLD · PASS/MARGINAL/FAIL/HOLD (QPSK)/NO DATA · Admin/Doc/Remote (OSS)/Site visit · sheet Legend. Label internal (Workable/Hampir/…) tetap untuk logika & gerbang |
+| 9 Okt | Kolom **Cell** Workable = TOTAL cell dinilai per site (Σ band), PMOWS & PRS. Report cloud 9 Okt memakai maks per band mentah (beda hanya di kolom ini) |
+| 9 Okt | G1.1: baseline golden master **tidak direkam ulang**; harness yang diperbaiki (CRLF, docProps, offline, path berspasi). Keluaran TQL app tetap CRLF di Windows |
+| 9 Okt | Data uji besar lewat `tests/test_data_paths.json` (didahulukan sebelum RNO_TEST_DATA), pola nama toleran spasi |
+| 8 Okt | Ambang Workable (PIC): LB=L850/L900, MB=L1800/L2100, HB=L2300; SE > 1,0/1,5/1,7 · CQI > 7 · Rank2 > 20/35/35 · QPSK < 50 (blokir) |
+| 4 Okt | KPI BH draf SSH dari tarikan BH PMOWS (pilihan 2); G4.5 ditutup oleh tinjauan RNO |
+
+## Temuan 9 Okt malam (direkonstruksi dari chat — gabungkan dengan versi cloud)
+- **Workable dari PRS = report cloud.** `core/workable_prs.py` + `workable_daily.run(per_band=…)` menghasilkan
+  `Workable_remaining_SSH_2026-10-08_PRS.xlsx` cloud **sel demi sel** (164 site × 35 kolom; Cell berbeda karena keputusan
+  total cell). Remaining SSH 8 Okt (SSH Tracker 9 Okt 02:02): P1 13 · P2 44 · P3 87 · P4 4 · HOLD 16; KPI PASS 79 ·
+  MARGINAL 21 · FAIL 44 · HOLD 16 · NO DATA 4. Fixture & acuan: `tests/fixtures/workable_prs/` (G4.20).
+- **Faktor TDD sensitif:** 9 site berubah status bila faktor 0,60/0,75 (kolom `SE HB TDD-sensitive`).
+- **Bug E:** `nilai_site` membuang kolom `QPSK blokir` (saringan `startswith("QPSK ")`) — kolom tidak pernah tampil.
+- **CSV Query Result PRS**: satu CSV per sheet, kepala `Date,eNodeB Name,Cell FDD TDD Indication,Cell Name,…`, tanpa
+  preamble/footer; unit di nama kolom (`L.Thrp.bits.DL(bit)`). Inbox: `PRS_RESULT`. CSV status impor (`Report Name,Status,…`)
+  ditolak dengan pesan jelas.
+- **G1.1 bukan regresi:** kode lama beku dan mesin sekarang byte-identik di laptop; selisih dari lingkungan
+  (CRLF Windows, metadata xlsx, ZMG Tracker bisa diambil, `<ABSPATH>` berhenti di spasi). Setelah harness diperbaiki: PASS.
+- **UI membeku saat TQL pertama** (550–610 ms, G2.10 baru jalan di Windows): `engine_v19` diimpor di thread UI.
+  Diperbaiki: impor di thread kerja + pemanasan impor di latar saat start → ~150–210 ms.
+- **Data berubah antar versi Tracker:** KWG-8525 NY Locked (2 Okt) → Locked, MOCN 2 Okt 10:56 (9 Okt); G2.2 ZMG 4.310 site
+  tetap, status Done 3.174 → 3.187.
+
+---
+
+# Riwayat (dipindah utuh dari README, terbaru di bawah)
+
+## Status F0 (2 Okt 2026)
+
+| ID | Gerbang | Status |
+|---|---|---|
+| G0.1 | verify_registry lolos (21 field) | PASS |
+| G0.2 | katalog indikator 4 tech (2G 172, 4G_XL 556, 4G_SF 348, 5G 20) | PASS |
+| G0.3 | core tidak mengimpor tkinter | PASS |
+| G0.4 | runtime: progress, galat, pembatalan | PASS |
+| G0.5 | 7 template PRS nyata (15 sheet) dibangun ulang identik | PASS |
+| G0.6 | whole-network asli: kolom terbaca, site → IP (CKG-0734→197, KWG-2089→69) | PASS |
+| G0.7 | Rank2/QPSK identik dengan kolom PRS (4.536 baris) | PASS |
+| G0.8 | batas 300 KPI per report | PASS |
+
+## Catatan katalog 5G
+Mapping resmi 5G hanya berisi MO **5G DUCell Operator** (lapisan PLMN, 20 indikator: 9 KPI + 11 MPI,
+tabel hourly `t_mpp_10066182/86` KPI dan `10066184/88` MPI). Indikator 5G level sel (`5G_*`, 86–94 kolom
+di tarikan 5G Domain) TIDAK ada di katalog resmi, jadi `detect_tech` belum bisa mengenali tarikan 5G
+level sel. Itu harus dilengkapi dari header tarikan nyata (F4 "katalog 5G cell-level").
+
+## Aturan IP PRS
+Server ditentukan oleh **whole-network export**: site yang ditemukan di `*_197.csv` milik IP197
+(wilayah Jabo inti, mis. Jakarta Timur, Tangerang), di `*_69.csv` milik IP69 (mis. Karawang, Cikarang).
+Tidak memakai zona Rinjani: `5_Jabo` di Rinjani juga memuat Bogor/Bekasi/Karawang/Serang.
+
+## Golden master F1 (baseline sudah direkam)
+`tests/golden_f1/` — harness `golden_master.py` + app lama (`legacy/app_gui.py`, beku) + data nyata kecil:
+JAW-JB-KWG-1082 (XL, MOCN Done 28 Sep 17:25) + JAW-JB-KWG-8525 (SF pair), 27–29 Sep 2026, 4G XL+SF hourly
+(25 + 9 cell, 2.448 baris, semuanya ter-lookup di siteref cache).
+
+| Case | Isi | Baseline |
+|---|---|---|
+| 1_process_csv_harian | Process CSV, No Split | 1 xlsx (CL14 Karawang, 2.448 baris, 0 dibuang), 34 pesan |
+| 2_site_by_request | Site by Request | 1 xlsx, 16 pesan |
+| 3_tql | TQL dua site | tql_output.txt + hasil dict |
+
+```
+cd tests/golden_f1
+python golden_master.py verify --all        # kode lama: SEMUA PASS (diuji 2x berturut-turut)
+```
+Perbaikan harness: kunci `elapsed` di pesan `done` dulu hanya dibulatkan, jadi verify pada kode yang
+tidak diubah pun selalu FAIL. Sekarang dimasker rekursif. Sensitivitas diuji: mengganti satu header
+`HEADERS_4G` membuat case 1 dan 2 FAIL.
+
+Catatan lingkungan: Process CSV mengambil ZMG Tracker lewat jaringan. Di sini gagal (HTTP 403) dan itu
+ikut terekam sebagai pesan. Verify harus dijalankan di lingkungan yang sama dengan capture, atau di F1
+pengambilan Tracker dibuat bisa dimatikan untuk uji.
+
+Belum tercakup: 2G (tarikan 2G KWG-1082 belum ada) dan proc5g.
+
+## F1 — core dari kode yang sudah teruji (2 Okt 2026)
+
+Kode tiga app lama dipindah ke paket Workbench oleh `tools/f1_migrate.py` (dapat diulang).
+Aturan F1: isi fungsi tidak diubah; yang diubah hanya baris import, impor tkinter dikeluarkan
+dari core, dan lokasi folder state app_gui (`state/app_gui` atau `RNO_WORKBENCH_STATE`).
+Daftar lengkap per berkas: `tests/F1_MIGRATION.txt`.
+
+```
+core/legacy/engine_v19.py   mesin app_gui v19.2 (baris 1–5766, tanpa GUI)
+core/archive/               ingest, query, reconcile, ssv_reader, ssv_prep
+core/ssh/                   rules, profile, draft, batch, band_map, workable_*, tql_tool, siteref_tool, ...
+core/reports/               excel_report, flash_report, monthly_report  (+ harian/site_request/harian_5g)
+core/identity|query_gen|plan|tracker|siteref.py   fasad: satu nama modul untuk fungsi yang tersebar
+core/theme.py               warna/font/excel_styles tanpa tkinter
+ui/legacy/                  GUI tiga app lama (app_gui, app_ssh, app_kpi_archive, ...) + theme Tk
+tools/                      skrip pendukung (daily_run, mcp_server, build_*_spec, rekonsiliasi_ssh, ...)
+run_legacy.py               jalankan app lama dari struktur baru: toolkit | ssh | arsip | prs
+```
+
+Salinan ganda dilebur ke versi ssh_app (superset): `pmows_ingest`, `ssh_draft`, `kpi_mapping_4g.csv`,
+`profil_ssh_4g_EXP.csv`; yang identik (`ssh_rules`, `ssh_profile`, `date_picker`, `theme`,
+`indicator_catalog.parquet`) disimpan satu salinan.
+
+### Gerbang F1 (`tests/run_gates_f1.py`)
+
+| ID | Gerbang | Status |
+|---|---|---|
+| G1.1 | golden master identik: Process CSV, Site by Request, TQL dari mesin yang dipindah | PASS (3/3) |
+| G1.2 | paritas ingest arsip vs versi tunggal: 3 partisi, 127.800 baris long | PASS |
+| G1.3 | paritas draf SSH arsip vs versi tunggal (build() + isi xlsx): 3 sektor, 15 KPI terisi | PASS |
+| G1.4 | rekonsiliasi KPI (SUM/SUM vs AVG) arsip vs versi tunggal: 28 baris | PASS |
+| G1.5 | rekonsiliasi SSH workable_v2 vs Workable_Status_V2.xlsx | **PENDING** — butuh berkasnya |
+| G1.6 | 43 modul core terimpor tanpa tkinter | PASS |
+| G1.7 | tiga jendela app lama terbuka dari ui/legacy | PASS |
+
+Perbaikan harness golden master: jam beku kini juga dipasang di modul mesin (adaptor
+`tests/golden_f1/app_under_test.py` meneruskan nama dari `core.legacy.engine_v19`, sedangkan
+fungsi mesin membaca `datetime` dari global modulnya sendiri). Baseline lama tetap PASS.
+
+### Temuan F1 (perilaku lama, TIDAK diubah di F1 — antre untuk diperbaiki sesudah gerbang)
+1. **Ingest salah teknologi untuk nama berkas `*_4G_Hourly_SF.csv`.** Pola `4G[_ -]?SF` menuntut SF
+   tepat sesudah 4G, jadi berkas SF masuk partisi `tech=4G_XL`. Terjadi di versi arsip dan ssh_app.
+   Usul: deteksi dari header (`(4G Cell FDD_SF)…`) lewat `core.catalog.detect_tech`.
+2. **Kolom MSC tarikan 4G XL kosong**, jadi tanpa siteref semua baris arsip tanpa `site_id` dan draf
+   SSH per site kosong. Siteref wajib diberikan saat ingest (uji paritas memakai turunan siteref cache).
+3. **Dua fungsi sektor beda format**: `rules.sector_of` → `1`, `engine.derive_sector` → `Sector 1`.
+   Disatukan di Resolver F3.
+4. State app_gui pindah ke `state/app_gui`. Salin `app_settings.json`, `config/`, `storage/` dari
+   folder app lama bila ingin meneruskan pengaturan dan Data Library.
+
+## F2 — satu jendela (2 Okt 2026)
+
+```
+python -m ui.workbench          # app baru, 8 tab
+python run_legacy.py toolkit    # app lama tetap bisa dibuka selama masa transisi
+```
+
+| Tab | Isi yang sudah jalan |
+|---|---|
+| Tracker | muat Master Tracker (3–4 s), ringkasan ZMG, tabel per cluster + cari, snapshot harian + diff (status, MOCN date, Keep/Drop, status RAN, site baru/hilang), folder pantau dimuat ulang di latar tiap 10 menit |
+| Siteref | cek relasi Tracker ↔ Rinjani ↔ siteref cache ↔ RAN 5G (`core/relations.py`) |
+| Tarik | template XML PRS (builder sesi 30 Sep–2 Okt) |
+| Data | **Masuk**: jenis dari isi berkas (`core/inbox.py`), rute ke arsip PMOWS / arsip PRS / pustaka / whole-network / referensi; IP PRS dari whole-network |
+| Harian | Process CSV (mesin app_gui, sama dengan golden master) |
+| KPI | **Monitor**: SSH 5G vs Fix Target SSV 5G, cek hygiene (ringkasan vs detail), cek TA (ISD kosong = data tidak lengkap), insight berversi + perbandingan |
+| SSH | draf 4G KPI dari arsip |
+| Pengaturan | semua path, simpan, jalankan gerbang F0+F1+F2 |
+
+Modul core baru: `inbox`, `tracker_snapshot`, `monitor`, `relations`, `archive/prs_ingest`.
+
+### Gerbang F2 (`tests/run_gates_f2.py`) — 9/9 PASS
+Masuk 12 berkas nyata · Tracker ZMG 4.310/3.174/968/97 + diff · Monitor 9 KPI SSH 5G identik SSV 5G v12 ·
+TA ISD 0 = data tidak lengkap (12/12) · hygiene CBI-0545 bertentangan tertangkap · insight v1/v2 + usang ·
+arsip PRS idempoten · 48 modul core tanpa tkinter · jendela 8 tab end-to-end (Masuk → arsip → draf SSH, Monitor).
+Gerbang resmi blueprint ("satu hari kerja penuh tanpa app lama") diverifikasi pemakai.
+
+### Perbaikan F2 pada kode lama (ketiganya ditemukan saat memakai data nyata)
+1. **Ingest: teknologi dari header** (temuan F1 #1). `20261002_4G_Hourly_SF.csv` dulu terbaca 4G_XL lalu
+   **ditolak** (43/62 kolom asing) — data SF tidak pernah masuk arsip. Paritas: XL identik, SF kini `tech=4G_SF`.
+2. **siteref_tool menolak cache asli toolkit**: kunci `lookup` tidak ada di 4 KB pertama karena `_meta`
+   (mocn_summary 91 cluster) panjang.
+3. **siteref_tool membuang tower**: cache memakai `tower`/`txrx`, alat mengharapkan `tower_id`/`txrxmode` →
+   arsip tanpa `site_id`, draf SSH kosong. Plus kolom campuran angka/teks membuat parquet gagal ditulis.
+
+Arsip PRS diletakkan di akar terpisah (`archive_prs/`) karena pembaca lama membaca `archive/**/*.parquet`
+dan menuntut kolom `grain`; dimensi `source=PRS` tetap ada di data.
+
+## Desain (2 Okt 2026)
+UI mengikuti canvas "Preview F2": latar `#EEF0F3`, panel putih berbingkai 1 px, bilah tab datar dengan garis
+bawah biru `#1D5FD1`, kartu angka, status berwarna (LULUS hijau, GAGAL merah, DATA_TIDAK_LENGKAP amber),
+log gelap selalu tampil. Token di `ui/style.py`; IBM Plex dipakai bila terpasang, selain itu Segoe UI /
+Cascadia Mono / Consolas.
+
+## F3 — satu siteref dan lapis Domain (2 Okt 2026)
+
+| Modul | Isi |
+|---|---|
+| `core/siteref_model.py` | lapis cell berprioritas (W36 → cache → RAN 5G → Hygiene REF), `cells.parquet` + `sites.parquet` dengan kolom asal; cluster per tower Rinjani → Tracker → cache; operator cell dari nama, cadangan dari site; `MocnEvent` (Actual MOCN Date + Hour); `qc()` = invarian siteref_check + cek terhadap Tracker |
+| `core/resolver.py` | satu Resolver: indeks siteref lalu pola nama (tech, band, sektor, operator — tidak pernah menebak tower/cluster); `rate()` untuk % ter-resolve per batch |
+| tab Siteref | bangun siteref, kartu angka, QC per area, relasi sumber |
+| tab Data | kolom **ter-resolve** per berkas (PMOWS & PRS) |
+
+### Gerbang F3 (`tests/run_gates_f3.py`) — 6 PASS, 1 PENDING
+| ID | Gerbang | Status |
+|---|---|---|
+| G3.1 | siteref tunggal: 121.666 cell (59.675 4G · 50.940 5G · 9.712 2G), 11.961 tower | PASS |
+| G3.2 | sektor: `rules.sector_of` = `derive_sector` = Resolver pada 70.459/70.459 cell (temuan F1 #3 hanya beda format) | PASS |
+| G3.3 | **QC lolos di Karawang**: 8 LULUS, 0 GAGAL (268/268 site KEEP+Done punya cell, cluster = Tracker 0/374 beda) | PASS |
+| G3.4 | MocnEvent: KWG-1082 28 Sep 17:25, KWG-1162 24 Agu 18:45 | PASS |
+| G3.5 | % ter-resolve per batch: PMOWS XL/SF, PRS KWG-1162, 5G = 100% | PASS |
+| G3.6 | W36 sebagai lapis utama | **PENDING** — berkas .xlsb belum diunggah; `read_w36` siap |
+| G3.7 | UI: Siteref bangun + QC, Data menampilkan % ter-resolve | PASS |
+
+Aturan QC yang dipertegas dari data nyata Karawang (bukan pelonggaran):
+site KEEP yang belum on-air (Take Out / Pending) tidak dituntut punya cell — dicatat INFO;
+'Indoor Non Cluster' di Tracker adalah kategori, bukan cluster — dicatat INFO.
+QC seluruh ZMG masih GAGAL di beberapa cek karena cache hanya mencakup 91 cluster; itu yang ditutup W36.
+
+## F4 — perluasan (2 Okt 2026)
+
+| Bagian | Isi |
+|---|---|
+| Pemetaan SSH untuk SF | `core/ssh/kpi_mapping_4g_sf.csv`: 28/47 baris berpadanan (kolom tarikan XL/SF sejajar); sisanya dicatat sebabnya (SF tidak punya HOSR intra/inter terpisah, Packet Latency dan DL PRB Util hanya KPI jadi, dst.). Tab SSH memilih pemetaan menurut tech. |
+| Katalog 5G level sel | `catalog.add_observed()`: 62 indikator `5G_*` dari tarikan 5G Domain nyata (SSV 5G v12 Raw WD/BH/OPH) sebagai `model_type=OBSERVED`; 18 pasangan Num/Den; katalog resmi tidak berubah. Perbaikan `split_role`: akhiran `_Numerator`/`_Denominator` (SgNB Drop) kini dikenali. |
+| PRS terpadu | `core/kpi_prs.py`: arsip PRS → KPI definisi RNO per band/cell/site; tombol "KPI PRS dari arsip" di tab KPI. |
+| TQL per 64 | `query_gen.split_tql()/write_split()` di atas `engine.generate_tql` (isi kriteria tidak diubah); kartu TQL di tab Tarik. |
+
+### Gerbang F4 (`tests/run_gates_f4.py`) — 13 PASS, 1 PENDING (G4.5 tinjauan RNO)
+G4.1 draf SSH SF KWG-8525: 3 sektor, 20 KPI, nilai dalam rentang wajar · G4.2 katalog 5G sel, detect_tech → 5G ·
+G4.3 Rank2/QPSK dari arsip PRS = kolom RNO (39,1532 / 29,0586) · G4.4 TQL Karawang: 2G 7 query, XL 5, SF 131 ·
+**G4.5 PENDING (kriteria baru, 4 Okt 2026)**: laporan SSH final tidak ada — RNO menyusun SSH dengan menyalin dari
+berkas OSS (SSV dll.). Gerbang ditutup oleh **tinjauan RNO** atas draf KWG-1082 (Before 27 Sep / After 29 Sep),
+dicatat lewat tab SSH → "Catat tinjauan RNO" (`tests/review/*.json`, status DITERIMA/REVISI).
+
+Temuan: blok TQL **4G SF** mesin lama berisi nama cell lengkap, termasuk cell XL (`JK4G…`) untuk site MOCN —
+Karawang 8.346 kriteria = 131 query. Tarikan SF punya kolom `(MSC_SF)MO Entity Name` berisi Tower ID; bila
+PMOWS bisa memfilter dengan itu, SF cukup 7 query seperti 2G. Perlu dicoba di PMOWS sebelum diubah.
+
+### Perbaikan hasil cek silang F3/F4 (2 Okt 2026)
+| Temuan | Perbaikan | Bukti |
+|---|---|---|
+| Draf SSH menjumlahkan KPI tanpa Den lintas jam (RRC Connected User SITE 9.248) — bug app lama, XL & SF | KPI non-volume = rata-rata per jam dari jumlah cell; volume tetap dijumlah | G4.6 (385,4); paritas G1.3: 36 baris identik, 3 berubah disengaja |
+| UL Interference L900 = Non-L900 (tanpa filter band) — bug app lama | difilter band 900 / non-900; site tanpa L900 → baris L900 kosong | G4.6 |
+| Kolom `Server` RAN 5G dibuang | disimpan per cell (atribut, bukan IP PRS) + `snapshot` | G3.8 |
+| Umur RAN 5G tidak tampil | kepala app: "RAN 5G 2026-09-14 (n hari)" | uji UI |
+| QC tanpa cek W36 vs RAN 5G | `selisih_lapis()` di QC: W36 menang, selisih dihitung | G3.9 (W36 sintetis) |
+| QC tanpa cek MOCN date lama vs Tracker | cek INFO, Tracker dipakai | G3.10 |
+| Pesan `[lewati]` kpi_derive ke stderr | lewat logger `rno` → panel log | G4.7 |
+| Tombol KPI PRS hanya site pertama | semua site yang diketik | uji UI |
+| MocnEvent belum dipakai | tab SSH: "Isi tanggal dari MOCN (Tracker)" → Before H-1, After H+1 | uji UI (KWG-1082 → 27/29 Sep) |
+
+### B1 — KPI Busy Hour di draf SSH (4 Okt 2026, keputusan: pilihan 2)
+- KPI yang di SSV PassFail bersumber **BH** (RRC User, DL/UL User Throughput, DL/UL Cell Throughput, EUT BH, RB Util BH)
+  diambil dari **tarikan BH PMOWS** (template `RAN_4G_Connected_User`, grain `BH` di arsip) — kolom `sumber` di pemetaan.
+- Nilai utama = **jendela penuh**. Di catatan tiap baris tercantum **versi SSV** sebagai pembanding.
+- **Temuan di SSV**: `SUMIFS(Date,"<="&Stop)` dengan Stop = tanggal 00:00, sedangkan baris BH bertanggal jam sibuk →
+  baris BH hari terakhir jendela tidak ikut terhitung (Before 19–20 Agu = 19 Agu saja untuk KPI BH). Perlu dilaporkan
+  ke pemilik template SSV.
+- Tanpa arsip BH: baris tertulis "butuh tarikan BH", **tidak** dihitung dari semua jam.
+- SSV mengatribusikan cell site pasangan ke Final TowerID site KEEP (CL43: SF `CBI-8639` → `CBI-0362`); tab SSH
+  ikut menghitung site pasangan dari Tracker. Tech/grain kini otomatis (Tracker + isi arsip).
+- G4.8: versi SSV = PassFail SSV 4G v28 CL43 — DL/UL User Throughput 30/30, RRC User 29/30 (CBI-0362 Before 1008
+  tidak dapat direproduksi dari sheet BH workbook itu sendiri: Σ = 582 di semua kombinasi filter).
+
+### KPI SSH yang dulu "belum dipetakan" (4 Okt 2026)
+| KPI | Hasil | Bukti |
+|---|---|---|
+| VoLTE Call Setup Success Rate (XL) | aturan SSV: N1/D1 × N2/D2 × (N3+N4)/(D3+D4) × 100, agregasi Σ per tahap (kolom `rumus` di pemetaan) | G4.9: identik dengan kolom `Volte CSSR` SSV |
+| Outgoing HO Success Rate | PRS, Huawei *Intra-RAT HO Out SR*: Σ ExecSuccOut / Σ ExecAttOut (IntraeNB+IntereNB × IntraFreq+InterFreq+InterFddTdd), counter level cell di cell asal | G4.10 (sintetis) — **cakupan perlu dikonfirmasi RNO** |
+| Incoming Success Rate | PRS, Huawei *Handover In SR*: (IntraeNB+IntereNB).ExecSuccIn / ExecAttIn, level cell di cell tujuan | G4.10 (sintetis) — perlu konfirmasi RNO |
+| Rank4 | PRS: RI.Rank4 / Σ RI.Rank1–4 × 100 (pola SQM_Rank2_hyl) | G4.10: KWG-1162 dari counter RI nyata — definisi perlu konfirmasi |
+| VoLTE MOS | belum ada sumber (bukan PMOWS, tidak ada counter MOS di katalog PRS) | — |
+
+Bukan data neighbor: keduanya KPI level cell. Counter per pasangan neighbor (`L.HHO.NCell.*`, unit
+"LTE Cell-to-LTE Cell Outgoing/Incoming Handover Measurement") hanya untuk analisis penyebab.
+Template PRS baru: `data/prs_templates/4G_SSH_HO_Rank4_IP69.xml` / `_IP197.xml` (20 counter, objek dipilih saat run).
+Kolom yang perlu ditambahkan ke template tarikan PMOWS XL/SF: `data/kolom_tambahan_template_pmows.csv`
+(XL 30 indikator, SF 32); pemetaan SF kini 39/47 baris.
+
+### Penutupan audit UX/backend SSH & Data (6 Okt 2026, app 0.5-F4)
+| Butir | Perubahan | Gerbang |
+|---|---|---|
+| B2 | ingest arsip memakai siteref F3 (`cells.parquet` → `state/siteref_for_ingest.parquet`, dibangun ulang bila siteref lebih baru); cache JSON hanya cadangan | G4.12 |
+| B3 | tab Data: kartu **Riwayat ingest** (PMOWS dari ledger, PRS per fingerprint) + **Batalkan batch** dengan konfirmasi. Batch yang di-undo tidak lagi memblokir ingest ulang berkas yang sama | G4.11 |
+| U3 | tab SSH: tabel KPI × sektor di app (Before/After, vonis usulan = vonis xlsx, kategori, NOT PASS merah) | G4.13, G2.9 |
+| U4 | draf berversi `Draf_4G_KPI_<site>_<YYYYmmdd_HHMMSS>.xlsx` — draf yang sudah ditinjau tidak tertimpa; tinjauan RNO diikat ke nama + sha256 draf terakhir | G4.13 |
+| U5 | tab SSH: **Worklist** site MOCN dalam N hari (Tracker, filter partner), klik dua kali → Site/Before H-1/After H+1 | G4.14 |
+| U6 | jendela Before/After divalidasi sebelum membaca arsip (format, urutan, After tidak di masa depan) | G4.13 |
+| U7 | tinjauan RNO disimpan di `state/review/`; G4.5 membaca `state/review` + `tests/review` | G4.5 |
+| U8 | galat validasi tampil sebagai WARNING satu baris di log, bukan traceback | — |
+
+Perbaikan uji (bukan perilaku app): paritas F1 memakai toleransi float 1e-9 (DuckDB menjumlah paralel, digit terakhir
+bisa bergeser antar-run); golden master menormalkan teks galat jaringan (proxy berbeda per lingkungan).
+
+### Audit UX Tkinter (8 Okt 2026, app 0.6-F4) — diukur di app yang berjalan (`tests/ui_latency.py`, G2.10)
+| Cek | Sebelum | Sesudah |
+|---|---|---|
+| Aksi membekukan jendela > 1 s? | TQL 4,2 s (cache JSON ~1 juta cell dibangun di bawah GIL); start menunggu siteref; ketik filter Tracker 270 ms; draf SSH & worklist di thread UI | semua aksi < 300 ms pada siteref ~1 juta cell; Master Tracker dibaca di proses terpisah (calamine menahan GIL 1–4 s) → blokir ~0,1 s |
+| Progres spesifik saat job panjang? | hanya "berjalan: nama" | bilah progres + `masuk 2/5 · berkas.csv`, `siteref · baca W36`; baris antrean "proses…" |
+| Bisa dibatalkan? | tidak | tombol **Batal** (Masuk berhenti setelah berkas yang sedang jalan; sisanya tetap 'antri') |
+| Galat sebagai traceback? | traceback penuh di log | satu baris `Tipe: pesan · di berkas.py:baris fungsi() · traceback lengkap: logs/galat_*.txt`; berkas dikunci Excel / tidak ditemukan → pesan yang bisa ditindaklanjuti |
+| Masukan salah dicegah sebelum job? | path yang dipindah baru gagal saat job | saat start, Pengaturan yang menunjuk berkas hilang dilaporkan; antrean kosong & jendela SSH divalidasi dulu |
+| Aksi destruktif dikonfirmasi? | undo batch | tetap — tidak menambah dialog di aksi lain |
+| Mengingat isian? | hanya path Pengaturan | + ukuran jendela, tab terakhir, isian SSH/TQL/QC/worklist/KPI/peninjau/IP PRS; Tracker & siteref terakhir dimuat otomatis di latar saat start |
+| "0 hasil" vs "rusak"? | TQL 0 query tanpa sebab | TQL/worklist/antrean menyebut 0 beserta alasannya |
+| Urutan tab | Tracker → Siteref → Tarik → Data → Harian → KPI → SSH → Pengaturan | tetap — sudah urutan kerja harian |
+
+### Tab Tarik & Harian (8 Okt 2026, app 0.7-F4)
+- **Satu daftar site** (kotak teks, satu per baris; nama cluster H_… diurai lewat siteref F3) dipakai untuk TQL dan XML PRS.
+- **XML PRS preset** (`core/prs/presets.py`): pilih preset → objek = cell site tersebut per IP (whole-network di `state/wholenet`),
+  tanggal diganti, isi template lain identik (G4.15). Preset: CQI/SE/THP/Rank2/QPSK + RSSI, SSH HO + Rank4, 5G Nhael ZMG (+4G),
+  **4G/5G PRB & User** (system counter, ID sama di IP69/IP197 menurut katalog), ASM + RSSI (sheet ASM: objek dipilih di PRS).
+  Pembangun lama (pustaka/KPI per butir, mode view/empty) pindah ke jendela **Lanjutan**.
+- Site yang tidak ketemu (TQL maupun PRS) diberi keterangan dari Tracker: operator, Keep/Drop, MOCN, pasangan.
+- **Harian** memakai siteref yang dibangun di tab Siteref (cache bentuk app lama ditulis saat Bangun siteref, di proses terpisah);
+  "Siteref cache" hanya cadangan. Band `L1800` → `1800` supaya kolom BAND sama dengan keluaran app lama.
+
+### Tab Workable (8 Okt 2026, app 0.8-F4) — Workable Daily
+Urutan prioritas site yang paling mudah dikejar (`core/workable_daily.py`, ambang `data/workable_daily_ambang.csv`).
+Dikonfirmasi PIC: LB = L850/L900, MB = L1800/L2100, HB = L2300; Rank2 HB ikut MB; per site per band; daily H-1;
+SE > 1,0/1,5/1,7 · CQI > 7 · Rank2 > 20/35/35 · QPSK < 50.
+Asumsi (bisa disetel di tab): QPSK gagal → "Jangan submit"; "Hampir" = ≤ 2 KPI×band gagal dan tiap selisih ≤ 10%; XL dan SF
+dinilai terpisah. Urutan: Workable → Hampir → Sulit → Jangan submit → Data kurang; di dalam kelompok jumlah gagal lalu total
+selisih. Nilai per site×band identik dengan mesin draf SSH (G4.16). Klik dua kali → site dibuka di tab SSH.
+Kolom (konfirmasi PIC 8 Okt): SE XL = `4G_Spectral_Efficiency_DL_*_V2`, CQI = `4G_Cell_CQI_*`. KPI×band kosong → "Data kurang"
+(tidak pernah Workable). Peringatan di log: cell tanpa site_id dan hari hourly tidak lengkap.
+
+### Workable dari remaining SSH (8 Okt 2026, app 0.9-F4)
+- Berkas remaining SSH (pivot) dikenali di tab Data sebagai **SSH_TRACKER**; data mentah "SSH Tracker V2" (4.506 site × 33
+  kolom) dibaca dari pivot cache (`core/ssh_tracker.py`). Remaining = MOCN Done & milestone belum lulus/batal (166; pivot
+  contoh menyembunyikan milestone 9/10 → 164).
+- Saat dimuat, app mencocokkan isinya dengan snapshot Master Tracker tersimpan (status & tanggal MOCN) dan menulis yang paling sesuai.
+- Tab Workable, mode **remaining SSH**: Tingkat = yang terberat dari KPI (Workable/Hampir/Sulit) dan hygiene
+  (`data/workable_hygiene_tier.csv`: Mudah dokumen · Sedang alarm/konfig · Sulit perlu ke site); QPSK ≥ 50 → Jangan submit;
+  tanpa KPI H-1 → "KPI belum ada" (tombol: salin ke tab Tarik untuk TQL). Pemecah seri: hygiene, jumlah gagal, selisih, tahap milestone.
+
+### 0.9.9-F4 (9 Okt 2026) — Workable dari PRS, nama report unik, label engineering
+| Butir | Perubahan | Gerbang |
+|---|---|---|
+| Nama report PRS | `<preset>_IP<ip>_<n>s_<mmddHHMMSS>` = nama berkas (PRS menolak impor bila nama sudah ada: "The report already exists"). `run_view` tetap bernama tetap (template seluruh jaringan, sengaja di-replace) | G4.15, G4.20 |
+| Preset default | **4G Workable Daily (CQI · SE · Rank2 · QPSK)** → `data/prs_templates/4G_Workable_Daily_IP69/197.xml` (DAY, 1 sheet, 28 system counter; lolos impor + run PRS 9 Okt). Template lama kembali ke label "4G CQI · SE · THP · Rank2 · QPSK + RSSI"; nama preset lama di settings dipetakan (`presets.ALIAS`). Pilihan disimpan saat diganti; baris info = isi sheet · grain · counter | G4.20 |
+| Workable sumber PRS | `core/workable_prs.py`: CSV Query Result per sheet (kepala `Date,eNodeB Name,…`) → per site × LB/MB/HB → alur `workable_daily` yang sama (`per_band=`). CQI Σ(i·CQI.i)/ΣCQI.i · Rank2 RI2/ΣRI · QPSK QPSK.TB/ΣTB · SE bits.DL/(PRB.DL.Used.Avg×180e3×86400×f), f = faktor TDD (default 0,66, tab Workable) untuk CELL_TDD. Band dari nama cell XX4G<kode> (09/85/18/21/23); kode lain (07) dilaporkan, tidak dinilai | G4.20: 164 site × 36 kolom **identik** dengan report cloud 9 Okt (P1 13 · P2 44 · P3 87 · P4 4 · HOLD 16) |
+| Inbox | `PRS_RESULT` (Query Result, IP dari nama, rentang tanggal) → `state/prs_result`; CSV status impor PRS ditolak dengan pesan jelas | G4.20, G2.1 |
+| Bug E | `nilai_site` membuang kolom **QPSK blokir** (saringan kolom nilai `startswith("QPSK ")`) — kolom tidak pernah tampil di app/xlsx | G4.20 |
+| Label F | app & xlsx: Priority Class P1–P4/HOLD, KPI Status PASS/MARGINAL/FAIL/HOLD (QPSK)/NO DATA, Hygiene Class Admin/Doc · Remote (OSS) · Site visit; teks "thr/below/above"; sheet Priority · Legend · Source · Per band · Threshold; kolom `KPI Status @TDD 0.60/0.75` + `SE HB TDD-sensitive` (sumber PRS). Label internal tidak berubah (`workable_daily.engineering()`) | G4.16–G4.20 |
+| UI tidak membeku | TQL pertama 550–610 ms → ~150–210 ms: `engine_v19` diimpor di thread kerja + pemanasan impor di latar saat start (juga Harian, draf SSH) | G2.10 (kini jalan di Windows) |
+| Gerbang UI di Windows | cek layar `DISPLAY` → `or sys.platform == "win32"` (G1.7, G2.9, G2.10, G3.7) | — |
+| Kolom Cell | TOTAL cell dinilai per site (Σ band), PMOWS (`nilai_per_band`: maks antar-indikator per band mentah, lalu Σ) & PRS. Dulu maks per band mentah (MB L1800+L2100 = 3, bukan 6) | G4.20 (Σ Cell = 1.955 cell dinilai) |
+| G1.1 harness | Bukan regresi kode: kode lama beku (`legacy/app_gui.py`) = mesin sekarang byte-identik di laptop. Harness `golden_master.py`: md5 teks setelah CRLF→LF (TQL ditulis CRLF di Windows), xlsx hanya docProps berbeda → lolos (isi sel dibandingkan), pengambilan ZMG Tracker dimatikan saat uji (`RNO_OFFLINE=0` / `--online` untuk menyalakan), `<ABSPATH>` mengenali path berspasi. Baseline **tidak** direkam ulang | G1.1 PASS 3/3 |
+| Data uji besar | `tests/test_data_paths.json` (didahulukan) → `RNO_TEST_DATA`; `tests/_testdata.py` dengan pola toleran spasi. G2.2/G3.4/G4.14: mode patokan (Tracker 2/5 Okt) atau invarian lintas versi, dicetak di keluaran gerbang. G3.4/G3.9 tidak lagi menunggu Hygiene | G2.2, G2.10, G3.4, G3.6–G3.9, G4.14 kini jalan |
+
+Yang menunggu & status gerbang terkini: lihat bagian atas berkas ini.
+
+## F5 berikutnya — pensiun app lama (dipakai paralel tanpa selisih angka)
+8 tab di atas core, runner tunggal (`core.runtime`), log tampil, Tracker diperbarui di latar.
+Gerbang: satu hari kerja penuh tanpa membuka app lama.

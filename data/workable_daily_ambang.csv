@@ -1,0 +1,13 @@
+kpi,band,op,ambang,peran,catatan
+SE,LB,>,1.0,nilai,SE > LB 1.0 (konfirmasi PIC 8 Okt 2026)
+SE,MB,>,1.5,nilai,SE > MB 1.5
+SE,HB,>,1.7,nilai,SE > HB 1.7
+CQI,LB,>,7.0,nilai,CQI > 7.0 semua band
+CQI,MB,>,7.0,nilai,
+CQI,HB,>,7.0,nilai,
+Rank2,LB,>,20,nilai,Rank2 > LB 20%
+Rank2,MB,>,35,nilai,Rank2 > MB 35%
+Rank2,HB,>,35,nilai,HB ikut ambang MB (konfirmasi PIC)
+QPSK,LB,<,50,blokir,"QPSK < 50, bila tidak: jangan submit"
+QPSK,MB,<,50,blokir,
+QPSK,HB,<,50,blokir,

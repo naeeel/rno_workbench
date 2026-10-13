@@ -1,0 +1,100 @@
+{
+  "flow": "site_request",
+  "files": {
+    "4G Trend Macro GOLDEN_KWG1082_8525_20000101.xlsx": {
+      "md5": "c18e80f49f7b3c83934485ae0a1d1393",
+      "size": 895252,
+      "content": "19b40eee345b66e52988bd2cc4f1608d"
+    }
+  },
+  "messages": [
+    {
+      "type": "log",
+      "text": "Run: <TIMESTAMP>  |  Site by Request: GOLDEN_KWG1082_8525",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Manual mapping: 34 MOEntity → 2 site(s)",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "Memuat siteref cache...",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 2,
+      "label": "Memuat cache..."
+    },
+    {
+      "type": "log",
+      "text": "  ✓ Cache: 70,459 entries, 91 cluster — Build: <TIMESTAMP>",
+      "kind": "ok"
+    },
+    {
+      "type": "progress",
+      "pct": 10,
+      "label": "Mencari file CSV..."
+    },
+    {
+      "type": "progress",
+      "pct": 35,
+      "label": "Loading 4G XL..."
+    },
+    {
+      "type": "log",
+      "text": "  Loading 4G [XL] (20261002_4G_Hourly.csv)...",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Loaded: 1,800 rows",
+      "kind": "info"
+    },
+    {
+      "type": "progress",
+      "pct": 45,
+      "label": "Loading 4G SF..."
+    },
+    {
+      "type": "log",
+      "text": "  Loading 4G [SF] (20261002_4G_Hourly_SF.csv)...",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Loaded: 648 rows",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  Total 4G: 2,448 rows",
+      "kind": "info"
+    },
+    {
+      "type": "log",
+      "text": "  ✓ 4G: 2,448 rows → 4G Trend Macro GOLDEN_KWG1082_8525_20000101.xlsx",
+      "kind": "ok"
+    },
+    {
+      "type": "progress",
+      "pct": 100,
+      "label": "Selesai!"
+    },
+    {
+      "type": "done",
+      "elapsed": "<ELAPSED>",
+      "summary": [
+        {
+          "type": "4G",
+          "rows": 2448,
+          "file": "4G Trend Macro GOLDEN_KWG1082_8525_20000101.xlsx"
+        }
+      ],
+      "out_dir": "<ABSPATH>"
+    }
+  ],
+  "error": null
+}

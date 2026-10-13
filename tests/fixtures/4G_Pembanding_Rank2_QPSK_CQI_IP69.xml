@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="2.0">
+  <report name="4G_Pembanding_Rank2_QPSK_CQI_IP69" path="\" commonObj="false" commonTime="true" desc="Counter pembanding untuk membedah SQM_Rank2_hyl, DL QPSK Ratio_s, CQI, SE, Cell THP">
+    <sheet name="4G" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="LTECell" displayName="LTE Cell"/>
+        <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
+        <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="LTECell">
+            <attrs>
+              <attr objTypeId="LTE" name="LTE_NAME" valueType="7"/>
+              <attr objTypeId="LTECell" name="LocalCellId" valueType="0"/>
+              <attr objTypeId="LTECell" name="OBJID" valueType="0"/>
+            </attrs>
+            <instances>
+            </instances>
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+          <objType objTypeId="LTE">
+            <attrs>
+              <attr objTypeId="LTE" name="LTE_NAME" valueType="7"/>
+            </attrs>
+            <instances>
+            </instances>
+          </objType>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="FddTddInd" colName="Cell FDD TDD Indication" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="CellName" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="LocalCellId" colName="LocalCell Id" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="ENodeBFunctionName" colName="eNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526729281" name="L.Traffic.DL.SCH.TB.CL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729282" name="L.Traffic.DL.SCH.TB.CL.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729285" name="L.Traffic.DL.SCH.TB.CL.Rank3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729286" name="L.Traffic.DL.SCH.TB.CL.Rank4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729283" name="L.Traffic.DL.SCH.TB.OL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729284" name="L.Traffic.DL.SCH.TB.OL.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729287" name="L.Traffic.DL.SCH.TB.OL.Rank3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729288" name="L.Traffic.DL.SCH.TB.OL.Rank4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729289" name="L.Traffic.DL.SCH.TB.BF.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729290" name="L.Traffic.DL.SCH.TB.BF.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730141" name="L.ChMeas.RI.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730142" name="L.ChMeas.RI.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526732737" name="L.ChMeas.RI.Rank3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526732738" name="L.ChMeas.RI.Rank4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526746770" name="L.ChMeas.RI.Rank5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526746771" name="L.ChMeas.RI.Rank6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526746772" name="L.ChMeas.RI.Rank7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526746773" name="L.ChMeas.RI.Rank8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727391" name="L.ChMeas.MIMO.PRB.CL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727392" name="L.ChMeas.MIMO.PRB.CL.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728174" name="L.ChMeas.MIMO.PRB.CL.Rank3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728175" name="L.ChMeas.MIMO.PRB.CL.Rank4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727393" name="L.ChMeas.MIMO.PRB.OL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727394" name="L.ChMeas.MIMO.PRB.OL.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728176" name="L.ChMeas.MIMO.PRB.OL.Rank3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728177" name="L.ChMeas.MIMO.PRB.OL.Rank4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728881" name="L.ChMeas.BF.PRB.OL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728882" name="L.ChMeas.BF.PRB.OL.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526743729" name="L.ChMeas.BF.TM7.PRB.OL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526743730" name="L.ChMeas.BF.TM8.PRB.OL.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526743731" name="L.ChMeas.BF.TM8.PRB.OL.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728599" name="L.ChMeas.PRB.DL.RANK1.MCS.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728600" name="L.ChMeas.PRB.DL.RANK1.MCS.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728601" name="L.ChMeas.PRB.DL.RANK1.MCS.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728602" name="L.ChMeas.PRB.DL.RANK1.MCS.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728603" name="L.ChMeas.PRB.DL.RANK1.MCS.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728604" name="L.ChMeas.PRB.DL.RANK1.MCS.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728605" name="L.ChMeas.PRB.DL.RANK1.MCS.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728606" name="L.ChMeas.PRB.DL.RANK1.MCS.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728607" name="L.ChMeas.PRB.DL.RANK1.MCS.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728608" name="L.ChMeas.PRB.DL.RANK1.MCS.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728609" name="L.ChMeas.PRB.DL.RANK1.MCS.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728610" name="L.ChMeas.PRB.DL.RANK1.MCS.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728611" name="L.ChMeas.PRB.DL.RANK1.MCS.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728612" name="L.ChMeas.PRB.DL.RANK1.MCS.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728613" name="L.ChMeas.PRB.DL.RANK1.MCS.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728614" name="L.ChMeas.PRB.DL.RANK1.MCS.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728615" name="L.ChMeas.PRB.DL.RANK1.MCS.16" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728616" name="L.ChMeas.PRB.DL.RANK1.MCS.17" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728617" name="L.ChMeas.PRB.DL.RANK1.MCS.18" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728618" name="L.ChMeas.PRB.DL.RANK1.MCS.19" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728619" name="L.ChMeas.PRB.DL.RANK1.MCS.20" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728620" name="L.ChMeas.PRB.DL.RANK1.MCS.21" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728621" name="L.ChMeas.PRB.DL.RANK1.MCS.22" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728622" name="L.ChMeas.PRB.DL.RANK1.MCS.23" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728623" name="L.ChMeas.PRB.DL.RANK1.MCS.24" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728624" name="L.ChMeas.PRB.DL.RANK1.MCS.25" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728625" name="L.ChMeas.PRB.DL.RANK1.MCS.26" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728626" name="L.ChMeas.PRB.DL.RANK1.MCS.27" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728627" name="L.ChMeas.PRB.DL.RANK1.MCS.28" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728628" name="L.ChMeas.PRB.DL.RANK1.MCS.29" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728629" name="L.ChMeas.PRB.DL.RANK1.MCS.30" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728630" name="L.ChMeas.PRB.DL.RANK1.MCS.31" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728631" name="L.ChMeas.PRB.DL.RANK2.MCS.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728632" name="L.ChMeas.PRB.DL.RANK2.MCS.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728633" name="L.ChMeas.PRB.DL.RANK2.MCS.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728634" name="L.ChMeas.PRB.DL.RANK2.MCS.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728635" name="L.ChMeas.PRB.DL.RANK2.MCS.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728636" name="L.ChMeas.PRB.DL.RANK2.MCS.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728637" name="L.ChMeas.PRB.DL.RANK2.MCS.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728638" name="L.ChMeas.PRB.DL.RANK2.MCS.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728639" name="L.ChMeas.PRB.DL.RANK2.MCS.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728640" name="L.ChMeas.PRB.DL.RANK2.MCS.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728641" name="L.ChMeas.PRB.DL.RANK2.MCS.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728642" name="L.ChMeas.PRB.DL.RANK2.MCS.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728643" name="L.ChMeas.PRB.DL.RANK2.MCS.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728644" name="L.ChMeas.PRB.DL.RANK2.MCS.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728645" name="L.ChMeas.PRB.DL.RANK2.MCS.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728646" name="L.ChMeas.PRB.DL.RANK2.MCS.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728647" name="L.ChMeas.PRB.DL.RANK2.MCS.16" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728648" name="L.ChMeas.PRB.DL.RANK2.MCS.17" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728649" name="L.ChMeas.PRB.DL.RANK2.MCS.18" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728650" name="L.ChMeas.PRB.DL.RANK2.MCS.19" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728651" name="L.ChMeas.PRB.DL.RANK2.MCS.20" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728652" name="L.ChMeas.PRB.DL.RANK2.MCS.21" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728653" name="L.ChMeas.PRB.DL.RANK2.MCS.22" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728654" name="L.ChMeas.PRB.DL.RANK2.MCS.23" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728655" name="L.ChMeas.PRB.DL.RANK2.MCS.24" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728656" name="L.ChMeas.PRB.DL.RANK2.MCS.25" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728657" name="L.ChMeas.PRB.DL.RANK2.MCS.26" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728658" name="L.ChMeas.PRB.DL.RANK2.MCS.27" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728659" name="L.ChMeas.PRB.DL.RANK2.MCS.28" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728660" name="L.ChMeas.PRB.DL.RANK2.MCS.29" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728661" name="L.ChMeas.PRB.DL.RANK2.MCS.30" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728662" name="L.ChMeas.PRB.DL.RANK2.MCS.31" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730172" name="L.ChMeas.PRB.DL.RANK3.MCS.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730173" name="L.ChMeas.PRB.DL.RANK3.MCS.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730174" name="L.ChMeas.PRB.DL.RANK3.MCS.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730175" name="L.ChMeas.PRB.DL.RANK3.MCS.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730176" name="L.ChMeas.PRB.DL.RANK3.MCS.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730177" name="L.ChMeas.PRB.DL.RANK3.MCS.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730178" name="L.ChMeas.PRB.DL.RANK3.MCS.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730179" name="L.ChMeas.PRB.DL.RANK3.MCS.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730180" name="L.ChMeas.PRB.DL.RANK3.MCS.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730181" name="L.ChMeas.PRB.DL.RANK3.MCS.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730182" name="L.ChMeas.PRB.DL.RANK3.MCS.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730183" name="L.ChMeas.PRB.DL.RANK3.MCS.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730184" name="L.ChMeas.PRB.DL.RANK3.MCS.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730185" name="L.ChMeas.PRB.DL.RANK3.MCS.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730186" name="L.ChMeas.PRB.DL.RANK3.MCS.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730187" name="L.ChMeas.PRB.DL.RANK3.MCS.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730188" name="L.ChMeas.PRB.DL.RANK3.MCS.16" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730189" name="L.ChMeas.PRB.DL.RANK3.MCS.17" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730190" name="L.ChMeas.PRB.DL.RANK3.MCS.18" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730191" name="L.ChMeas.PRB.DL.RANK3.MCS.19" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730192" name="L.ChMeas.PRB.DL.RANK3.MCS.20" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730193" name="L.ChMeas.PRB.DL.RANK3.MCS.21" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730194" name="L.ChMeas.PRB.DL.RANK3.MCS.22" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730195" name="L.ChMeas.PRB.DL.RANK3.MCS.23" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730196" name="L.ChMeas.PRB.DL.RANK3.MCS.24" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730197" name="L.ChMeas.PRB.DL.RANK3.MCS.25" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730198" name="L.ChMeas.PRB.DL.RANK3.MCS.26" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730199" name="L.ChMeas.PRB.DL.RANK3.MCS.27" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730200" name="L.ChMeas.PRB.DL.RANK3.MCS.28" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730201" name="L.ChMeas.PRB.DL.RANK3.MCS.29" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730202" name="L.ChMeas.PRB.DL.RANK3.MCS.30" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730203" name="L.ChMeas.PRB.DL.RANK3.MCS.31" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730204" name="L.ChMeas.PRB.DL.RANK4.MCS.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730205" name="L.ChMeas.PRB.DL.RANK4.MCS.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730206" name="L.ChMeas.PRB.DL.RANK4.MCS.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730207" name="L.ChMeas.PRB.DL.RANK4.MCS.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730208" name="L.ChMeas.PRB.DL.RANK4.MCS.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730209" name="L.ChMeas.PRB.DL.RANK4.MCS.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730210" name="L.ChMeas.PRB.DL.RANK4.MCS.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730211" name="L.ChMeas.PRB.DL.RANK4.MCS.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730212" name="L.ChMeas.PRB.DL.RANK4.MCS.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730213" name="L.ChMeas.PRB.DL.RANK4.MCS.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730214" name="L.ChMeas.PRB.DL.RANK4.MCS.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730215" name="L.ChMeas.PRB.DL.RANK4.MCS.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730216" name="L.ChMeas.PRB.DL.RANK4.MCS.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730217" name="L.ChMeas.PRB.DL.RANK4.MCS.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730218" name="L.ChMeas.PRB.DL.RANK4.MCS.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730219" name="L.ChMeas.PRB.DL.RANK4.MCS.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730220" name="L.ChMeas.PRB.DL.RANK4.MCS.16" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730221" name="L.ChMeas.PRB.DL.RANK4.MCS.17" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730222" name="L.ChMeas.PRB.DL.RANK4.MCS.18" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730223" name="L.ChMeas.PRB.DL.RANK4.MCS.19" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730224" name="L.ChMeas.PRB.DL.RANK4.MCS.20" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730225" name="L.ChMeas.PRB.DL.RANK4.MCS.21" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730226" name="L.ChMeas.PRB.DL.RANK4.MCS.22" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730227" name="L.ChMeas.PRB.DL.RANK4.MCS.23" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730228" name="L.ChMeas.PRB.DL.RANK4.MCS.24" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730229" name="L.ChMeas.PRB.DL.RANK4.MCS.25" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730230" name="L.ChMeas.PRB.DL.RANK4.MCS.26" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730231" name="L.ChMeas.PRB.DL.RANK4.MCS.27" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730232" name="L.ChMeas.PRB.DL.RANK4.MCS.28" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730233" name="L.ChMeas.PRB.DL.RANK4.MCS.29" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730234" name="L.ChMeas.PRB.DL.RANK4.MCS.30" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730235" name="L.ChMeas.PRB.DL.RANK4.MCS.31" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727354" name="L.Traffic.DL.SCH.QPSK.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727355" name="L.Traffic.DL.SCH.16QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727356" name="L.Traffic.DL.SCH.64QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739656" name="L.Traffic.DL.SCH.256QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727444" name="L.ChMeas.PDSCH.MCS.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727445" name="L.ChMeas.PDSCH.MCS.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727446" name="L.ChMeas.PDSCH.MCS.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727447" name="L.ChMeas.PDSCH.MCS.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727448" name="L.ChMeas.PDSCH.MCS.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727449" name="L.ChMeas.PDSCH.MCS.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727450" name="L.ChMeas.PDSCH.MCS.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727451" name="L.ChMeas.PDSCH.MCS.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727452" name="L.ChMeas.PDSCH.MCS.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727453" name="L.ChMeas.PDSCH.MCS.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727454" name="L.ChMeas.PDSCH.MCS.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727455" name="L.ChMeas.PDSCH.MCS.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727456" name="L.ChMeas.PDSCH.MCS.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727457" name="L.ChMeas.PDSCH.MCS.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727458" name="L.ChMeas.PDSCH.MCS.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727459" name="L.ChMeas.PDSCH.MCS.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727460" name="L.ChMeas.PDSCH.MCS.16" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727461" name="L.ChMeas.PDSCH.MCS.17" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727462" name="L.ChMeas.PDSCH.MCS.18" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727463" name="L.ChMeas.PDSCH.MCS.19" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727464" name="L.ChMeas.PDSCH.MCS.20" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727465" name="L.ChMeas.PDSCH.MCS.21" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727466" name="L.ChMeas.PDSCH.MCS.22" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727467" name="L.ChMeas.PDSCH.MCS.23" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727468" name="L.ChMeas.PDSCH.MCS.24" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727469" name="L.ChMeas.PDSCH.MCS.25" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727470" name="L.ChMeas.PDSCH.MCS.26" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727471" name="L.ChMeas.PDSCH.MCS.27" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727472" name="L.ChMeas.PDSCH.MCS.28" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727473" name="L.ChMeas.PDSCH.MCS.29" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727474" name="L.ChMeas.PDSCH.MCS.30" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727475" name="L.ChMeas.PDSCH.MCS.31" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739682" name="L.ChMeas.PDSCH.DL.256QAM.MCS.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739683" name="L.ChMeas.PDSCH.DL.256QAM.MCS.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739684" name="L.ChMeas.PDSCH.DL.256QAM.MCS.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739685" name="L.ChMeas.PDSCH.DL.256QAM.MCS.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739686" name="L.ChMeas.PDSCH.DL.256QAM.MCS.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739687" name="L.ChMeas.PDSCH.DL.256QAM.MCS.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739688" name="L.ChMeas.PDSCH.DL.256QAM.MCS.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739689" name="L.ChMeas.PDSCH.DL.256QAM.MCS.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739690" name="L.ChMeas.PDSCH.DL.256QAM.MCS.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739691" name="L.ChMeas.PDSCH.DL.256QAM.MCS.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739692" name="L.ChMeas.PDSCH.DL.256QAM.MCS.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739693" name="L.ChMeas.PDSCH.DL.256QAM.MCS.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739694" name="L.ChMeas.PDSCH.DL.256QAM.MCS.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739695" name="L.ChMeas.PDSCH.DL.256QAM.MCS.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739696" name="L.ChMeas.PDSCH.DL.256QAM.MCS.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739697" name="L.ChMeas.PDSCH.DL.256QAM.MCS.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739698" name="L.ChMeas.PDSCH.DL.256QAM.MCS.16" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739699" name="L.ChMeas.PDSCH.DL.256QAM.MCS.17" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739700" name="L.ChMeas.PDSCH.DL.256QAM.MCS.18" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739701" name="L.ChMeas.PDSCH.DL.256QAM.MCS.19" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739702" name="L.ChMeas.PDSCH.DL.256QAM.MCS.20" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739703" name="L.ChMeas.PDSCH.DL.256QAM.MCS.21" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739704" name="L.ChMeas.PDSCH.DL.256QAM.MCS.22" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739705" name="L.ChMeas.PDSCH.DL.256QAM.MCS.23" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739706" name="L.ChMeas.PDSCH.DL.256QAM.MCS.24" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739707" name="L.ChMeas.PDSCH.DL.256QAM.MCS.25" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739708" name="L.ChMeas.PDSCH.DL.256QAM.MCS.26" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739709" name="L.ChMeas.PDSCH.DL.256QAM.MCS.27" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739710" name="L.ChMeas.PDSCH.DL.256QAM.MCS.28" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739711" name="L.ChMeas.PDSCH.DL.256QAM.MCS.29" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739712" name="L.ChMeas.PDSCH.DL.256QAM.MCS.30" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739713" name="L.ChMeas.PDSCH.DL.256QAM.MCS.31" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727396" name="L.ChMeas.CQI.DL.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727397" name="L.ChMeas.CQI.DL.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727398" name="L.ChMeas.CQI.DL.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727399" name="L.ChMeas.CQI.DL.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727400" name="L.ChMeas.CQI.DL.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727401" name="L.ChMeas.CQI.DL.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727402" name="L.ChMeas.CQI.DL.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727403" name="L.ChMeas.CQI.DL.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727404" name="L.ChMeas.CQI.DL.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727405" name="L.ChMeas.CQI.DL.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727406" name="L.ChMeas.CQI.DL.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727407" name="L.ChMeas.CQI.DL.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727408" name="L.ChMeas.CQI.DL.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727409" name="L.ChMeas.CQI.DL.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727410" name="L.ChMeas.CQI.DL.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727411" name="L.ChMeas.CQI.DL.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739662" name="L.ChMeas.DL.256QAM.CQI.DL.0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739663" name="L.ChMeas.DL.256QAM.CQI.DL.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739664" name="L.ChMeas.DL.256QAM.CQI.DL.2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739665" name="L.ChMeas.DL.256QAM.CQI.DL.3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739666" name="L.ChMeas.DL.256QAM.CQI.DL.4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739667" name="L.ChMeas.DL.256QAM.CQI.DL.5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739668" name="L.ChMeas.DL.256QAM.CQI.DL.6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739669" name="L.ChMeas.DL.256QAM.CQI.DL.7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739670" name="L.ChMeas.DL.256QAM.CQI.DL.8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739671" name="L.ChMeas.DL.256QAM.CQI.DL.9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739672" name="L.ChMeas.DL.256QAM.CQI.DL.10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739673" name="L.ChMeas.DL.256QAM.CQI.DL.11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739674" name="L.ChMeas.DL.256QAM.CQI.DL.12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739675" name="L.ChMeas.DL.256QAM.CQI.DL.13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739676" name="L.ChMeas.DL.256QAM.CQI.DL.14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739677" name="L.ChMeas.DL.256QAM.CQI.DL.15" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728261" name="L.Thrp.bits.DL" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729005" name="L.Thrp.bits.DL.LastTTI" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728262" name="L.Thrp.Time.DL" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729015" name="L.Thrp.Time.DL.RmvLastTTI" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728232" name="L.Thrp.Time.Cell.DL" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728997" name="L.Thrp.Time.Cell.DL.HighPrecision" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728433" name="L.ChMeas.PRB.DL.Avail" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526759051" name="L.ChMeas.PRB.DL.Actual.Avail" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726740" name="L.ChMeas.PRB.DL.Used.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728763" name="L.ChMeas.PRB.DL.DrbUsed.Avg" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="HOUR" timeDimName="Hour" queryTimeTypeEnum="CONTINUAL_TIME" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="SPECIFIED">
+          <date beginDate="2026-09-15 00:00" endDate="2026-09-30 23:59"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+  </report>
+  <userCounters>
+  </userCounters>
+</root>

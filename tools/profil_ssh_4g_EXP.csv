@@ -1,0 +1,59 @@
+# profil laporan SSH — kolom Before: SEC 1 | SEC 2 | SEC 3
+# kolom After: S1 BEAM-A | S1 BEAM-B | S2 BEAM-A | S2 BEAM-B | S3 BEAM-A | S3 BEAM-B
+# Ambang boleh disunting di sini tanpa menyentuh kode. Tambah baris kalau ada KPI baru.
+# CQI / QPSK / RANK2 / SE dipecah per band (LOWBAND=L850+L900, MIDBAND_18=L1800,
+# MIDBAND_21=L2100, HIGHBAND=L2300) — lihat band_map.py untuk pemetaan band mentah
+# ke kategori ini. Ditetapkan bersama pengguna 2026-09-16.
+urutan,jenis,kpi,level,ambang,kategori
+0,kategori,Accessibility,,,
+1,kpi,RRC Connection Setup Success Rate,Sector,> 99.5%,Accessibility
+2,kpi,eRAB Setup Success Rate,Sector,> 99%,Accessibility
+3,kpi,CSFB Setup Success Rate,Sector,> 99%,Accessibility
+4,kpi,S1 Signalling Success Rate,Sector,> 98%,Accessibility
+5,kpi,VoLTE Call Setup Success Rate,Sector,> 99%,Accessibility
+6,kategori,Retainability,,,
+7,kpi,eRAB Drop Rate,Sector,<=0.5%,Retainability
+8,kpi,VoLTE Drop Call Rate,Sector,<=0.8%,Retainability
+9,kategori,Mobility,,,
+10,kpi,Intra-Frequency Handover Success Rate,Sector,>=98%,Mobility
+11,kpi,Inter-Frequency Handover Success Rate,Sector,>=97%,Mobility
+12,kpi,IRAT HO Success Rate,Sector,>=96%,Mobility
+13,kpi,Outgoing HO Success Rate,Sector,Info Only,Mobility
+14,kpi,Incoming Success Rate,Sector,Info Only,Mobility
+15,kpi,VoLTE Handover Success Rate,Sector,>=98%,Mobility
+16,kpi,SRVCC Success Rate,Sector,>=98%,Mobility
+17,kategori,Quality,,,
+18,kpi,CQI LOWBAND,Sector,> 8,Quality
+19,kpi,CQI MIDBAND_18,Sector,> 9,Quality
+20,kpi,CQI MIDBAND_21,Sector,> 9,Quality
+21,kpi,CQI HIGHBAND,Sector,> 10,Quality
+22,kpi,DL BLER,Sector,< 0.2,Quality
+23,kpi,UL BLER,Sector,< 0.4,Quality
+24,kpi,EUT (Busy Hour),Sector,>= 3 Mbps,Quality
+25,kpi,RANK2 LOWBAND,Sector,>20%,Quality
+26,kpi,RANK2 MIDBAND_18,Sector,>35%,Quality
+27,kpi,RANK2 MIDBAND_21,Sector,>35%,Quality
+28,kpi,RANK2 HIGHBAND,Sector,>35%,Quality
+29,kpi,Rank4,Sector,Info Only (4T4R),Quality
+30,kpi,UL Interference L900,Sector,<=-105,Quality
+31,kpi,UL Interference Non-L900,Sector,<=-110,Quality
+32,kpi,QPSK LOWBAND,Sector,<50%,Quality
+33,kpi,QPSK MIDBAND_18,Sector,<40%,Quality
+34,kpi,QPSK MIDBAND_21,Sector,<40%,Quality
+35,kpi,QPSK HIGHBAND,Sector,<40%,Quality
+36,kpi,SE LOWBAND,Sector,>1.1,Quality
+37,kpi,SE MIDBAND_18,Sector,>1.5,Quality
+38,kpi,SE MIDBAND_21,Sector,>1.7,Quality
+39,kpi,SE HIGHBAND,Sector,>1.7,Quality
+40,kpi,VoLTE MOS,Sector,Info Only,Quality
+41,kpi,Last TTI,Site,<30%,Quality
+42,kategori,Integrity,,,
+43,kpi,DL User Throughput,Sector,Improve,Integrity
+44,kpi,UL User Throughput,Sector,Improve,Integrity
+45,kpi,DL Cell Throughput,Sector,Improve,Integrity
+46,kpi,UL Cell Throughput,Sector,Improve,Integrity
+47,kpi,Traffic,Sector,Improve,Integrity
+48,kpi,RRC Connected User,Sector,Improve,Integrity
+49,kpi,RB Utilization (BH),Sector,Info Only,Integrity
+50,kpi,Traffic PLMN 3ID,Sector,Info Only,Integrity
+51,kpi,Traffic PLMN IO,Sector,Info Only,Integrity

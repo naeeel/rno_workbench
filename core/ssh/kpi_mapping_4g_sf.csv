@@ -1,0 +1,48 @@
+kpi_laporan,num,den,skala,sumber,rumus,catatan
+RRC Connection Setup Success Rate,SQM_RRC_Setup_SR_Num,SQM_RRC_Setup_SR_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+eRAB Setup Success Rate,ERAB Setup Success Rate_Num,ERAB Setup Success Rate_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Num,4G_Cell_CSFB Success Rate_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+S1 Signalling Success Rate,S1 Success Rate_Num,S1 Success Rate_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+VoLTE Call Setup Success Rate,Voice Call Success Rate (VoLTE)_Num,Voice Call Success Rate (VoLTE)_Den,100,WD,,SF: Voice Call Success Rate (VoLTE) — perlu konfirmasi setara CSSR
+eRAB Drop Rate,E-RAB Drop Rate_Num,E-RAB Drop Rate_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+VoLTE Drop Call Rate,Voice Call Drop Rate (VoLTE)_Num,Voice Call Drop Rate (VoLTE)_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+Intra-Frequency Handover Success Rate,Handover Success Rate Intra Frequency_Num,Handover Success Rate Intra Frequency_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+Inter-Frequency Handover Success Rate,Handover Success Rate Inter Frequency_Num,Handover Success Rate Inter Frequency_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+IRAT HO Success Rate,,,100,WD,,tidak ada di tarikan SF
+Outgoing HO Success Rate,,,100,PRS,({L.HHO.IntraeNB.IntraFreq.ExecSuccOut}+{L.HHO.IntereNB.IntraFreq.ExecSuccOut}+{L.HHO.IntraeNB.InterFreq.ExecSuccOut}+{L.HHO.IntereNB.InterFreq.ExecSuccOut}+{L.HHO.IntraeNB.InterFddTdd.ExecSuccOut}+{L.HHO.IntereNB.InterFddTdd.ExecSuccOut})/({L.HHO.IntraeNB.IntraFreq.ExecAttOut}+{L.HHO.IntereNB.IntraFreq.ExecAttOut}+{L.HHO.IntraeNB.InterFreq.ExecAttOut}+{L.HHO.IntereNB.InterFreq.ExecAttOut}+{L.HHO.IntraeNB.InterFddTdd.ExecAttOut}+{L.HHO.IntereNB.InterFddTdd.ExecAttOut})*100,"Huawei Intra-RAT HO Out SR (intra+inter freq + InterFddTdd), counter level cell di cell asal — ASUMSI cakupan, menunggu konfirmasi RNO"
+Incoming Success Rate,,,100,PRS,({L.HHO.IntraeNB.ExecSuccIn}+{L.HHO.IntereNB.ExecSuccIn})/({L.HHO.IntraeNB.ExecAttIn}+{L.HHO.IntereNB.ExecAttIn})*100,"Huawei Handover In Success Rate (IntraeNB+IntereNB), counter level cell di cell tujuan — menunggu konfirmasi RNO"
+VoLTE Handover Success Rate,,,100,WD,,tidak ada di tarikan SF
+SRVCC Success Rate,,,100,WD,,tidak ada di tarikan SF
+CQI LOWBAND,CQI_Num,CQI_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+CQI MIDBAND_18,CQI_Num,CQI_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+CQI MIDBAND_21,CQI_Num,CQI_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+CQI HIGHBAND,CQI_Num,CQI_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+DL BLER,,,100,WD,,katalog SF: DL iBLER_Num1 + _Num2 / _Den — cara gabung Num1/Num2 belum pasti
+UL BLER,UL iBLER_Num,UL iBLER_Den,100,WD,,nama dari katalog PMOWS SF — kolom belum ada di template tarikan SF (lihat data/kolom_tambahan_template_pmows.csv); nilai belum diverifikasi
+EUT (Busy Hour),User Throuput DL_Num,User Throuput DL_Den,1,BH,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+RANK2 LOWBAND,MIMO Transmission Rank2 Rate_Num,MIMO Transmission Rank2 Rate_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+RANK2 MIDBAND_18,MIMO Transmission Rank2 Rate_Num,MIMO Transmission Rank2 Rate_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+RANK2 MIDBAND_21,MIMO Transmission Rank2 Rate_Num,MIMO Transmission Rank2 Rate_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+RANK2 HIGHBAND,MIMO Transmission Rank2 Rate_Num,MIMO Transmission Rank2 Rate_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+Rank4,,,100,PRS,{L.ChMeas.RI.Rank4}/({L.ChMeas.RI.Rank1}+{L.ChMeas.RI.Rank2}+{L.ChMeas.RI.Rank3}+{L.ChMeas.RI.Rank4})*100,"pola sama dengan SQM_Rank2_hyl (RI dari UE) — ASUMSI definisi, menunggu konfirmasi RNO"
+UL Interference L900,UL RSSI_Num,UL RSSI_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+UL Interference Non-L900,UL RSSI_Num,UL RSSI_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+QPSK LOWBAND,DL QPSK Ratio_Num,DL QPSK Ratio_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+QPSK MIDBAND_18,DL QPSK Ratio_Num,DL QPSK Ratio_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+QPSK MIDBAND_21,DL QPSK Ratio_Num,DL QPSK Ratio_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+QPSK HIGHBAND,DL QPSK Ratio_Num,DL QPSK Ratio_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+SE LOWBAND,Spectral Efficiency_Num,Spectral Efficiency_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+SE MIDBAND_18,Spectral Efficiency_Num,Spectral Efficiency_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+SE MIDBAND_21,Spectral Efficiency_Num,Spectral Efficiency_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+SE HIGHBAND,Spectral Efficiency_Num,Spectral Efficiency_Den,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+VoLTE MOS,,,1,WD,,"TIDAK ADA DI KATALOG — kemungkinan dari sistem voice quality terpisah, bukan PMOWS"
+Last TTI,Last tti_Num,Last tti_Den,100,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+DL User Throughput,User Throuput DL_Num,User Throuput DL_Den,1,BH,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+UL User Throughput,User Throuput UL_Num,User Throuput UL_Den,1,BH,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+DL Cell Throughput,DL Cell Throughput_Num,DL Cell Throughput_Den,1,BH,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+UL Cell Throughput,UL Cell Throughput_Num,UL Cell Throughput_Den,1,BH,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+Traffic,Traffic Payload PLMN (XL/Smart) & Total,,1,WD,,padanan nama dari tarikan SF (kolom XL/SF sejajar)
+RRC Connected User,RRC User PLMN (XL/Smart) & Total,,1,BH,,KPI jadi — rata-rata per jam dari jumlah cell (perbaikan F4; dulu dijumlahkan lintas jam); ambang Improve
+RB Utilization (BH),,,100,BH,,"SF hanya punya DL PRB Utilization (KPI jadi, tanpa Num/Den)"
+Traffic PLMN 3ID,,,1,WD,,tidak ada di tarikan SF
+Traffic PLMN IO,,,1,WD,,tidak ada di tarikan SF

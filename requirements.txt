@@ -1,0 +1,8 @@
+# RNO Workbench — Python 3.11+ (Windows: centang "tcl/tk" saat install Python; bawaan installer python.org sudah)
+pandas>=2.1
+numpy
+pyarrow>=14
+duckdb>=1.0
+openpyxl>=3.1
+xlsxwriter>=3.1
+python-calamine>=0.2

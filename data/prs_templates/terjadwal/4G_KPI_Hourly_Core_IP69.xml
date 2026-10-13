@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="2.0">
+  <report name="4G_KPI_Hourly_Core_IP69" path="\" commonObj="false" commonTime="true" desc="Scheduled HOUR kemarin, view Taishan01+Taishan02, 31 system counter (RNO Workbench F5; arsip KPI harian)">
+    <sheet name="4G_KPI_Hourly_Core" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="LTECell" displayName="LTE Cell"/>
+        <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
+        <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
+        <objectViewType viewType="BYVIEW" viewName="OSS"/>
+        <objectInstance>
+          <objType objTypeId="LTECellGrp">
+            <attrs>
+              <attr objTypeId="LTECellGrp" name="LTECellGrpName" valueType="7"/>
+            </attrs>
+            <instances>
+              <object LTECellGrpName="OSS=Taishan01,Rule Name=sView_OSS" parentGrpName="-1"/>
+              <object LTECellGrpName="OSS=Taishan02,Rule Name=sView_OSS" parentGrpName="-1"/>
+            </instances>
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+          <objType objTypeId="LTECellGrp">
+            <attrs>
+              <attr objTypeId="LTECellGrp" name="LTECellGrpName" valueType="7"/>
+            </attrs>
+            <instances>
+              <object selectStat="ALL_SELECT" LTECellGrpName="OSS=Taishan01,Rule Name=sView_OSS"/>
+              <object selectStat="ALL_SELECT" LTECellGrpName="OSS=Taishan02,Rule Name=sView_OSS"/>
+            </instances>
+          </objType>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="FddTddInd" colName="Cell FDD TDD Indication" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="CellName" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="LocalCellId" colName="LocalCell Id" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="ENodeBFunctionName" colName="eNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526728261" name="L.Thrp.bits.DL" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728259" name="L.Thrp.bits.UL" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727378" name="L.Traffic.User.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729005" name="L.Thrp.bits.DL.LastTTI" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729015" name="L.Thrp.Time.DL.RmvLastTTI" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729049" name="L.Thrp.bits.UE.UL.LastTTI" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526729050" name="L.Thrp.Time.UE.UL.RmvLastTTI" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726740" name="L.ChMeas.PRB.DL.Used.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728433" name="L.ChMeas.PRB.DL.Avail" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730141" name="L.ChMeas.RI.Rank1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526730142" name="L.ChMeas.RI.Rank2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526732737" name="L.ChMeas.RI.Rank3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526732738" name="L.ChMeas.RI.Rank4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727354" name="L.Traffic.DL.SCH.QPSK.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727355" name="L.Traffic.DL.SCH.16QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727356" name="L.Traffic.DL.SCH.64QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526739656" name="L.Traffic.DL.SCH.256QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727546" name="L.E-RAB.AbnormRel" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727547" name="L.E-RAB.NormRel" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726669" name="L.E-RAB.SuccEst.QCI.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726668" name="L.E-RAB.AttEst.QCI.1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726997" name="L.HHO.IntraeNB.IntraFreq.ExecSuccOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726996" name="L.HHO.IntraeNB.IntraFreq.ExecAttOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727000" name="L.HHO.IntraeNB.InterFreq.ExecSuccOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526726999" name="L.HHO.IntraeNB.InterFreq.ExecAttOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727003" name="L.HHO.IntereNB.IntraFreq.ExecSuccOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727002" name="L.HHO.IntereNB.IntraFreq.ExecAttOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727006" name="L.HHO.IntereNB.InterFreq.ExecSuccOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727005" name="L.HHO.IntereNB.InterFreq.ExecAttOut" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728298" name="L.UL.Interference.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727209" name="L.Cell.Unavail.Dur.Sys" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="HOUR" timeDimName="Hour" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-01-01 00:00" endDate="2026-01-01 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+  </report>
+  <userCounters>
+  </userCounters>
+</root>

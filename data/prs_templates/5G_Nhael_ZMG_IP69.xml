@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="2.0">
+  <report name="5G_Nhael_ZMG_IP69" path="\" commonObj="false" commonTime="true" desc="Salinan 5G_Nhael_ZMG (IP197) untuk IP69 — counter &amp; user counter identik; objek dipilih saat run; VOLTE User average &amp; VoLTE User Max dihapus (tanpa definisi di template)">
+    <sheet name="5G" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-9" neTypeName="5GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="NRCell" displayName="NR Cell"/>
+        <queryObjDimTypeId objTypeId="NRCell" displayName="NR Cell"/>
+        <objTypeForObjTree objTypeId="NRCell" displayName="NR Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="NR" objectTypeName="gNodeB" attrName="NR_NAME" colName="gNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="CELLNAME" colName="Cell Name" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="NrCellIndex" colName="NR Cell ID" dataType="0" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="GNODEBFUNCTIONNAME" colName="gNodeB Function Name" dataType="1" colIndex="3" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1740646849" name="HTI_5G Payload(GB)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646380" name="HTI_5G Active User Max" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646197" name="HTI_DL User Throughput(Mbps)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646866" name="HTI_DL User Throughput(Mbps)_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646867" name="HTI_DL User Throughput(Mbps)_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646483" name="HTI_DL PRB Utilization," alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646485" name="HTI_DL PRB Utilization,_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646484" name="HTI_DL PRB Utilization,_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647041" name="HTI_SgNB Add Success Rate" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647018" name="HTI_SgNB Add Success Rate_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647017" name="HTI_SgNB Add Success Rate_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647042" name="HTI_SgNB Drop Rate" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647044" name="HTI_SgNB Drop Rate_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647043" name="HTI_SgNB Drop Rate_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647050" name="HTI_PSSector change success rate (Intra-gNB)(%)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647020" name="HTI_PSSector change success rate (Intra-gNB)(%)_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647019" name="HTI_PSSector change success rate (Intra-gNB)(%)_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647051" name="HTI_PSSector change success rate (Inter-gNB)(%)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647053" name="HTI_PSSector change success rate (Inter-gNB)(%)_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647052" name="HTI_PSSector change success rate (Inter-gNB)(%)_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646361" name="HTI_UL interference" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740645191" name="Average_TA (m)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646618" name="Avg_TA_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646619" name="Avg_TA_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646200" name="HTI_Average CQI" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647025" name="HTI_Average CQI_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740647024" name="HTI_Average CQI_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646199" name="HTI_Avg RRC User" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646359" name="HTI_Cell Availability Rate (%)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646606" name="HTI_Cell Availability Rate_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646605" name="HTI_Cell Availability Rate_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646204" name="HTI_Cell DL Average Throughput (DU)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646859" name="HTI_Cell DL Average Throughput_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646860" name="HTI_Cell DL Average Throughput_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646203" name="HTI_Cell UL Average Throughput" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646857" name="HTI_Cell UL Average Throughput_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646856" name="HTI_Cell UL Average Throughput_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646502" name="HTI_DL Spectrum Effectiveness," alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646504" name="HTI_DL Spectrum Effectiveness,_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646503" name="HTI_DL Spectrum Effectiveness,_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646480" name="HTI_UL PRB Utilization," alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646482" name="HTI_UL PRB Utilization,_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646481" name="HTI_UL PRB Utilization,_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646374" name="HTI_UL User Throughput(Mbps)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646864" name="HTI_UL User Throughput(Mbps)_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646863" name="HTI_UL User Throughput(Mbps)_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646628" name="Last_TTI_Ratio_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646627" name="Last_TTI_Ratio_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1911816722" name="N.UL.NI.Avg" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="HOUR" timeDimName="Hour" queryTimeTypeEnum="CONTINUAL_TIME" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="SPECIFIED">
+          <date beginDate="2026-05-15 00:00" endDate="2026-05-17 23:59"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+    <sheet name="4G" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="LTECell" displayName="LTE Cell"/>
+        <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
+        <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="FddTddInd" colName="Cell FDD TDD Indication" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="CellName" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="LocalCellId" colName="LocalCell Id" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="ENodeBFunctionName" colName="eNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1740645965" name="SQM_Total_Traffic_GB_MOCN" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740645737" name="SQM_ERAB_Setup_SR" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740645676" name="SQM_ERAB_Setup_SR_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740645675" name="SQM_ERAB_Setup_SR_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740645779" name="SQM_HO SR (Intra+Inter)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646033" name="SQM_HO SR (Intra+Inter)_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646032" name="SQM_HO SR (Intra+Inter)_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646025" name="SQM_ERAB_Drop_Rate_s" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646024" name="SQM_ERAB_Drop_Rate_s_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646023" name="SQM_ERAB_Drop_Rate_s_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646042" name="SQM_User_DL_Thp_Mbps_s" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646041" name="SQM_User_DL_Thp_Mbps_s_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646040" name="SQM_User_DL_Thp_Mbps_s_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646045" name="SQM_User_UL_Thp_Mbps_s" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646044" name="SQM_User_UL_Thp_Mbps_sDen" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646043" name="SQM_User_UL_Thp_Mbps_s_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646056" name="SQM_DL_PRB_Util_s" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646055" name="SQM_DL_PRB_Util_s_Den" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646054" name="SQM_DL_PRB_Util_s_Num" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740644658" name="AVG_L.Traffic.User.Avg" alias="" type="USER_COUNTER"/>
+        <counter counterId="1526727378" name="L.Traffic.User.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727379" name="L.Traffic.User.Max" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728298" name="L.UL.Interference.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1740644874" name="Average TA (m)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740644728" name="Cell Availability (LTE)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740644265" name="S1 Signaling Success Ratio (Denom)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740644329" name="S1 Signaling Success Ratio (Nom)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740641846" name="Total Payload 4G (GB)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740644709" name="VoLTE Traffic (Erl)" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646749" name="HTI_LTE Avg RRC User" alias="" type="USER_COUNTER"/>
+        <counter counterId="1740646750" name="HTI_LTE MAX RRC User" alias="" type="USER_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="HOUR" timeDimName="Hour" queryTimeTypeEnum="CONTINUAL_TIME" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="SPECIFIED">
+          <date beginDate="2026-05-15 00:00" endDate="2026-05-17 23:59"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+  </report>
+  <userCounters>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="1526726781" fssName="CA Cell MAC Measurement">
+      <counter id="1740644265" desc="" name="S1 Signaling Success Ratio (Denom)" alias="" unitId="11" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526728272]" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="1526726781" fssName="CA Cell MAC Measurement">
+      <counter id="1740644329" desc="" name="S1 Signaling Success Ratio (Nom)" alias="" unitId="11" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526728273]" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740645191" desc="" name="Average_TA (m)" alias="" unitId="0" formula="Unspecified version,5G RAN3.X,5G RAN5.X,5G RAN6.X#(([1911817097]*{156})+([1911817098]*{234})+([1911817099]*{546})+([1911817100]*{1014})+([1911817101]*{1950})+([1911817102]*{3510})+([1911817103]*{6630})+([1911817104]*{14430})+([1911817105]*{30030})+([1911817106]*{53430})+([1911817107]*{76830}))/([1911817097]+[1911817098]+[1911817107]+[1911817099]+[1911817100]+[1911817101]+[1911817102]+[1911817103]+[1911817104]+[1911817105]+[1911817106])" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646197" desc="" name="HTI_DL User Throughput(Mbps)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816643]-[1911816848])/[1911816850]*{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646199" desc="" name="HTI_Avg RRC User" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816771]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646200" desc="" name="HTI_Average CQI" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816595]*{0}+[1911816596]*{1}+[1911816597]*{2}+[1911816598]*{3}+[1911816599]*{4}+[1911816600]*{5}+[1911816601]*{6}+[1911816602]*{7}+[1911816603]*{8}+[1911816604]*{9}+[1911816605]*{10}+[1911816606]*{11}+[1911816607]*{12}+[1911816608]*{13}+[1911816609]*{14}+[1911816610]*{15})/([1911816595]+[1911816596]+[1911816597]+[1911816598]+[1911816599]+[1911816600]+[1911816601]+[1911816602]+[1911816603]+[1911816604]+[1911816605]+[1911816606]+[1911816607]+[1911816608]+[1911816609]+[1911816610])" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646203" desc="" name="HTI_Cell UL Average Throughput" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816696]/[1911816697]*{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646204" desc="" name="HTI_Cell DL Average Throughput (DU)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816694]/[1911816695]*{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646359" desc="" name="HTI_Cell Availability Rate (%)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911820624]/([1911816767]+[1911816766]+[1911820616]+[1911820624])*{100}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646361" desc="" name="HTI_UL interference" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816722]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646374" desc="" name="HTI_UL User Throughput(Mbps)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816645]-[1911816851])/[1911816853]*{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646380" desc="" name="HTI_5G Active User Max" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816803]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646480" desc="" name="HTI_UL PRB Utilization," alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816541]/[1911816582]) *{100}" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646481" desc="" name="HTI_UL PRB Utilization,_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816541]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646482" desc="" name="HTI_UL PRB Utilization,_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816582]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646483" desc="" name="HTI_DL PRB Utilization," alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816540]/[1911816679]) *{100}" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646484" desc="" name="HTI_DL PRB Utilization,_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816540]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646485" desc="" name="HTI_DL PRB Utilization,_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816679]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646502" desc="" name="HTI_DL Spectrum Effectiveness," alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816643]*{1000}/([1911820492]/{2000}*[1911820612]*{360000})" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646503" desc="" name="HTI_DL Spectrum Effectiveness,_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816643]*{1000}" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646504" desc="" name="HTI_DL Spectrum Effectiveness,_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911820492]/{2000}*[1911820612]*{360000})" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646605" desc="" name="HTI_Cell Availability Rate_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911820624]" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646606" desc="" name="HTI_Cell Availability Rate_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816767]+[1911816766]+[1911820616]+[1911820624])" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646618" desc="" name="Avg_TA_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911817097]+[1911817098]+[1911817099]+[1911817100]+[1911817101]+[1911817102]+[1911817103]+[1911817104]+[1911817105]+[1911817106]+[1911817107]+[1911817108]+[1911817109]" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646619" desc="" name="Avg_TA_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#{39}*({0.5}*[1911817097]+{2.5}*[1911817098]+{5.5}*[1911817099]+{10.5}*[1911817100]+{19.5}*[1911817101]+{35.5}*[1911817102]+{65.5}*[1911817103]+{135.5}*[1911817104]+{285.5}*[1911817105]+{585.5}*[1911817106]+{1135.5}*[1911817107]+{2035.5}*[1911817108]+{2586}*[1911817109])" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646627" desc="" name="Last_TTI_Ratio_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816848]" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646628" desc="" name="Last_TTI_Ratio_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816643]" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816949" fssName="AI Grid Model Measurement">
+      <counter id="1740646849" desc="" name="HTI_5G Payload(GB)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1740646188]+[1740646189]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646856" desc="" name="HTI_Cell UL Average Throughput_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816696]*{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646857" desc="" name="HTI_Cell UL Average Throughput_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816697]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646859" desc="" name="HTI_Cell DL Average Throughput_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816695]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646860" desc="" name="HTI_Cell DL Average Throughput_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816694]*{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646863" desc="" name="HTI_UL User Throughput(Mbps)_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816645]-[1911816851])*{1000}" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646864" desc="" name="HTI_UL User Throughput(Mbps)_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816853]" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646866" desc="" name="HTI_DL User Throughput(Mbps)_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816850]" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="1911816261" fssName="Cell Algorithm Measurement">
+      <counter id="1740646867" desc="" name="HTI_DL User Throughput(Mbps)_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816643]-[1911816848])*{1000}" creator="WX1424317" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="99" fssName="AIS_Huawei_KPI_LTE">
+      <counter id="1740641846" desc="" name="Total Payload 4G (GB)" alias="" unitId="0" formula="Unspecified version,eRAN18.X,eRAN19.X#[1740641428]+[1740641440]" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="99" fssName="AIS_Huawei_KPI_LTE">
+      <counter id="1740644658" desc="" name="AVG_L.Traffic.User.Avg" alias="" unitId="0" formula="Unspecified version,eRAN13.X,eRAN15.X,eRAN16.X,eRAN19.X,eRAN20.X#[1526727378]" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740644709" desc="" name="VoLTE Traffic (Erl)" alias="" unitId="4" formula="Unspecified version,eRAN13.X,eRAN15.X,eRAN16.X#[1526726767];eRAN19.X,eRAN20.X#[1526726767]" creator="00242245" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740644728" desc="" name="Cell Availability (LTE)" alias="" unitId="0" formula="Unspecified version,eRAN13.X,eRAN15.X,eRAN16.X,eRAN19.X,eRAN20.X#{100}*({1}-([1526727209]+[1526727210])/({GP}*{60}))" creator="00242245" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740644874" desc="" name="Average TA (m)" alias="" unitId="0" formula="Unspecified version,eRAN15.X,eRAN16.X,eRAN17.X#(([1526728956]*{156})+([1526728957]*{234})+([1526728958]*{546})+([1526728959]*{1014})+([1526728960]*{1950})+([1526728961]*{3510})+([1526728962]*{6630})+([1526728963]*{14430})+([1526728964]*{30030})+([1526728965]*{53430})+([1526728966]*{76830}))/([1526728956]+[1526728957]+[1526728966]+[1526728958]+[1526728959]+[1526728960]+[1526728961]+[1526728962]+[1526728963]+[1526728964]+[1526728965])" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645675" desc="" name="SQM_ERAB_Setup_SR_Num" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526727544]" creator="ca_adm" valueType="0" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645676" desc="" name="SQM_ERAB_Setup_SR_Den" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526727545]" creator="ca_adm" valueType="0" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645737" desc="" name="SQM_ERAB_Setup_SR" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1740645675]/[1740645676]*{100}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="128" fssName="2015周报指标">
+      <counter id="1740645779" desc="" name="SQM_HO SR (Intra+Inter)" alias="" unitId="0" formula="Unspecified version,eRAN18.X,eRAN19.X,eRAN20.X#(([1740645688]+[1740645690])/([1740645689]+[1740645691]))*{100}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740645965" desc="" name="SQM_Total_Traffic_GB_MOCN" alias="" unitId="0" formula="Unspecified version,eRAN18.X,eRAN19.X,eRAN20.X#([1526728259]/({1000}*{1000}*{1000}*{8}))+([1740641170]/({1000}*{1000}*{1000}*{8}))" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646023" desc="" name="SQM_ERAB_Drop_Rate_s_Num" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526727546]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646024" desc="" name="SQM_ERAB_Drop_Rate_s_Den" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526727546]+[1526727547])" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646025" desc="" name="SQM_ERAB_Drop_Rate_s" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526727546]/([1526727546]+[1526727547])*{100}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646032" desc="" name="SQM_HO SR (Intra+Inter)_Num" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526726997]+[1526727003]+[1526727000]+[1526727006]+[1526728925]+[1526728928])" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646033" desc="" name="SQM_HO SR (Intra+Inter)_Den" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526726996]+[1526727002]+[1526726999]+[1526727005]+[1526728924]+[1526728927])" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646040" desc="" name="SQM_User_DL_Thp_Mbps_s_Num" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526728261]-[1526729005])/({1000}*{1000})" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646041" desc="" name="SQM_User_DL_Thp_Mbps_s_Den" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526729015]/{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646042" desc="" name="SQM_User_DL_Thp_Mbps_s" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526728261]-[1526729005])/({1000}*{1000})/([1526729015]/{1000})" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646043" desc="" name="SQM_User_UL_Thp_Mbps_s_Num" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526728259]-[1526729049])/({1000}*{1000})" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646044" desc="" name="SQM_User_UL_Thp_Mbps_sDen" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#([1526729050])/{1000}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646045" desc="" name="SQM_User_UL_Thp_Mbps_s" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#(([1526728259]-[1526729049])/({1000}*{1000}))/([1526729050]/{1000})" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646054" desc="" name="SQM_DL_PRB_Util_s_Num" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526726740]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646055" desc="" name="SQM_DL_PRB_Util_s_Den" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526728433]" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646056" desc="" name="SQM_DL_PRB_Util_s" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526726740]/[1526728433]*{100}" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646749" desc="" name="HTI_LTE Avg RRC User" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1740645664]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740646750" desc="" name="HTI_LTE MAX RRC User" alias="" unitId="0" formula="Unspecified version,eRAN19.X,eRAN20.X,eRAN21.X#[1526727379]" creator="wx1450377" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647017" desc="" name="HTI_SgNB Add Success Rate_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816747]" creator="wx1459965_config" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647018" desc="" name="HTI_SgNB Add Success Rate_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816746]" creator="wx1459965_config" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647019" desc="" name="HTI_PSSector change success rate (Intra-gNB)(%)_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816751]" creator="wx1459965_config" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647020" desc="" name="HTI_PSSector change success rate (Intra-gNB)(%)_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816750]" creator="wx1459965_config" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647024" desc="" name="HTI_Average CQI_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816595]*{0}+[1911816596]*{1}+[1911816597]*{2}+[1911816598]*{3}+[1911816599]*{4}+[1911816600]*{5}+[1911816601]*{6}+[1911816602]*{7}+[1911816603]*{8}+[1911816604]*{9}+[1911816605]*{10}+[1911816606]*{11}+[1911816607]*{12}+[1911816608]*{13}+[1911816609]*{14}+[1911816610]*{15})" creator="wx1459965_config" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647025" desc="" name="HTI_Average CQI_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816595]+[1911816596]+[1911816597]+[1911816598]+[1911816599]+[1911816600]+[1911816601]+[1911816602]+[1911816603]+[1911816604]+[1911816605]+[1911816606]+[1911816607]+[1911816608]+[1911816609]+[1911816610])" creator="wx1459965_config" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647041" desc="" name="HTI_SgNB Add Success Rate" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#([1911816747]/[1911816746])*{100}" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647042" desc="" name="HTI_SgNB Drop Rate" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911817843]/[1911816752]*{100}" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647043" desc="" name="HTI_SgNB Drop Rate_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911817843]" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647044" desc="" name="HTI_SgNB Drop Rate_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816752]" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647050" desc="" name="HTI_PSSector change success rate (Intra-gNB)(%)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816751]/[1911816750]*{100}" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647051" desc="" name="HTI_PSSector change success rate (Inter-gNB)(%)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816749]/[1911816748]*{100}" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647052" desc="" name="HTI_PSSector change success rate (Inter-gNB)(%)_Num" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816749]" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRCell" fssTypeId="130" fssName="5GKPI">
+      <counter id="1740647053" desc="" name="HTI_PSSector change success rate (Inter-gNB)(%)_Den" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816748]" creator="WX906355" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRDUCELL" fssTypeId="1911816265" fssName="MIMO Channel Measurement">
+      <counter id="1740646188" desc="" name="HTI_5G DL Payload(GB)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816643]/({8}*{1000}*{1000})" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-9" objTypeId="NRDUCELL" fssTypeId="1911816265" fssName="MIMO Channel Measurement">
+      <counter id="1740646189" desc="" name="HTI_5G UL Payload(GB)" alias="" unitId="0" formula="Unspecified version,5G RAN7.X,5G RAN8.X,5G RAN9.X#[1911816645]/({8}*{1000}*{1000})" creator="ca_adm" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="6" fssName="Genexcloud Tool KPI">
+      <counter id="1740641170" desc="" name="L.Thrp.bits.DL" alias="" unitId="0" formula="Unspecified version,eRAN18.X,eRAN19.X#[1526728261]" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="97" fssName="W_Alexwong">
+      <counter id="1740641428" desc="" name="DL Traffic Volume (GB)" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526728261]/{8}/{1000000000}" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="97" fssName="W_Alexwong">
+      <counter id="1740641440" desc="" name="UL Traffic Volume (GB)" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526728259]/{8}/{1000000000}" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="0" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="116" fssName="--RNO-LTE">
+      <counter id="1740645664" desc="" name="Sum_L.Traffic.User.Avg" alias="" unitId="0" formula="Unspecified version,eRAN18.X,eRAN19.X,eRAN20.X#[1526727378]" creator="hti_jonny" valueType="1" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645688" desc="" name="SQM_Intra_Freq_HOSR_Num" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526726997]+[1526727003]" creator="ca_adm" valueType="0" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645689" desc="" name="SQM_Intra_Freq_HOSR_Den" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526726996]+[1526727002]" creator="ca_adm" valueType="0" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645690" desc="" name="SQM_Inter_Freq_HOSR_Num" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526727000]+[1526727006]+[1526728925]+[1526728928]" creator="ca_adm" valueType="0" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+    <kpi neTypeId="-7" objTypeId="LTECell" fssTypeId="127" fssName="SQM_KPI">
+      <counter id="1740645691" desc="" name="SQM_Inter_Freq_HOSR_Den" alias="" unitId="0" formula="Unspecified version,eRAN17.X,eRAN18.X,eRAN19.X#[1526726999]+[1526727005]+[1526728924]+[1526728927]" creator="ca_adm" valueType="0" type="1" zeroDivisionRuleType="1" zeroDivisionSpecValue="0" valueLimitMinValid="0" valueLimitMinValue="0" valueLimitMaxValid="0" valueLimitMaxValue="0" baseObjDim=""/>
+    </kpi>
+  </userCounters>
+</root>

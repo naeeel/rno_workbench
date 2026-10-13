@@ -1,0 +1,11 @@
+{
+  "_catatan": "Lokasi data uji besar di laptop (dipakai gerbang F2/F3/F4, didahulukan sebelum RNO_TEST_DATA). Isi path atau daftar path; kosong = cari di RNO_TEST_DATA. Tracker 2 Okt / 5 Okt (angka patokan G2.2/G4.14) belum ada → gerbang memakai mode invarian.",
+  "master_tracker": [
+    "D:/KERJA/DOWNLOAD/00. Master Tracker MOCN Huawei Nationwide v2.0 7-Oct-26 @7AM.xlsx",
+    "D:/KERJA/DOWNLOAD/00. Master Tracker MOCN Huawei Nationwide v2.0 9-Oct-26 @7AM.xlsx"
+  ],
+  "hygiene": "",
+  "rinjani": "D:/KERJA/reference/Rinjani_Internal_Clean_List.xlsx",
+  "ran5g": "D:/KERJA/reference/RAN 5G_20260914115827875.xlsx",
+  "w36": "D:/KERJA/reference/W36- Mapping Cell name to Sector_XLSmart_Huawei_20260907.xlsb"
+}

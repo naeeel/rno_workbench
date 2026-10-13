@@ -1,0 +1,48 @@
+kpi_laporan,num,den,skala,sumber,rumus,catatan
+RRC Connection Setup Success Rate,4G_Cell_RRC Setup Success Rate_Num,4G_Cell_RRC Setup Success Rate_Den,100,WD,,GANTI dari Session Setup Success Rate_A — RRC dan Session adalah dua tahap berbeda; uji apakah anomali >100% hilang
+eRAB Setup Success Rate,4G_Cell_ERAB Setup Success Rate_Num,4G_Cell_ERAB Setup Success Rate_Den,100,WD,,perlu dikonfirmasi
+CSFB Setup Success Rate,4G_Cell_CSFB Success Rate_Num,4G_Cell_CSFB Success Rate_Den,100,WD,,terverifikasi katalog
+S1 Signalling Success Rate,S1 Success rate_Num,S1 Success rate_DeNum,100,WD,,DeNum adalah ejaan asli PMOWS
+VoLTE Call Setup Success Rate,,,100,WD,{4G_Cell_VoLTE CSSR_Num 1}/{4G_Cell_VoLTE CSSR_Denom 1}*{4G_Cell_VoLTE CSSR_Num 2}/{4G_Cell_VoLTE CSSR_Denom 2}*({4G_Cell_VoLTE CSSR_Num 3}+{4G_Cell_VoLTE CSSR_Num 4})/({4G_Cell_VoLTE CSSR_Denom 3}+{4G_Cell_VoLTE CSSR_Denom 4})*100,"SSV Day 4G ""Volte CSSR"" = N1/D1 × N2/D2 × (N3+N4)/(D3+D4); identik 23.288/23.288 cell-hari; agregasi Σ per tahap"
+eRAB Drop Rate,4G_LERABDropRate_Num,4G_LERABDropRate_Den,100,WD,,dipakai app lama
+VoLTE Drop Call Rate,4G_Cell_VOLTE Call Drop Rate_Num,4G_Cell_VOLTE Call Drop Rate_Denom,100,WD,,3 varian — dipilih Call Drop Rate
+Intra-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Intra Frequency_Num,4G_Cell_Handover Success Rate Intra Frequency_Den,100,WD,,terverifikasi katalog MSXL_MPI
+Inter-Frequency Handover Success Rate,4G_Cell_Handover Success Rate Inter Frequency_Num,4G_Cell_Handover Success Rate Inter Frequency_Den,100,WD,,terverifikasi katalog MSXL_MPI
+IRAT HO Success Rate,4G_Voice Inter RAT Handover Success Rate_Num,4G_Voice Inter RAT Handover Success Rate_Denom,100,WD,,katalog XL HANYA punya versi voice-specific
+Outgoing HO Success Rate,,,100,PRS,({L.HHO.IntraeNB.IntraFreq.ExecSuccOut}+{L.HHO.IntereNB.IntraFreq.ExecSuccOut}+{L.HHO.IntraeNB.InterFreq.ExecSuccOut}+{L.HHO.IntereNB.InterFreq.ExecSuccOut}+{L.HHO.IntraeNB.InterFddTdd.ExecSuccOut}+{L.HHO.IntereNB.InterFddTdd.ExecSuccOut})/({L.HHO.IntraeNB.IntraFreq.ExecAttOut}+{L.HHO.IntereNB.IntraFreq.ExecAttOut}+{L.HHO.IntraeNB.InterFreq.ExecAttOut}+{L.HHO.IntereNB.InterFreq.ExecAttOut}+{L.HHO.IntraeNB.InterFddTdd.ExecAttOut}+{L.HHO.IntereNB.InterFddTdd.ExecAttOut})*100,"Huawei Intra-RAT HO Out SR (intra+inter freq + InterFddTdd), counter level cell di cell asal — ASUMSI cakupan, menunggu konfirmasi RNO"
+Incoming Success Rate,,,100,PRS,({L.HHO.IntraeNB.ExecSuccIn}+{L.HHO.IntereNB.ExecSuccIn})/({L.HHO.IntraeNB.ExecAttIn}+{L.HHO.IntereNB.ExecAttIn})*100,"Huawei Handover In Success Rate (IntraeNB+IntereNB), counter level cell di cell tujuan — menunggu konfirmasi RNO"
+VoLTE Handover Success Rate,4G_Cell_VOLTE Handover Success Rate exclude InterFddTdd_Num,4G_Cell_VOLTE Handover Success Rate exclude InterFddTdd_Denom,100,WD,,terverifikasi katalog
+SRVCC Success Rate,4G_SRVCC Success Rate_Num,4G_SRVCC Success Rate_Denom,100,WD,,19 varian di katalog — dipilih yang polos
+CQI LOWBAND,4G_Cell_CQI_Num,4G_Cell_CQI_Den,1,WD,,butuh data Busy Hour; difilter ke band LOWBAND (L850/L900) sebelum dihitung — lihat band_map.py
+CQI MIDBAND_18,4G_Cell_CQI_Num,4G_Cell_CQI_Den,1,WD,,butuh data Busy Hour; difilter ke band MIDBAND_18 (L1800)
+CQI MIDBAND_21,4G_Cell_CQI_Num,4G_Cell_CQI_Den,1,WD,,butuh data Busy Hour; difilter ke band MIDBAND_21 (L2100)
+CQI HIGHBAND,4G_Cell_CQI_Num,4G_Cell_CQI_Den,1,WD,,butuh data Busy Hour; difilter ke band HIGHBAND (L2300)
+DL BLER,4G_DL BLER_Num,4G_DL BLER_Denom,100,WD,,terverifikasi katalog
+UL BLER,4G_UL BLER_Num,4G_UL BLER_Denom,100,WD,,terverifikasi katalog
+EUT (Busy Hour),4G_Downlink User Throughput_Num,4G_Downlink User Throughput_Den,1,BH,,diasumsikan EUT = End User Throughput; butuh data Busy Hour
+RANK2 LOWBAND,4G_Cell_MIMO Transmission Rank eq 2 Rate_Num,4G_Cell_MIMO Transmission Rank eq 2 Rate_Den,100,WD,,difilter ke band LOWBAND (L850/L900)
+RANK2 MIDBAND_18,4G_Cell_MIMO Transmission Rank eq 2 Rate_Num,4G_Cell_MIMO Transmission Rank eq 2 Rate_Den,100,WD,,difilter ke band MIDBAND_18 (L1800)
+RANK2 MIDBAND_21,4G_Cell_MIMO Transmission Rank eq 2 Rate_Num,4G_Cell_MIMO Transmission Rank eq 2 Rate_Den,100,WD,,difilter ke band MIDBAND_21 (L2100)
+RANK2 HIGHBAND,4G_Cell_MIMO Transmission Rank eq 2 Rate_Num,4G_Cell_MIMO Transmission Rank eq 2 Rate_Den,100,WD,,difilter ke band HIGHBAND (L2300)
+Rank4,,,100,PRS,{L.ChMeas.RI.Rank4}/({L.ChMeas.RI.Rank1}+{L.ChMeas.RI.Rank2}+{L.ChMeas.RI.Rank3}+{L.ChMeas.RI.Rank4})*100,"pola sama dengan SQM_Rank2_hyl (RI dari UE) — ASUMSI definisi, menunggu konfirmasi RNO"
+UL Interference L900,4G_UL RSSI_Num,4G_UL RSSI_Denom,1,WD,,DUGAAN KUAT: UL Interference = UL RSSI. Rentang nilai nyata -118..-96 dBm cocok dengan ambang <=-105. Filter band 900 harus diterapkan terpisah
+UL Interference Non-L900,4G_UL RSSI_Num,4G_UL RSSI_Denom,1,WD,,sama seperti L900 tapi band selain 900; ambang <=-110
+QPSK LOWBAND,4G_Cell_QPSK Rate_Num,4G_Cell_QPSK Rate_Den,100,WD,,difilter ke band LOWBAND (L850/L900)
+QPSK MIDBAND_18,4G_Cell_QPSK Rate_Num,4G_Cell_QPSK Rate_Den,100,WD,,difilter ke band MIDBAND_18 (L1800)
+QPSK MIDBAND_21,4G_Cell_QPSK Rate_Num,4G_Cell_QPSK Rate_Den,100,WD,,difilter ke band MIDBAND_21 (L2100)
+QPSK HIGHBAND,4G_Cell_QPSK Rate_Num,4G_Cell_QPSK Rate_Den,100,WD,,difilter ke band HIGHBAND (L2300)
+SE LOWBAND,4G_Spectral_Efficiency_DL_Num,4G_Spectral_Efficiency_DL_Den,1,WD,,BARU — belum pernah dipakai app lama; cocokkan nama kolom terhadap katalog arsip sebelum dipakai produksi. Difilter ke band LOWBAND (L850/L900)
+SE MIDBAND_18,4G_Spectral_Efficiency_DL_Num,4G_Spectral_Efficiency_DL_Den,1,WD,,BARU — sama seperti SE LOWBAND; difilter ke band MIDBAND_18 (L1800)
+SE MIDBAND_21,4G_Spectral_Efficiency_DL_Num,4G_Spectral_Efficiency_DL_Den,1,WD,,BARU — sama seperti SE LOWBAND; difilter ke band MIDBAND_21 (L2100)
+SE HIGHBAND,4G_Spectral_Efficiency_DL_Num,4G_Spectral_Efficiency_DL_Den,1,WD,,BARU — sama seperti SE LOWBAND; difilter ke band HIGHBAND (L2300)
+VoLTE MOS,,,1,WD,, bukan PMOWS
+Last TTI,4G_Cell_Last TTI Ratio_Num,4G_Cell_Last TTI Ratio_Den,100,WD,,level SITE bukan sektor
+DL User Throughput,4G_Downlink User Throughput_Num,4G_Downlink User Throughput_Den,1,BH,,ambang Improve
+UL User Throughput,4G_Cell_Uplink User Throughput_Num,4G_Cell_Uplink User Throughput_Den,1,BH,,ambang Improve
+DL Cell Throughput,4G_PDCP Cell Throughput DL_Num,4G_PDCP Cell Throughput DL_Denom,1,BH,,ambang Improve
+UL Cell Throughput,4G_PDCP Cell Throughput UL_Num,4G_PDCP Cell Throughput UL_Den,1,BH,,ambang Improve
+Traffic,4G_Total Payload GB_KPI,,1,WD,, bukan rasio; ambang Improve
+RRC Connected User,4G_Connected User Max_KPI,,1,BH,,BH (SSV PassFail: Σ Connected User Max baris BH); versi penuh = rata-rata per hari dari Σ cell; ambang Improve
+RB Utilization (BH),4G_DL Resource Block Utilizing Rate Num_MPI,4G_DL Resource Block Utilizing Rate Den_MPI,100,BH,,Info Only; butuh data Busy Hour
+Traffic PLMN 3ID,4G_Payload per PLMN_MPI,,1,WD,,ADA DI KATALOG (indicator set MOCN_MPI) — perlu dipastikan bagaimana PLMN termaterialisasi jadi kolom saat ditarik
+Traffic PLMN IO,4G_Payload per PLMN_MPI,,1,WD,,sama seperti PLMN 3ID tapi PLMN yang berbeda

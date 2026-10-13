@@ -1,0 +1,12 @@
+kode,tingkat,catatan
+00,Mudah,Clear
+01,Sulit,cross feeder (01.1 full / 01.2 partial / 01.3 keduanya) — perlu ke site
+01.4,Mudah,MR on Discovery No Data — data/dokumen
+02,Sulit,Low Band / Low Band & 2G
+03,Sedang,alarm / konfigurasi di antena baru
+04,Sedang,VSWR antena baru > 1.3
+05,Sedang,SA Alarm
+06,Sedang,ASM > 6 dBm
+07,Mudah,AOR No Photo — dokumen
+08,Sulit,tinggi/azimuth antena tidak sesuai RFD — perlu ke site
+On Going Check,Sedang,masih dicek — belum ada kategori

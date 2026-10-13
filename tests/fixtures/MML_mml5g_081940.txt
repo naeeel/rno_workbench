@@ -1,0 +1,96 @@
+Script Task : mml5g
+==========Summary==========
+Succeeded Number : 3
+Failed Number : 3
+===========================
+
+==========Failed MML Command==========
+MML Command-----LST NRCELL
+NE : XCH_5438737N23_5G_SF-ZBGR_5096_SUKAHATI_CITEUREUP_CBX#JAW-JB-CBI-8876#MC
+Report : Failed to query NE information.
+
+MML Command-----LST NRDUCELLTRPBEAM
+NE : XCH_5438737N23_5G_SF-ZBGR_5096_SUKAHATI_CITEUREUP_CBX#JAW-JB-CBI-8876#MC
+Report : Failed to query NE information.
+
+MML Command-----LST NRDUCELLTRP
+NE : XCH_5438737N23_5G_SF-ZBGR_5096_SUKAHATI_CITEUREUP_CBX#JAW-JB-CBI-8876#MC
+Report : Failed to query NE information.
+
+======================================
+
+==========Succeeded MML Command==========
+MML Command-----LST NRCELL:;
+NE : XCH_5435087N23_5G_MATRAMAN_RAYA#JAW-JK-CKG-0073#MC
+Report : +++    XCH_5435087N23_5G_MATRAMAN_RAYA#JAW-JK-CKG-0073#MC        2026-10-02 08:19:24
+O&M    #2687516386
+%%/*2098498063 MML Session=1790903964*/LST NRCELL:;%%
+RETCODE = 0  Operation succeeded.
+
+List NR Cell
+------------
+NR Cell ID  Cell Name                 Cell ID  Frequency Band  Duplex Mode  User Label  Cell Activate State
+
+531         JK5G23_5435087N23_531_MM  531      n40             TDD          NULL        Activated          
+532         JK5G23_5435087N23_532_MM  532      n40             TDD          NULL        Activated          
+533         JK5G23_5435087N23_533_MM  533      n40             TDD          NULL        Activated          
+561         JK5G26_5435087N26_561_MM  561      n41             TDD          NULL        Activated          
+562         JK5G26_5435087N26_562_MM  562      n41             TDD          NULL        Activated          
+563         JK5G26_5435087N26_563_MM  563      n41             TDD          NULL        Activated          
+(Number of results = 6)
+
+
+---    END
+
+
+
+MML Command-----LST NRDUCELLTRPBEAM:;
+NE : XCH_5435087N23_5G_MATRAMAN_RAYA#JAW-JK-CKG-0073#MC
+Report : +++    XCH_5435087N23_5G_MATRAMAN_RAYA#JAW-JK-CKG-0073#MC        2026-10-02 08:19:24
+O&M    #2687516387
+%%/*2098498065 MML Session=1790903964*/LST NRDUCELLTRPBEAM:;%%
+RETCODE = 0  Operation succeeded.
+
+List NR DU Cell TRP Beam Configuration
+--------------------------------------
+NR DU Cell TRP ID  Coverage Scenario           Tilt(degree)  Azimuth(degree)  Max SSB Power Offset(dB)  Scenario-based Beam Algorithm Switch         Connected Mode Coverage Scenario  TRP Antenna Type  Ground-Air Coverage Mode                 Air Coverage Scenario          Air Max SSB Power Offset(dB)  Connected Mode Coverage Scenario Extension  TRP Beam Optimization Switch                                         Max SSB Power Offset Extension(dB)
+
+531                Default                     11            0                -2                        Scenario-based Beam Densify Algo Switch:Off  Default Scenario                  Default           1 Aerial Horiz Beam + 4 Gnd Horiz Beams  H110 Vertically Medium Beam 1  0                             Default                                     SSB Beam Density Adaptation Sw:On&RAE Antenna Fixed 2H2V Switch:Off  0                                 
+532                H90 Vertically Medium Beam  9             -10              -2                        Scenario-based Beam Densify Algo Switch:Off  Default Scenario                  Default           1 Aerial Horiz Beam + 4 Gnd Horiz Beams  H110 Vertically Medium Beam 1  0                             Default                                     SSB Beam Density Adaptation Sw:On&RAE Antenna Fixed 2H2V Switch:Off  0                                 
+533                Default                     12            0                -2                        Scenario-based Beam Densify Algo Switch:Off  Default Scenario                  Default           1 Aerial Horiz Beam + 4 Gnd Horiz Beams  H110 Vertically Medium Beam 1  0                             Default                                     SSB Beam Density Adaptation Sw:On&RAE Antenna Fixed 2H2V Switch:Off  0                                 
+561                H90 Vertically Medium Beam  9             10               0                         Scenario-based Beam Densify Algo Switch:Off  Default Scenario                  Default           1 Aerial Horiz Beam + 4 Gnd Horiz Beams  H110 Vertically Medium Beam 1  0                             Default                                     SSB Beam Density Adaptation Sw:On&RAE Antenna Fixed 2H2V Switch:Off  0                                 
+562                H90 Vertically Medium Beam  8             -10              0                         Scenario-based Beam Densify Algo Switch:Off  Default Scenario                  Default           1 Aerial Horiz Beam + 4 Gnd Horiz Beams  H110 Vertically Medium Beam 1  0                             Default                                     SSB Beam Density Adaptation Sw:On&RAE Antenna Fixed 2H2V Switch:Off  0                                 
+563                Default                     10            0                0                         Scenario-based Beam Densify Algo Switch:Off  Default Scenario                  Default           1 Aerial Horiz Beam + 4 Gnd Horiz Beams  H110 Vertically Medium Beam 1  0                             Default                                     SSB Beam Density Adaptation Sw:On&RAE Antenna Fixed 2H2V Switch:Off  0                                 
+(Number of results = 6)
+
+
+---    END
+
+
+
+MML Command-----LST NRDUCELLTRP:;
+NE : XCH_5435087N23_5G_MATRAMAN_RAYA#JAW-JK-CKG-0073#MC
+Report : +++    XCH_5435087N23_5G_MATRAMAN_RAYA#JAW-JK-CKG-0073#MC        2026-10-02 08:19:24
+O&M    #2687516388
+%%/*2098498067 MML Session=1790903964*/LST NRDUCELLTRP:;%%
+RETCODE = 0  Operation succeeded.
+
+List NR DU Cell TRP Configuration
+---------------------------------
+NR DU Cell TRP ID  NR DU Cell ID  Transmit and Receive Mode  Baseband Equipment ID  Power Config Mode  Max Transmit Power(0.1dBm)  Max EIRP(0.1dBm)  Max Transmit Power in Milliwatt(mW)  CPRI Compression   Baseband Resource Mutual Aid Switch  Branch CPRI Compression  Antenna Polarization  TRP Type             Master TRP ID  Frequency Range and Duplex Mode  UL RX Power Attenuation Value(dB)  Secondary Baseband Equipment ID  TRP Auxiliary Index
+
+531                531            64 TX and 64 RX            4                      Transmit Power     340                         NULL              NULL                                 3.2:1 Compression  Off                                  3.2:1 Compression        NULL                  Disabled by Default  NULL           Low-frequency TDD                0                                  255                              255                
+532                532            64 TX and 64 RX            4                      Transmit Power     340                         NULL              NULL                                 3.2:1 Compression  Off                                  3.2:1 Compression        NULL                  Disabled by Default  NULL           Low-frequency TDD                0                                  255                              255                
+533                533            64 TX and 64 RX            4                      Transmit Power     340                         NULL              NULL                                 3.2:1 Compression  Off                                  3.2:1 Compression        NULL                  Disabled by Default  NULL           Low-frequency TDD                0                                  255                              255                
+561                561            64 TX and 64 RX            4                      Transmit Power     349                         NULL              NULL                                 3.2:1 Compression  Off                                  3.2:1 Compression        NULL                  Disabled by Default  NULL           Low-frequency TDD                0                                  255                              255                
+562                562            64 TX and 64 RX            4                      Transmit Power     349                         NULL              NULL                                 3.2:1 Compression  Off                                  3.2:1 Compression        NULL                  Disabled by Default  NULL           Low-frequency TDD                0                                  255                              255                
+563                563            64 TX and 64 RX            4                      Transmit Power     349                         NULL              NULL                                 3.2:1 Compression  Off                                  3.2:1 Compression        NULL                  Disabled by Default  NULL           Low-frequency TDD                0                                  255                              255                
+(Number of results = 6)
+
+
+---    END
+
+
+
+======================================
+

@@ -1,0 +1,618 @@
+"""
+core/workable_daily.py — Workable Daily: urutan prioritas site yang paling mudah dikejar.
+
+Tujuan (PIC, 8 Okt 2026): dari site yang belum memenuhi target, pilih yang paling mudah dibuat lolos
+dulu. Bukan sekadar lolos/gagal — keluarannya daftar URUT.
+
+Aturan yang dikonfirmasi PIC:
+  - band: LB = L850/L900 · MB = L1800/L2100 · HB = L2300
+  - Rank2 HB ikut ambang MB
+  - dinilai per site per band, data daily H-1
+  - ambang di data/workable_daily_ambang.csv (bisa diubah tanpa menyentuh kode)
+
+Masih asumsi (bisa disetel lewat argumen, belum dikonfirmasi):
+  - QPSK gagal (≥ 50%) → kelompok "Jangan submit" (peran 'blokir' di tabel ambang)
+  - "Hampir": ≤ HAMPIR_MAX_GAGAL KPI×band gagal DAN tiap selisih ≤ HAMPIR_MAX_GAP dari ambang
+  - XL dan SF dihitung terpisah (counter beda vendor/penamaan; tidak dicampur dalam satu rasio)
+  - KPI×band yang kosong → "Data kurang" (bukan Workable)
+
+Kolom (konfirmasi PIC 8 Okt): SE XL = 4G_Spectral_Efficiency_DL_*_V2 · CQI = 4G_Cell_CQI_Num/Den.
+
+Kelompok & urutan:  1 Workable · 2 Hampir · 3 Sulit · 4 Jangan submit · 5 Data kurang
+Di dalam kelompok: jumlah KPI×band gagal ↑, lalu total selisih relatif ↑.
+"""
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
+from datetime import date, timedelta
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+
+from core.runtime import DataTidakAda
+
+ROOT = Path(__file__).resolve().parent.parent
+AMBANG_CSV = ROOT / "data" / "workable_daily_ambang.csv"
+
+HAMPIR_MAX_GAGAL = 2
+HAMPIR_MAX_GAP = 0.10
+
+BAND_GROUP = {"850": "LB", "900": "LB", "1800": "MB", "2100": "MB", "2300": "HB"}
+BANDS = ("LB", "MB", "HB")
+KPIS = ("SE", "CQI", "Rank2", "QPSK")
+
+#: indikator arsip PMOWS per tech: kpi → (num, den, skala)
+SPEC = {
+    # SE XL = versi V2 (konfirmasi PIC 8 Okt 2026); versi 1 memberi nilai jauh lebih rendah (KWG-1082 HB 1,44 vs 2,09)
+    "4G_XL": {"SE": ("4G_Spectral_Efficiency_DL_Num_V2", "4G_Spectral_Efficiency_DL_Den_V2", 1),
+              "CQI": ("4G_Cell_CQI_Num", "4G_Cell_CQI_Den", 1),     # konfirmasi PIC: 4G_Cell_CQI (bukan Average CQI)
+              "Rank2": ("4G_Cell_MIMO Transmission Rank eq 2 Rate_Num",
+                        "4G_Cell_MIMO Transmission Rank eq 2 Rate_Den", 100),
+              "QPSK": ("4G_Cell_QPSK Rate_Num", "4G_Cell_QPSK Rate_Den", 100)},
+    "4G_SF": {"SE": ("Spectral Efficiency_Num", "Spectral Efficiency_Den", 1),
+              "CQI": ("CQI_Num", "CQI_Den", 1),
+              "Rank2": ("MIMO Transmission Rank2 Rate_Num", "MIMO Transmission Rank2 Rate_Den", 100),
+              "QPSK": ("DL QPSK Ratio_Num", "DL QPSK Ratio_Den", 100)},
+}
+STATUS_ORDER = {"Workable": 1, "Hampir": 2, "Sulit": 3, "Jangan submit": 4, "Data kurang": 5}
+
+
+@dataclass
+class Ambang:
+    kpi: str
+    band: str
+    op: str
+    nilai: float
+    peran: str
+
+    def lolos(self, v: float) -> bool:
+        return {">": v > self.nilai, ">=": v >= self.nilai, "<": v < self.nilai, "<=": v <= self.nilai}[self.op]
+
+    def gap(self, v: float) -> float:
+        """Selisih relatif ke ambang (0 bila lolos). '>' : kurang berapa; '<' : lebih berapa."""
+        if self.lolos(v):
+            return 0.0
+        return (self.nilai - v) / self.nilai if self.op.startswith(">") else (v - self.nilai) / self.nilai
+
+
+def load_ambang(path: Path = AMBANG_CSV) -> dict[tuple[str, str], Ambang]:
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return {(r["kpi"], r["band"]): Ambang(r["kpi"], r["band"], r["op"].strip(), float(r["ambang"]), r["peran"].strip())
+                for r in csv.DictReader(f)}
+
+
+#: L700 (Band 28, kode nama cell 07): belum ada keputusan PIC → tidak dinilai. True = dinilai sebagai LB (opsi tab Workable)
+L700_LB = False
+
+
+def band_group(b) -> str | None:
+    t = str(b or "").strip().upper().lstrip("L").replace(".0", "")
+    if t == "700":
+        return "LB" if L700_LB else None
+    return BAND_GROUP.get(t)
+
+
+def riwayat_status(hasil: pd.DataFrame, tanggal: str, status_hari, n_tampil: int = 3, n_streak: int = 7) -> pd.DataFrame:
+    """Tambah 'KPI Status H-1…H-n' (H-1 = tanggal dinilai), 'PASS streak' (hari PASS berturut-turut mundur dari H-1, s/d
+    n_streak hari) dan 'Stabil' (PASS ≥ 3 hari berturut-turut). status_hari(tgl) → {site: Status internal} atau None bila
+    data hari itu tidak ada → 'Data kurang' (NO DATA), tidak dilewati."""
+    from datetime import date as _d
+    kol = "Status KPI" if "Status KPI" in hasil.columns else "Status"
+    out = hasil.copy()
+    sites = out["Site"].astype(str)
+    hari = [hasil.set_index("Site")[kol].astype(str).to_dict()]
+    t0 = _d.fromisoformat(tanggal)
+    for k in range(1, max(n_tampil, n_streak)):
+        m = status_hari(f"{t0 - timedelta(days=k)}")
+        hari.append(m or {})
+    for k in range(n_tampil):
+        out[f"KPI Status H-{k + 1}"] = sites.map(hari[k]).fillna("Data kurang")
+    def streak(s):
+        n = 0
+        for h in hari:
+            if h.get(s) != "Workable":
+                break
+            n += 1
+        return n
+    out["PASS streak"] = sites.map(streak)
+    out["Stabil"] = out["PASS streak"].ge(3).map({True: "ya", False: ""})
+    out.attrs.update(hasil.attrs)
+    out.attrs["riwayat_tanggal"] = [f"{t0 - timedelta(days=k)}" for k in range(n_tampil)]
+    return out
+
+
+def beda_status(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
+    """Site yang status/tingkatnya berbeda antara dua hasil run (mis. L700 OFF vs ON)."""
+    kol = "Tingkat" if "Tingkat" in a.columns else "Status"
+    k = ["Site", "Tech"] if "Tech" in a.columns and "Tech" in b.columns else ["Site"]
+    m = a[k + [kol]].merge(b[k + [kol]], on=k, how="outer", suffixes=(" OFF", " ON"))
+    return m[m[f"{kol} OFF"].fillna("") != m[f"{kol} ON"].fillna("")]
+
+
+def _ada_arsip(archive) -> bool:
+    return Path(archive).exists() and next(Path(archive).rglob("*.parquet"), None) is not None
+
+
+def fetch(archive: Path, tanggal: str, techs=("4G_XL", "4G_SF")) -> pd.DataFrame:
+    """Σ num/den per (tech, site, band, indikator) untuk satu hari. Grain 1d dipakai bila ada, selain itu 1H
+    dijumlah (Σnum/Σden harian = rasio harian yang sama)."""
+    names = sorted({n for t in techs for kp in SPEC[t].values() for n in kp[:2]})
+    if not _ada_arsip(archive):                     # arsip masih kosong (hari pertama) → bukan galat
+        return pd.DataFrame(columns=["tech", "site", "cluster", "band", "indicator_name", "total", "n_cell"])
+    con = duckdb.connect()
+    try:
+        con.execute(f"CREATE VIEW obs AS SELECT * FROM read_parquet('{Path(archive).as_posix()}/**/*.parquet', "
+                    "hive_partitioning = 1, union_by_name = true)")
+        grains = con.execute("SELECT tech, grain, COUNT(*) FROM obs WHERE date = CAST(? AS DATE) GROUP BY 1, 2",
+                             [tanggal]).fetchall()
+        pick = {}
+        for t, g, _ in grains:
+            if t in techs and g in ("1d", "1H"):
+                pick[t] = "1d" if g == "1d" or pick.get(t) == "1d" else "1H"
+        if not pick:
+            return pd.DataFrame(columns=["tech", "site", "cluster", "band", "indicator_name", "total", "n_cell"])
+        frames = []
+        for t, g in pick.items():
+            frames.append(con.execute(f"""
+                SELECT tech, site_id AS site, ANY_VALUE(CAST(cluster AS VARCHAR)) AS cluster,
+                       CAST(band AS VARCHAR) AS band, indicator_name, SUM(value) AS total,
+                       COUNT(DISTINCT entity) AS n_cell
+                FROM obs
+                WHERE tech = ? AND grain = ? AND date = CAST(? AS DATE)
+                  AND indicator_name IN ({",".join("?" * len(names))}) AND site_id IS NOT NULL
+                GROUP BY 1, 2, 4, 5""", [t, g, tanggal, *names]).df().assign(grain=g))
+        return pd.concat(frames, ignore_index=True)
+    finally:
+        con.close()
+
+
+def ada_store(kpi_root, tanggal: str, techs=("4G_XL", "4G_SF")) -> bool:
+    """Store bersama (state/kpi, source=PMOWS) punya data PMOWS tech ini pada tanggal itu?"""
+    if not kpi_root:
+        return False
+    r = Path(kpi_root) / "source=PMOWS"
+    return any(any((r / f"tech={t}" / f"grain={g}" / f"date={tanggal}").glob("*.parquet")) or
+               any((r / f"tech={t}" / "grain=1d").glob(f"month={tanggal[:7]}/*.parquet")) for t in techs for g in ("1d", "1h"))
+
+
+def fetch_store(kpi_root, tanggal: str, peta: pd.DataFrame | None = None, techs=("4G_XL", "4G_SF")) -> pd.DataFrame:
+    """Bentuk sama dengan fetch() tetapi dari store bersama (PMOWS format lebar, F6 langkah A1).
+    site = siteref (cell → tower) bila ada, cadangan kolom MSC tarikan; cluster dari siteref. Grain 1d bila ada, selain itu
+    1h dijumlah (Σnum/Σden harian = rasio harian yang sama)."""
+    from core import arsip_kpi as A
+    names = sorted({n for t in techs for kp in SPEC[t].values() for n in kp[:2]})
+    kosong = pd.DataFrame(columns=["tech", "site", "cluster", "band", "indicator_name", "total", "n_cell"])
+    con = duckdb.connect()
+    frames = []
+    try:
+        pk = peta if peta is not None else pd.DataFrame({"cell": pd.Series(dtype=str), "tower": pd.Series(dtype=str),
+                                                         "cluster": pd.Series(dtype=str)})
+        con.register("peta_df", pk[["cell", "tower", "cluster"]].drop_duplicates("cell"))
+        for t in techs:
+            for g in ("1d", "1h"):
+                try:
+                    cols = A.view(con, kpi_root, t, g, "pm", "PMOWS")
+                except FileNotFoundError:
+                    continue
+                n = con.execute(f"SELECT COUNT(*) FROM pm WHERE date = DATE '{tanggal}'").fetchone()[0]
+                if not n:
+                    continue
+                pakai = [c for c in names if c in cols]
+                if not pakai:
+                    break
+                ada = {r[0] for r in con.execute("DESCRIBE SELECT * FROM pm").fetchall()}
+                band = "CAST(p.band AS VARCHAR)" if "band" in ada else "NULL::VARCHAR"
+                site = "COALESCE(m.tower, NULLIF(CAST(p.site AS VARCHAR), ''))" if "site" in ada else "m.tower"
+                q = ", ".join('"' + c + '"' for c in pakai)
+                frames.append(con.execute(f"""
+                    SELECT '{t}' AS tech, site, ANY_VALUE(cluster) AS cluster, band, indicator_name, SUM(value) AS total,
+                           COUNT(DISTINCT cell) AS n_cell, '{g}' AS grain
+                    FROM (SELECT {site} AS site, m.cluster AS cluster, {band} AS band, p.cell AS cell, {q}
+                          FROM pm p LEFT JOIN peta_df m ON m.cell = p.cell WHERE p.date = DATE '{tanggal}')
+                         UNPIVOT INCLUDE NULLS (value FOR indicator_name IN ({q}))
+                    WHERE site IS NOT NULL GROUP BY site, band, indicator_name""").df())
+                break                                    # 1d didahulukan; 1h hanya bila 1d tidak ada
+    finally:
+        con.close()
+    return pd.concat(frames, ignore_index=True) if frames else kosong
+
+
+def diagnosa(archive: Path, tanggal: str, techs=("4G_XL", "4G_SF")) -> list[str]:
+    """Peringatan mutu data hari itu: cell tanpa site_id (tidak bisa dinilai per site) dan hari hourly tidak lengkap."""
+    names = sorted({n for t in techs for kp in SPEC[t].values() for n in kp[:2]})
+    if not _ada_arsip(archive):
+        return [f"arsip PMOWS masih kosong ({archive})"]
+    con = duckdb.connect()
+    out = []
+    try:
+        con.execute(f"CREATE VIEW obs AS SELECT * FROM read_parquet('{Path(archive).as_posix()}/**/*.parquet', "
+                    "hive_partitioning = 1, union_by_name = true)")
+        cols = {r[0] for r in con.execute("DESCRIBE obs").fetchall()}
+        ph = ",".join("?" * len(names))
+        for t, n_cell, n_row in con.execute(f"""
+                SELECT tech, COUNT(DISTINCT entity), COUNT(*) FROM obs
+                WHERE date = CAST(? AS DATE) AND indicator_name IN ({ph}) AND site_id IS NULL GROUP BY 1""",
+                [tanggal, *names]).fetchall():
+            out.append(f"PERINGATAN {t} {tanggal}: {n_cell} cell ({n_row:,} baris) tanpa site_id — tidak ikut dinilai; "
+                       "ingest ulang setelah siteref dibangun (tab Data → Batalkan batch → masukkan lagi)")
+        if "day_complete" in cols:
+            for t, n_cell, sites in con.execute(f"""
+                    SELECT tech, COUNT(DISTINCT entity), LIST(DISTINCT site_id)[1:8] FROM obs
+                    WHERE date = CAST(? AS DATE) AND grain = '1H' AND indicator_name IN ({ph})
+                      AND day_complete = FALSE GROUP BY 1""", [tanggal, *names]).fetchall():
+                out.append(f"PERINGATAN {t} {tanggal}: {n_cell} cell hourly tidak lengkap 24 jam — nilai harian dari jam yang "
+                           f"ada saja (contoh site: {', '.join(str(x) for x in sites if x)})")
+    finally:
+        con.close()
+    return out
+
+
+def tanggal_tersedia(archive: Path, techs=("4G_XL", "4G_SF")) -> list[str]:
+    """Tanggal 4G yang ada di arsip (dari nama partisi, tanpa membaca isi)."""
+    if not Path(archive).exists():
+        return []
+    out = {d.name.split("=", 1)[1] for t in techs for d in Path(archive).glob(f"tech={t}/grain=*/date=*")}
+    return sorted(out)
+
+
+def nilai_per_band(raw: pd.DataFrame) -> pd.DataFrame:
+    """→ satu baris per (tech, site, kelompok band) dengan kolom SE/CQI/Rank2/QPSK."""
+    if raw.empty:
+        return pd.DataFrame()
+    raw = raw.assign(bg=raw["band"].map(band_group)).dropna(subset=["bg"])
+    g = raw.groupby(["tech", "site", "bg", "indicator_name"], as_index=False).agg(
+        total=("total", "sum"), cluster=("cluster", "first"))
+    # n_cell = TOTAL cell kelompok band: maks antar-indikator per band mentah, lalu Σ band mentah (L1800 + L2100).
+    # Dulu maks atas kelompok → MB site L1800+L2100 tercatat 3, bukan 6.
+    nc = raw.groupby(["tech", "site", "bg", "band"])["n_cell"].max().groupby(["tech", "site", "bg"]).sum()
+    rows = []
+    for (t, s, b), part in g.groupby(["tech", "site", "bg"]):
+        v = dict(zip(part["indicator_name"], part["total"]))
+        r = {"tech": t, "site": s, "band": b, "cluster": part["cluster"].iloc[0], "n_cell": int(nc[(t, s, b)])}
+        for k, (num, den, sk) in SPEC[t].items():
+            d = v.get(den)
+            r[k] = (v.get(num, 0) / d * sk) if d not in (None, 0) and pd.notna(d) and v.get(num) is not None else None
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def nilai_site(per_band: pd.DataFrame, ambang: dict, max_gagal=HAMPIR_MAX_GAGAL, max_gap=HAMPIR_MAX_GAP,
+               tracker: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Kelompok + urutan prioritas per (tech, site)."""
+    out = []
+    for (t, s), part in per_band.groupby(["tech", "site"]):
+        gagal, blokir, kurang, wide = [], [], [], {}
+        for _, r in part.iterrows():
+            for k in KPIS:
+                a = ambang.get((k, r["band"]))
+                v = r.get(k)
+                wide[f"{k} {r['band']}"] = None if v is None or pd.isna(v) else round(float(v), 3)
+                if a is None:
+                    continue
+                if v is None or pd.isna(v):
+                    kurang.append(f"{k} {r['band']}")
+                    continue
+                if not a.lolos(v):
+                    item = (k, r["band"], float(v), a, a.gap(v))
+                    (blokir if a.peran == "blokir" else gagal).append(item)
+        # KPI×band yang kosong TIDAK boleh dianggap lolos: tanpa data QPSK, site bisa tersubmit padahal QPSK ≥ 50.
+        if blokir:
+            st = "Jangan submit"
+        elif not gagal and kurang:
+            st = "Data kurang"
+        elif not gagal:
+            st = "Workable"
+        elif len(gagal) <= max_gagal and max(g[4] for g in gagal) <= max_gap:
+            st = "Hampir"
+        else:
+            st = "Sulit"
+        fmt = lambda g: (f"{g[0]} {g[1]} {g[2]:.3g} (thr {g[3].op}{g[3].nilai:g}, "
+                         f"{'below' if g[3].op.startswith('>') else 'above'} {g[4] * 100:.1f}%)")
+        out.append({"Status": st, "Tech": t.replace("4G_", ""), "Site": s, "Cluster": part["cluster"].iloc[0],
+                    "Band": "/".join(b for b in BANDS if b in set(part["band"])), "Cell": int(part["n_cell"].sum()),
+                    "Jml gagal": len(gagal), "Total selisih %": round(sum(g[4] for g in gagal) * 100, 2),
+                    "Yang kurang": "; ".join(fmt(g) for g in sorted(gagal, key=lambda x: x[4])),
+                    "QPSK blokir": "; ".join(fmt(g) for g in blokir),
+                    "Tanpa data": ", ".join(kurang), **wide})
+    df = pd.DataFrame(out)
+    if df.empty:
+        return df
+    if tracker is not None:
+        t = tracker.drop_duplicates("Site ID Final").set_index("Site ID Final")
+        for c in ("MOCN Status", "Keep/Drop", "Partners"):
+            if c in t.columns:
+                df[c] = df["Site"].map(t[c])
+    df["_o"] = df["Status"].map(STATUS_ORDER)
+    df = df.sort_values(["_o", "Jml gagal", "Total selisih %", "Site"]).drop(columns="_o").reset_index(drop=True)
+    df.insert(0, "Prioritas", range(1, len(df) + 1))
+    # kolom nilai dicocokkan persis "<KPI> <band>": dulu startswith("QPSK ") ikut membuang kolom 'QPSK blokir'
+    nilai = [f"{k} {b}" for k in KPIS for b in BANDS if f"{k} {b}" in df.columns]
+    kol = [c for c in df.columns if c not in set(nilai)]
+    return df[kol + nilai]
+
+
+def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = None, cluster: str | None = None,
+        tracker: pd.DataFrame | None = None, ambang_path: Path = AMBANG_CSV, log=print,
+        per_band: pd.DataFrame | None = None, kpi_root=None, peta: pd.DataFrame | None = None
+        ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+    """kpi_root (F6 A1): store bersama dibaca lebih dulu bila punya data PMOWS tanggal itu; arsip lama = cadangan transisi.
+    per_band (opsional): nilai per site×band yang sudah dihitung dari sumber lain (core.workable_prs) — arsip
+    PMOWS tidak dibaca; penilaian & urutan tetap sama."""
+    tanggal = tanggal or (date.today() - timedelta(days=1)).isoformat()
+    ambang = load_ambang(ambang_path)
+    if per_band is not None:
+        pb = per_band
+        if sites:
+            pb = pb[pb["site"].isin(set(sites))]
+        if cluster:
+            pb = pb[pb["cluster"].astype(str).str.contains(cluster, case=False, na=False)]
+        if pb.empty:
+            raise DataTidakAda(f"tidak ada site yang cocok dengan saringan pada {tanggal} (sumber PRS)")
+        hasil = nilai_site(pb, ambang, tracker=tracker)
+        log(f"Workable Daily {tanggal} (PRS): {len(hasil)} site · " + " · ".join(
+            f"{LABEL_KPI[k]} {int((hasil['Status'] == k).sum())}" for k in STATUS_ORDER if (hasil["Status"] == k).any()))
+        return hasil, pb, tanggal
+    if ada_store(kpi_root, tanggal):
+        raw = fetch_store(kpi_root, tanggal, peta)
+        log(f"PMOWS {tanggal}: store bersama {kpi_root} (format lebar)")
+    else:
+        for line in diagnosa(archive, tanggal):
+            log(line)
+        raw = fetch(archive, tanggal)
+    if raw.empty:
+        ada = tanggal_tersedia(archive)
+        raise DataTidakAda(
+            f"arsip tidak punya data 4G XL/SF tanggal {tanggal}. Masukkan tarikan PMOWS lewat tab Data → 'Pilih berkas…' → "
+            "'Proses semua' (siteref sudah dibangun dulu, karena kolom MSC tarikan kosong)"
+            + (f". Tanggal yang sudah ada di arsip: {', '.join(ada[-7:])}" if ada else ". Arsip masih kosong."))
+    if sites:
+        raw = raw[raw["site"].isin(set(sites))]
+    if cluster:
+        raw = raw[raw["cluster"].astype(str).str.contains(cluster, case=False, na=False)]
+    if raw.empty:
+        raise DataTidakAda(f"tidak ada site yang cocok dengan saringan pada {tanggal}")
+    hilang = sorted({n for t in raw["tech"].unique() for kp in SPEC[t].values() for n in kp[:2]}
+                    - set(raw["indicator_name"]))
+    if hilang:
+        log(f"indikator tidak ada di arsip {tanggal}: {', '.join(hilang)} — KPI terkait jadi 'Tanpa data'")
+    lain = sorted(set(raw.loc[raw["band"].map(band_group).isna(), "band"].astype(str)))
+    if lain:
+        log(f"band di luar LB/MB/HB diabaikan: {', '.join(lain)}")
+    pb = nilai_per_band(raw)
+    hasil = nilai_site(pb, ambang, tracker=tracker)
+    log(f"Workable Daily {tanggal}: {len(hasil)} site×tech · " + " · ".join(
+        f"{LABEL_KPI[k]} {int((hasil['Status'] == k).sum())}" for k in STATUS_ORDER if (hasil["Status"] == k).any()))
+    return hasil, pb, tanggal
+
+
+# ── label engineering (report & app). Label internal di atas tetap dipakai logika dan gerbang. ──────────
+LABEL_KPI = {"Workable": "PASS", "Hampir": "MARGINAL", "Sulit": "FAIL", "Jangan submit": "HOLD (QPSK)",
+             "Data kurang": "NO DATA"}
+LABEL_KELAS = {"Mudah": "P1 · Ready (doc only)", "Sedang": "P2 · Remote fix", "Sulit": "P3 · Major fix",
+               "KPI belum ada": "P4 · No KPI data", "Jangan submit": "HOLD · QPSK ≥50%"}
+LABEL_HYG = {"Mudah": "Admin/Doc", "Sedang": "Remote (OSS)", "Sulit": "Site visit"}
+KOLOM_EN = {"Prioritas": "Rank", "Tingkat": "Priority Class", "Hygiene": "Hygiene Class", "Status KPI": "KPI Status",
+            "Status": "KPI Status", "Jml gagal": "# KPI Fail", "Total selisih %": "Total Gap %",
+            "Yang kurang": "Failed KPI (value vs threshold)", "QPSK blokir": "QPSK Hold", "Tanpa data": "Missing KPI",
+            "Hygiene dasar": "Hygiene Basis", "Sumber": "KPI Source"}
+LEGEND = [
+    ("Priority Class", "Definition"),
+    (LABEL_KELAS["Mudah"], "KPI PASS and hygiene issue is document/admin only — submit after paperwork"),
+    (LABEL_KELAS["Sedang"], "KPI MARGINAL (parameter/RF tuning) and/or hygiene fixable remotely via OSS (alarm, config)"),
+    (LABEL_KELAS["Sulit"], "KPI FAIL (optimization/physical tuning) and/or hygiene needs field work (cross feeder, hardware)"),
+    (LABEL_KELAS["KPI belum ada"], "No daily KPI for the date — pull data first"),
+    (LABEL_KELAS["Jangan submit"], "QPSK ratio ≥ 50% on any band — do not submit"),
+    (None, None),
+    ("KPI Status", None),
+    ("PASS", "All KPI × band meet threshold"),
+    ("MARGINAL", f"≤{HAMPIR_MAX_GAGAL} KPI × band fail, each gap ≤{HAMPIR_MAX_GAP:.0%} from threshold"),
+    ("FAIL", "More failures or larger gap"),
+    ("HOLD (QPSK)", "QPSK ≥ 50%"),
+    ("NO DATA", "At least one KPI × band missing"),
+    (None, None),
+    ("Hygiene Class", None),
+    ("Admin/Doc", "00 Clear · 01.4 MR on Discovery No Data · 07 AOR No Photo (data/document)"),
+    ("Remote (OSS)", "03 alarm/config new antenna · 04 VSWR > 1.3 · 05 SA alarm · 06 ASM > 6 dBm · On Going Check"),
+    ("Site visit", "01 cross feeder · 02 Low Band · 08 antenna height/azimuth ≠ RFD"),
+    ("", "mapping: data/workable_hygiene_tier.csv"),
+    (None, None),
+    ("Priority Class = worst of (KPI Status, Hygiene Class). Sort: class → hygiene → # KPI fail → total gap → "
+     "milestone stage.", None),
+]
+_TDD_KOL = ("KPI Status @TDD", )
+
+
+def engineering(df: pd.DataFrame) -> pd.DataFrame:
+    """Hasil run()/run_remaining() → label engineering untuk app & xlsx (nilai dan nama kolom)."""
+    d = df.copy()
+    for c in d.columns:
+        if c == "Tingkat":
+            d[c] = d[c].map(lambda x: LABEL_KELAS.get(x, x))
+        elif c in ("Status", "Status KPI") or c.startswith(_TDD_KOL) or c.startswith("KPI Status H-"):
+            d[c] = d[c].map(lambda x: LABEL_KPI.get(x, x))
+        elif c == "Hygiene":
+            d[c] = d[c].map(lambda x: LABEL_HYG.get(x, x))
+    return d.rename(columns=KOLOM_EN)
+
+
+def write(hasil: pd.DataFrame, per_band: pd.DataFrame, tanggal: str, out: Path, ambang_path: Path = AMBANG_CSV,
+          sumber: list[tuple[str, str]] | None = None, ekstra: list[tuple[str, pd.DataFrame]] | None = None) -> Path:
+    """xlsx: Priority (label engineering) · [ekstra, mis. 'Untuk Submission Plan', 'Beda plan vs app'] · Legend ·
+    Source (bila ada) · Per band · Threshold."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    fills = {"Workable": "C6EFCE", "Hampir": "FFEB9C", "Sulit": "F8CBAD", "Jangan submit": "D9D9D9", "Data kurang": "EDEDED",
+             "Mudah": "C6EFCE", "Sedang": "FFEB9C", "KPI belum ada": "EDEDED"}
+    for lab in (LABEL_KPI, LABEL_KELAS):
+        fills.update({v: fills[k] for k, v in lab.items()})
+    hasil = engineering(hasil)
+    head_fill, head_font = PatternFill("solid", fgColor="1F3864"), Font(name="Arial", bold=True, color="FFFFFF", size=10)
+    body = Font(name="Arial", size=10)
+    wb = Workbook()
+
+    def sheet(ws, df, widths):
+        ws.append(list(df.columns))
+        for c in ws[1]:
+            c.fill, c.font = head_fill, head_font
+            c.alignment = Alignment(wrap_text=True, vertical="center")
+        for row in df.itertuples(index=False):
+            ws.append([None if (v is None or (not isinstance(v, (str, bytes)) and pd.isna(v))) else v for v in row])
+        cols = list(df.columns)
+        for r in ws.iter_rows(min_row=2):
+            for c in r:
+                c.font = body
+            for kc in ("Priority Class", "KPI Status", "KPI Status H-1", "KPI Status H-2", "KPI Status H-3"):
+                if kc in cols and r[cols.index(kc)].value in fills:
+                    r[cols.index(kc)].fill = PatternFill("solid", fgColor=fills[r[cols.index(kc)].value])
+        for i, c in enumerate(cols, 1):
+            ws.column_dimensions[get_column_letter(i)].width = widths.get(c, max(10, min(len(c) + 2, 16)))
+        ws.freeze_panes = "D2"
+        if len(df):
+            ws.auto_filter.ref = ws.dimensions
+
+    ws = wb.active
+    ws.title = "Priority"
+    sheet(ws, hasil, {"Site": 18, "Cluster": 30, "Failed KPI (value vs threshold)": 70, "QPSK Hold": 40, "Missing KPI": 24,
+                      "KPI Status": 14, "Priority Class": 22, "Hygiene Class": 14, "Milestone": 32, "Issue Subcategory": 32,
+                      "OWS Remark L1": 60, "PLO": 22})
+    for nm, dfx in ekstra or []:
+        sheet(wb.create_sheet(nm[:31]), dfx, {"Site ID XL": 18, "Cluster Name": 26, "Failed KPI (value vs threshold)": 70,
+                                              "Priority Class": 22, "Beda": 90, "Catatan": 40, "ZMG Milestone (plan)": 32,
+                                              "Milestone (SSH Tracker)": 32})
+    lg = wb.create_sheet("Legend")
+    for a, b in LEGEND:
+        lg.append([a, b])
+    for r in lg.iter_rows():
+        for c in r:
+            c.font = body
+        if r[0].value in ("Priority Class", "KPI Status", "Hygiene Class"):
+            for c in r:
+                c.fill, c.font = head_fill, head_font
+        elif r[0].value in fills:
+            r[0].fill = PatternFill("solid", fgColor=fills[r[0].value])
+    lg.column_dimensions["A"].width, lg.column_dimensions["B"].width = 26, 100
+    if sumber:
+        sm = wb.create_sheet("Source")
+        for a, b in sumber:
+            sm.append([a, b])
+        for r in sm.iter_rows():
+            r[0].font, r[1].font = Font(name="Arial", bold=True, size=10), body
+        sm.column_dimensions["A"].width, sm.column_dimensions["B"].width = 18, 140
+    sheet(wb.create_sheet("Per band"), per_band.drop(columns=["tdd"], errors="ignore").round(3), {"site": 18, "cluster": 30})
+    am = pd.read_csv(ambang_path, dtype=str).fillna("")
+    sheet(wb.create_sheet("Threshold"), am, {"catatan": 50})
+    info = wb["Threshold"]
+    info.append([])
+    for t in (f"Daily data {tanggal}, evaluated per site per band (Σnum/Σden).",
+              f"MARGINAL = ≤{HAMPIR_MAX_GAGAL} KPI×band fail and each gap ≤{HAMPIR_MAX_GAP:.0%} from threshold (adjustable).",
+              "QPSK role 'blokir' → HOLD (QPSK). Order: PASS, MARGINAL, FAIL, HOLD (QPSK), NO DATA;"
+              " within a group: # KPI fail, then total gap."):
+        info.append([t])
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(out)
+    return out
+
+
+# ── remaining SSH (SSH Tracker V2) ──────────────────────────────────────────
+TINGKAT_ORDER = {"Mudah": 1, "Sedang": 2, "Sulit": 3, "KPI belum ada": 4, "Jangan submit": 5}
+KPI_LEVEL = {"Workable": 1, "Hampir": 2, "Sulit": 3}
+
+
+def run_remaining(archive: Path, ssh: pd.DataFrame, tanggal: str | None = None, tracker: pd.DataFrame | None = None,
+                  ambang_path: Path = AMBANG_CSV, log=print,
+                  per_band: pd.DataFrame | None = None, kpi_root=None,
+                  peta: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+    """Prioritas untuk site remaining SSH: tingkat = yang terberat dari (KPI, hygiene); QPSK blokir → Jangan submit;
+    site tanpa data KPI H-1 → 'KPI belum ada' (tetap tampil dengan info hygiene supaya bisa ditarik datanya)."""
+    from core import ssh_tracker as ST
+    tanggal = tanggal or (date.today() - timedelta(days=1)).isoformat()
+    rem = ST.remaining(ssh)
+    rem = rem.assign(Site=ST.site_final(rem, tracker)).drop_duplicates("Site")
+    tiers = ST.load_tiers()
+    # kolom tracker yang dipakai + format (lama '05.1. …' / baru 'Open_05.1. …_detail'); status Open/Closed bisa hanya ada
+    # di kolom 'Hygiene' tracker (12 Okt) → dibaca SEBELUM kolom itu ditimpa tingkat hasil hitungan
+    kol, fmt = ST.kolom_hygiene(rem)
+    urai = rem[kol].map(ST.urai_hygiene)
+    status = urai.map(lambda x: x[0])
+    if status.isna().all() and "Hygiene" in rem and kol != "Hygiene":
+        hz = rem["Hygiene"].map(ST.urai_hygiene)
+        status = hz.map(lambda x: x[0])
+    rem["Hygiene Status"] = status
+    rem["Hygiene Detail"] = urai.map(lambda x: x[2])
+    rem["Issue Subcategory"] = urai.map(lambda x: x[1]).astype("string")
+    teks = [f"{s}_{i}" if isinstance(s, str) else i for s, i in zip(status, rem["Issue Subcategory"].fillna(""))]
+    tt = pd.Series(teks, index=rem.index).map(lambda x: ST.tier_of(x, tiers))
+    rem["Hygiene"], rem["Hygiene dasar"] = tt.map(lambda x: x[0]), tt.map(lambda x: x[1])
+    sumber_hyg = (f"kolom '{kol}' (format {fmt}); Closed_ = Admin/Doc {'ON' if ST.CLOSED_ADMIN else 'OFF'}"
+                  + (f"; status Open/Closed dari kolom 'Hygiene'" if kol != "Hygiene" and status.notna().any()
+                     and urai.map(lambda x: x[0]).isna().all() else ""))
+    log(f"hygiene SSH Tracker: {sumber_hyg} · Open {int((status == 'Open').sum())} · Closed {int((status == 'Closed').sum())}")
+    blm = sorted({b for b in rem["Hygiene dasar"] if "belum dipetakan" in b})
+    if blm:
+        log(f"Issue Subcategory belum dipetakan (dianggap Sedang): {'; '.join(blm)} — tambah di {ST.TIER_CSV.name}")
+    sites = list(rem["Site"])
+    try:
+        kpi, pb, tanggal = run(archive, tanggal, sites, None, tracker, ambang_path, log, per_band=per_band,
+                               kpi_root=kpi_root, peta=peta)
+    except DataTidakAda as e:
+        log(f"KPI: {e}")
+        kpi = pd.DataFrame(columns=["Status", "Tech", "Site", "Band", "Cell", "Jml gagal", "Total selisih %",
+                                    "Yang kurang", "QPSK blokir", "Tanpa data"])
+        pb = pd.DataFrame()
+    kpi = kpi.drop(columns=[c for c in ("Prioritas", "Cluster", "MOCN Status", "Keep/Drop", "Partners") if c in kpi.columns])
+    kpi = kpi.rename(columns={"Status": "Status KPI"})
+    info = rem[["Site", "ID", "Zone", "Cluster Name", "Simple PLO", "Milestone", "Hygiene", "Issue Subcategory",
+                "Hygiene Status", "Hygiene Detail", "OWS Remark L1", "MOCN Date"]].rename(
+        columns={"ID": "ID SSH", "Cluster Name": "Cluster", "Simple PLO": "PLO"})
+    df = info.merge(kpi, on="Site", how="left")
+    df["Status KPI"] = df["Status KPI"].fillna("Data kurang")
+
+    def tingkat(r):
+        if r["Status KPI"] == "Jangan submit":
+            return "Jangan submit"
+        if r["Status KPI"] == "Data kurang":
+            return "KPI belum ada"
+        lvl = max(KPI_LEVEL[r["Status KPI"]], ST.TIER_ORDER[r["Hygiene"]])
+        return {1: "Mudah", 2: "Sedang", 3: "Sulit"}[lvl]
+    df.insert(0, "Tingkat", df.apply(tingkat, axis=1))
+    df["_t"] = df["Tingkat"].map(TINGKAT_ORDER)
+    df["_h"] = df["Hygiene"].map(ST.TIER_ORDER)
+    df["_m"] = df["Milestone"].map(ST.tahap)
+    df = df.sort_values(["_t", "_h", "Jml gagal", "Total selisih %", "_m", "Site"], na_position="last")
+    df = df.drop(columns=["_t", "_h", "_m"]).reset_index(drop=True)
+    df.insert(0, "Prioritas", range(1, len(df) + 1))
+    df["OWS Remark L1"] = df["OWS Remark L1"].astype("string").str.replace("_x0009_", " ").str.replace("_x000a_", " | ")
+    n_kpi = int((df["Tingkat"] != "KPI belum ada").sum())
+    log(f"remaining SSH: {len(rem)} site · KPI {tanggal} ada untuk {n_kpi} baris · " + " · ".join(
+        f"{LABEL_KELAS[k].split(' · ')[0]} {int((df['Tingkat'] == k).sum())}" for k in TINGKAT_ORDER
+        if (df["Tingkat"] == k).any()))
+    for line in rencana_tarik(df, tanggal, "PRS" if per_band is not None else "PMOWS"):
+        log(line)
+    df.attrs["hygiene_sumber"] = sumber_hyg                # → sheet Source (UI)
+    return df, pb, tanggal
+
+
+def rencana_tarik(df: pd.DataFrame, tanggal: str, sumber: str = "PMOWS") -> list[str]:
+    """Umpan balik konkret: site mana yang harus ditarik, rentang tanggal, grain, dan kolom KPI yang wajib ada."""
+    kurang = df[df["Tingkat"] == "KPI belum ada"]
+    if kurang.empty:
+        return [f"rencana tarik: tidak ada — semua site remaining punya KPI daily {tanggal}"]
+    zona = kurang["Zone"].value_counts().to_dict() if "Zone" in kurang else {}
+    head = (f"RENCANA TARIK — {len(kurang)} site tanpa KPI daily {tanggal}"
+            + (f" ({', '.join(f'{k} {v}' for k, v in zona.items())})" if zona else ""))
+    if sumber == "PRS":
+        return [head, f"  site: {', '.join(kurang['Site'].astype(str))}",
+                "  tarikan: tab Tarik → preset '4G Workable Daily' (objek = cell site per IP) → impor + run di PRS → "
+                "unduh Query Result IP69/IP197 → tab Data → Hitung ulang",
+                "  bila site tidak ada di whole-network: site belum on-air / ID lama — cek Master Tracker"]
+    out = [head,
+           f"  rentang: {tanggal} 00:00 s/d {tanggal} 23:59 (1 hari, H-1) · grain Daily",
+           "  tarikan: PMOWS 4G XL Daily + 4G SF Daily (site MOCN Done bisa punya cell XL dan SF)",
+           "  kolom wajib 4G XL: " + ", ".join(n for kp in SPEC["4G_XL"].values() for n in kp[:2]),
+           "  kolom wajib 4G SF: " + ", ".join(n for kp in SPEC["4G_SF"].values() for n in kp[:2]),
+           "  langkah: 'Salin site tanpa KPI ke tab Tarik' → Buat TQL → tarik → tab Data → Hitung ulang"]
+    return out

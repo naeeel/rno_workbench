@@ -1,0 +1,67 @@
+{
+  "_app_path": "app_under_test.py",
+  "_comment": "Golden master F1: JAW-JB-KWG-1082 (XL, MOCN Done 28 Sep 17:25) + JAW-JB-KWG-8525 (SF pair), 27-29 Sep 2026, 4G XL+SF hourly. 2G belum ada. Jalankan dari folder ini.",
+  "cases": {
+    "1_process_csv_harian": {
+      "flow": "process_csv",
+      "cache_path": "data/siteref_cache_all_cluster.json",
+      "input_dir": "data/input_kwg1082",
+      "date_mode": "No Split / Keep Full Input Range",
+      "no_split": false,
+      "siteref_mode": "snapshot"
+    },
+    "2_site_by_request": {
+      "flow": "site_request",
+      "cache_path": "data/siteref_cache_all_cluster.json",
+      "input_dir": "data/input_adhoc",
+      "kwargs": {
+        "request_label": "GOLDEN_KWG1082_8525",
+        "moentity_site_map": {
+          "BD4G09_4457010E9_1": "JAW-JB-KWG-1082",
+          "BD4G09_4457010E9_2": "JAW-JB-KWG-1082",
+          "BD4G09_4457010E9_3": "JAW-JB-KWG-1082",
+          "BD4G18_4457010E_15_M": "JAW-JB-KWG-1082",
+          "BD4G18_4457010E_4": "JAW-JB-KWG-1082",
+          "BD4G18_4457010E_5": "JAW-JB-KWG-1082",
+          "BD4G18_4457010E_6": "JAW-JB-KWG-1082",
+          "BD4G21_4457010E21_18_M": "JAW-JB-KWG-1082",
+          "BD4G21_4457010E21_7": "JAW-JB-KWG-1082",
+          "BD4G21_4457010E21_8": "JAW-JB-KWG-1082",
+          "BD4G21_4457010E21_9": "JAW-JB-KWG-1082",
+          "JK4G18_4457010E_15_M": "JAW-JB-KWG-1082",
+          "JK4G18_4457010E_4": "JAW-JB-KWG-1082",
+          "JK4G18_4457010E_5": "JAW-JB-KWG-1082",
+          "JK4G18_4457010E_6": "JAW-JB-KWG-1082",
+          "JK4G21_4457010E21_18_M": "JAW-JB-KWG-1082",
+          "JK4G21_4457010E21_7": "JAW-JB-KWG-1082",
+          "JK4G21_4457010E21_8": "JAW-JB-KWG-1082",
+          "JK4G21_4457010E21_9": "JAW-JB-KWG-1082",
+          "JK4G23_4457010E23_111_MM": "JAW-JB-KWG-1082",
+          "JK4G23_4457010E23_112_MM": "JAW-JB-KWG-1082",
+          "JK4G23_4457010E23_113_MM": "JAW-JB-KWG-1082",
+          "JK4G85_4457010E85_131": "JAW-JB-KWG-1082",
+          "JK4G85_4457010E85_132": "JAW-JB-KWG-1082",
+          "JK4G85_4457010E85_133": "JAW-JB-KWG-1082",
+          "ZJKT2DM6827-11": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-12": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-13": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-21": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-22": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-23": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-31": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-32": "JAW-JB-KWG-8525",
+          "ZJKT2DM6827-33": "JAW-JB-KWG-8525"
+        }
+      }
+    },
+    "3_tql": {
+      "flow": "tql",
+      "cache_path": "data/siteref_cache_all_cluster.json",
+      "sites": [
+        "JAW-JB-KWG-1082",
+        "JAW-JB-KWG-8525"
+      ]
+    }
+  },
+  "_baseline_app": "legacy/app_gui.py (direkam 2 Okt 2026, kode lama)"
+}
