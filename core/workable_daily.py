@@ -332,6 +332,57 @@ def diagnosa(archive: Path, tanggal: str, techs=("4G_XL", "4G_SF")) -> list[str]
     return out
 
 
+def diagnosa_store(kpi_root, tanggal: str, peta: pd.DataFrame | None = None, techs=("4G_XL", "4G_SF")) -> list[str]:
+    """[F7-9] diagnosa() dari store bersama (PMOWS format lebar). Sama dengan arsip lama: cell tanpa tower (siteref; arsip
+    lama: site_id diisi siteref saat ingest; cadangan MSC tarikan) dan hari hourly < 24 jam bernilai (per tanggal, semua
+    cell hari itu ditandai — aturan day_complete arsip lama)."""
+    from core import arsip_kpi as A
+    names = sorted({n for t in techs for kp in SPEC[t].values() for n in kp[:2]})
+    out = []
+    con = duckdb.connect()
+    try:
+        pk = peta if peta is not None else pd.DataFrame({"cell": pd.Series(dtype=str), "tower": pd.Series(dtype=str)})
+        con.register("peta_df", pk[["cell", "tower"]].drop_duplicates("cell"))
+        for t in techs:
+            for g in ("1d", "1h"):
+                try:
+                    cols = A.view(con, kpi_root, t, g, "pm", "PMOWS")
+                except FileNotFoundError:
+                    continue
+                pakai = [c for c in names if c in cols]
+                if not pakai:
+                    continue
+                ada = {r[0] for r in con.execute("DESCRIBE SELECT * FROM pm").fetchall()}
+                site = "COALESCE(m.tower, NULLIF(CAST(p.site AS VARCHAR), ''))" if "site" in ada else "m.tower"
+                isi = " OR ".join(f'p."{c}" IS NOT NULL' for c in pakai)
+                n_cell, n_row = con.execute(f"""SELECT COUNT(DISTINCT p.cell), COUNT(*) FROM pm p LEFT JOIN peta_df m
+                    ON m.cell = p.cell WHERE p.date = DATE '{tanggal}' AND {site} IS NULL""").fetchone()
+                n_row *= len(pakai)                          # satuan sama dengan arsip lama: baris per indikator
+                if n_cell:
+                    out.append(f"PERINGATAN {t} {tanggal}: {n_cell} cell ({n_row:,} baris) tanpa site_id — tidak ikut "
+                               "dinilai; bangun/muat siteref (cell → tower) lalu Hitung ulang")
+                if g == "1h":
+                    jam, n_cell, sites = con.execute(f"""SELECT (SELECT COUNT(DISTINCT hour(waktu)) FROM pm p
+                            WHERE p.date = DATE '{tanggal}' AND ({isi})),
+                        COUNT(DISTINCT p.cell), LIST(DISTINCT {site})[1:8]
+                        FROM pm p LEFT JOIN peta_df m ON m.cell = p.cell WHERE p.date = DATE '{tanggal}'""").fetchone()
+                    if n_cell and (jam or 0) < 24:
+                        out.append(f"PERINGATAN {t} {tanggal}: {n_cell} cell hourly tidak lengkap 24 jam — nilai harian "
+                                   f"dari jam yang ada saja (contoh site: {', '.join(str(x) for x in sites if x)})")
+                break                                        # 1d didahulukan, sama dengan fetch_store
+    finally:
+        con.close()
+    return out
+
+
+def tanggal_tersedia_store(kpi_root, techs=("4G_XL", "4G_SF")) -> list[str]:
+    """Tanggal 4G XL/SF di store bersama (dari nama partisi; bulan terkompaksi tidak dirinci)."""
+    if not kpi_root:
+        return []
+    r = Path(kpi_root) / "source=PMOWS"
+    return sorted({d.name[5:] for t in techs for d in r.glob(f"tech={t}/grain=*/date=*")})
+
+
 def tanggal_tersedia(archive: Path, techs=("4G_XL", "4G_SF")) -> list[str]:
     """Tanggal 4G yang ada di arsip (dari nama partisi, tanpa membaca isi)."""
     if not Path(archive).exists():
@@ -617,6 +668,8 @@ def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = Non
             f"{LABEL_KPI[k]} {int((hasil['Status'] == k).sum())}" for k in STATUS_ORDER if (hasil["Status"] == k).any()))
         return hasil, pb, tanggal
     if ada_store(kpi_root, tanggal):
+        for line in diagnosa_store(kpi_root, tanggal, peta):          # F7-9: dulu hanya di jalur arsip lama
+            log(line)
         raw = fetch_store(kpi_root, tanggal, peta)
         log(f"PMOWS {tanggal}: store bersama {kpi_root} (format lebar)")
     else:
@@ -624,7 +677,7 @@ def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = Non
             log(line)
         raw = fetch(archive, tanggal)
     if raw.empty:
-        ada = tanggal_tersedia(archive)
+        ada = sorted(set(tanggal_tersedia(archive)) | set(tanggal_tersedia_store(kpi_root)))
         raise DataTidakAda(
             f"arsip tidak punya data 4G XL/SF tanggal {tanggal}. Masukkan tarikan PMOWS lewat tab Data → 'Pilih berkas…' → "
             "'Proses semua' (siteref sudah dibangun dulu, karena kolom MSC tarikan kosong)"

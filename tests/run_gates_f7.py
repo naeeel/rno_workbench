@@ -314,12 +314,67 @@ def g_keluaran():
                     f"default OFF (satu berkas), setting keluaran_per_cluster dipakai bersama tab Tarik & Workable")         if not bad else ("FAIL", "; ".join(bad))
 
 
+def _arsip_ganda(t, buang=0, potong=False):
+    """Tarikan golden 4G XL+SF hourly → arsip lama (siteref) & store bersama; `buang` cell KWG-1082 dihapus dari siteref;
+    potong=True: jam ≥ 12 tanggal 29 Sep dibuang (hari hourly tidak lengkap)."""
+    import pandas as pd
+    from core import arsip_kpi as A
+    from core.archive import ingest as I
+    from core.ssh import siteref_tool
+    ref = t / "sr.parquet"
+    siteref_tool.convert(GF / "siteref_cache_all_cluster.json", ref)
+    sr = pd.read_parquet(ref)
+    hilang = []
+    if buang:
+        sel = sr[sr["site_id"] == "JAW-JB-KWG-1082"]["entity"].head(buang)
+        hilang = list(sel)
+        sr = sr[~sr["entity"].isin(hilang)]
+        sr.to_parquet(ref, index=False)
+    cat = pd.read_parquet(ROOT / "data" / "indicator_catalog.parquet")
+    for f in ("20261002_4G_Hourly.csv", "20261002_4G_Hourly_SF.csv"):
+        src = GF / "input_kwg1082" / f
+        if potong:
+            import re as _re
+            baris = src.read_text(encoding="utf-8-sig").splitlines()
+            baris = [x for x in baris if not _re.match(r'"?2026-09-29 (1[2-9]|2[0-3]):', x)]
+            src = t / f
+            src.write_text(chr(10).join(baris) + chr(10), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            I.ingest_one(src, cat, t / "lama", ref, "f7", False, False)
+        A.ingest(src, t / "kpi", log=q)
+    peta = sr.rename(columns={"entity": "cell", "site_id": "tower"})[["cell", "tower", "cluster"]]
+    return peta, hilang
+
+
+@gate("G7.9", "migrasi 3/…: diagnosa Workable (cell tanpa site, hari hourly tidak lengkap) dari store = arsip lama")
+def g_diagnosa():
+    import re
+    from core import workable_daily as WD
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    peta, hilang = _arsip_ganda(t, buang=5, potong=True)
+    inti = lambda xs: sorted(re.sub(r"\(contoh site:.*\)|tidak ikut dinilai.*$", "", x).strip() for x in xs)  # noqa: E731
+    n = 0
+    for tgl in ("2026-09-27", "2026-09-28", "2026-09-29", "2026-09-30"):
+        a, b = WD.diagnosa(t / "lama", tgl), WD.diagnosa_store(t / "kpi", tgl, peta)
+        n += len(a)
+        if inti(a) != inti(b):
+            bad.append(f"{tgl}: lama {inti(a)} ≠ store {inti(b)}")
+    if not any("tidak lengkap 24 jam" in x for x in WD.diagnosa(t / "lama", "2026-09-29")):
+        bad.append("hari tidak lengkap (29 Sep jam ≥ 12 dibuang) tidak terdeteksi — uji tidak bermakna")
+    if not WD.tanggal_tersedia_store(t / "kpi"):
+        bad.append("tanggal_tersedia_store kosong")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"{n} peringatan identik 27–30 Sep (5 cell KWG-1082 dibuang dari siteref → tanpa site_id; hari hourly "
+                    "< 24 jam); run() jalur store kini ikut mencatat diagnosa") if not bad else ("FAIL", "; ".join(bad[:3]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
