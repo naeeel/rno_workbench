@@ -87,7 +87,9 @@ def kunci(nama: str) -> tuple[str, str, str]:
     m = _NAMA.match(Path(nama).stem)
     if not m:
         ip = re.search(r"IP[_-]?(\d{2,3})", nama)
-        return Path(nama).stem, ip.group(1) if ip else "", ""
+        # ekspor manual 'RSSI_20261014_081953_5G' → 'RSSI_5G' (cap waktu unduh dibuang: report sama tiap hari)
+        rep = re.sub(r"_\d{8}_\d{6}(?=_|$)", "", Path(nama).stem)
+        return rep, ip.group(1) if ip else "", ""
     return m.group("rep"), m.group("ip") or "", m.group("sheet") or ""
 
 
@@ -254,7 +256,10 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
     if sumber == "PRS" and tech == "4G_SEQ":
         lc = next((a for a, b in ident.items() if b == "lc_id"), None)
         sq = next((a for a, b in ident.items() if b == "sector_equipment_id"), None)
-        sel += [f"CONCAT_WS('-', {_q(lc) if lc else 'NULL'}, {_q(sq)}) AS local_cell"]
+        eb = next((a for a, b in ident.items() if b == "enodeb_id_configured_with_sector_equipment"), None)
+        # kunci baris = local cell + sector equipment + eNodeB ID: tarikan nyata 14 Okt — eNodeB yang pindah ID di tengah
+        # hari (SUM-LA-LIW-0020: 690288 Integrity 87% dan 850490 12%) muncul dua kali untuk sector equipment yang sama
+        sel += [f"CONCAT_WS('-', {_q(lc) if lc else 'NULL'}, {_q(sq)}{', ' + _q(eb) if eb else ''}) AS local_cell"]
         if "cell" not in ident.values():
             sel.append("NULL::VARCHAR AS cell")
         ident = {**ident, "_lc": "local_cell", "_cell": "cell"}
@@ -290,7 +295,9 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
         # per cell-hari = 1h; selain itu teks waktu (PRS 'YYYY-MM-DD HH:MM' satu jam tetap 1h)
         nj, maks = con.execute(f"SELECT (SELECT COUNT(DISTINCT hour(waktu)) FROM {p1}), "
                                f"(SELECT MAX(c) FROM (SELECT COUNT(*) c FROM {p1} GROUP BY ne, local_cell, date))").fetchone()
-        grain = "1h" if (nj or 0) > 1 or (maks or 0) > 1 else grain_teks
+        # teks waktu tanggal saja ('2026-10-13', hasil PRS DAY) = 1d walau ada baris ganda per cell-hari
+        hanya_tgl = bool(nilai_waktu) and all(len(v.strip()) == 10 for v in nilai_waktu)
+        grain = "1d" if hanya_tgl and (nj or 0) <= 1 else ("1h" if (nj or 0) > 1 or (maks or 0) > 1 else grain_teks)
         rep = (" REPLACE (" + ", ".join(f"CAST({_q(c)} AS BIGINT) AS {_q(c)}" for c in bulat) + ")") if bulat else ""
         con.execute(f"""COPY (SELECT *{rep} FROM {p1} ORDER BY {urut})
                         TO '{stage.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD, COMPRESSION_LEVEL 9,

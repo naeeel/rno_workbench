@@ -360,6 +360,37 @@ def g_hygiene_mentah():
             if m or f'objTypeId="{obj}"' not in x or x.count("<counter ") != len(names) or \
                     f'timeDimType="{grain}"' not in x or (tech == "4G_SEQ") == ('viewType="BYVIEW"' in x):
                 bad.append(f"{p.name}: {m or 'objek/counter/grain salah'}")
+    # 2a. BERKAS NYATA 14 Okt (potongan, tests/fixtures/f7): 4G_ASM_RSSI (ASM = CellSEqm tanpa Cell Name, RSSI) DAY +
+    #     RSSI 5G per jam tanpa pembuka & tanpa counter user → deteksi, ingest, kunci ASM, cadangan harian / rata-rata 24 jam
+    from core import inbox as IB
+    F7 = ROOT / "tests" / "fixtures" / "f7"
+    nyata = t / "kpi_nyata"
+    det = {}
+    for f in sorted(F7.glob("*.csv")):
+        d = IB.detect(f)
+        r = A.ingest_csv(f, nyata, log=q)
+        det[f.name] = (d.jenis, d.tech, r["tech"], r["grain"], r["baris"])
+    asm = [v for k, v in det.items() if "(ASM)" in k]
+    if not asm or any(v[:4] != ("PRS_RESULT", "4G_SEQ", "4G_SEQ", "1d") for v in asm)             or det["RSSI_20261014_081953_5G.csv"][:4] != ("PRS_QUERY", "5G", "5G", "1h"):
+        bad.append(f"berkas nyata: {det}")
+    import duckdb
+    con = duckdb.connect()
+    A.view(con, nyata, "4G_SEQ", "1d", "s", "PRS")
+    n_liw = con.execute("SELECT COUNT(*) FROM s WHERE ne LIKE '%SUM-LA-LIW-0020%'").fetchone()[0]
+    rep5 = {r["report"] for r in A.katalog(nyata)}
+    con.close()
+    if n_liw != sum(1 for f in F7.glob("*(ASM).csv") for l in f.read_text(encoding="utf-8-sig").splitlines()
+                    if "SUM-LA-LIW-0020" in l) or "RSSI_5G" not in rep5:
+        bad.append(f"kunci ASM (eNodeB pindah ID) {n_liw} baris / nama report {rep5}")
+    tw = {"JAW-JB-KWG-8535": "PLAN A", "JAW-JB-CBI-8385": "PLAN B", "BAL-BA-MGW-0067": "INDOOR"}
+    data = HM.ambil(nyata, "2026-10-13", "2026-10-13", list(tw), log=q)
+    lab = {k: set(v["bh_driver"]) if "bh_driver" in v else set() for k, v in data.items()}
+    if lab.get("4G_ASM_BH") != {HM.HARIAN_BH} or lab.get("4G_RSSI_BH") != {HM.HARIAN_BH}             or lab.get("5G_RSSI_BH") != {HM.RATA24} or "4G_TA" in data             or not (data["5G_RSSI_BH"]["jam"] == 24).all() or "Local cell ID" not in data["4G_ASM_BH"]:
+        bad.append(f"hygiene mentah berkas nyata: {lab} {list(data)}")
+    nyata_txt = (f"berkas nyata 14 Okt: ASM {sum(v[4] for v in asm)} baris (CellSEqm, DAY, NIL = kosong, eNodeB pindah ID "
+                 f"tetap 2 baris), RSSI 5G {det['RSSI_20261014_081953_5G.csv'][4]} baris per jam → report RSSI_5G; ekspor: "
+                 f"ASM/4G RSSI harian (bukan BH), 5G rata-rata 24 jam (tanpa counter user)")
+    # 2b. BH per jam — SINTETIS sampai ada tarikan hourly nyata (4G_ASM_Hourly / 4G_KPI_Hourly_Core / 5G_RSSI_Hourly)
     # 2. CSV sintetis: site A & B di plan, C tidak; 2 cell per site; ASM 2 sector equipment per cell; 5G hanya di A
     situs = {"A": "JAW-JB-KWG-8535", "B": "JAW-JB-CBI-8385", "C": "JAW-JB-BKS-0001"}
     ne = {k: f"X{k}_LTE#{v}#MC" for k, v in situs.items()}
@@ -457,7 +488,7 @@ def g_hygiene_mentah():
         bad.append(f"proyeksi: {sorted(pj)}")
     shutil.rmtree(t, ignore_errors=True)
     gb = pj.get(("4G_SEQ", "1h"), {}).get("gb_tetap", 0)
-    return ("PASS", f"{len(SC.HYGIENE)} template × 2 IP lolos periksa (ASM = CellSEqm objek dipilih saat menjadwalkan, "
+    return ("PASS", f"{nyata_txt}; {len(SC.HYGIENE)} template × 2 IP lolos periksa (ASM = CellSEqm objek dipilih saat menjadwalkan, "
                     f"5G = view NRCell); ingest 5 report (ASM 288 baris, 2 sector equipment/cell utuh); 2 Excel per "
                     f"cluster, site di luar plan tidak ikut; BH 4G RSSI/ASM/5G RSSI = jam user terbanyak per cell, "
                     f"bh_driver tercatat; site tanpa 5G tercatat; kompaksi >30 hari → ASM 12 baris BH, hasil sama; "

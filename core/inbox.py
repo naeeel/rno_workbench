@@ -108,6 +108,17 @@ def _detect_csv(path: Path) -> Deteksi:
         raise Ambigu(f"{path.name}: ini CSV status IMPOR template PRS ({' · '.join(st[1:3]) or 'tanpa isi'}), bukan hasil run "
                      "report. Unduh hasil run report (Query Result per sheet) lalu masukkan di sini.")
     from core import workable_prs as WP
+    for i_s, l_s in enumerate(lines):
+        # hasil report PRS objek CellSectorEQUIP (ASM): tanpa kolom Cell Name → 'Date,eNodeB Name,Local cell ID,Sector
+        # equipment ID,…' (tarikan nyata 4G_ASM_RSSI 14 Okt); nilai port kosong = NIL
+        s_ = l_s.lstrip("﻿").strip('"')
+        if s_.startswith(("Date,", "Start Time,", "Time,")) and "eNodeB Name" in s_ and "Sector equipment ID" in s_:
+            h_ = next(csv.reader([s_]))
+            m = re.search(r"IP[_-]?(\d{2,3})", path.stem)
+            n_c = sum(c.startswith("L.") for c in h_)
+            return Deteksi(path, "PRS_RESULT", f"kepala '{h_[0]},eNodeB Name,Local cell ID,Sector equipment ID' "
+                           f"(objek CellSectorEQUIP / ASM) · {n_c} counter", "PRS", "4G_SEQ", m.group(1) if m else "",
+                           "", info={"workable": False, "asm": True})
     k = WP.kepala(lines)
     if k >= 0:
         # hasil run report PRS diunduh per sheet: "Date,eNodeB Name,…,Cell Name,…" tanpa preamble/footer

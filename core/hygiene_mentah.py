@@ -26,13 +26,20 @@ TA5 = [f"N.RA.TA.UE.Index{i}" for i in range(16)]
 ASM = [f"L.CellSectorEQUIP.UL.RSSI.Avg.Ant{i}" for i in range(8)]
 DRV4, DRV5 = "L.Traffic.User.Avg", "N.User.RRCConn.Avg"
 
-#: sheet → (tech, grain, counter, penentu BH: None = harian, nama counter = di view yang sama, "4G" = BH cell 4G)
+RSSI4 = ["L.UL.Interference.Avg", "L.UL.Interference.Max", "L.UL.Interference.Min"]
+HARIAN_BH = "harian (report DAY, bukan BH)"
+RATA24 = "tanpa penentu BH (N.User.RRCConn.Avg tidak ada) - rata-rata 24 jam"
+
+#: sheet → percobaan berurutan (tech, grain, counter, mode). mode: None = apa adanya (TA) · nama counter = BH di view yang
+#: sama · "4G" = BH cell 4G · HARIAN_BH = cadangan nilai harian · RATA24 = cadangan rata-rata jam (tanpa counter user).
+#: Tarikan nyata 14 Okt: 4G_ASM_RSSI = DAY (ASM + RSSI harian), RSSI 5G = per jam tanpa counter user.
 SHEETS = {
-    "4G_TA": ("4G", "1d", TA4, None),
-    "4G_ASM_BH": ("4G_SEQ", "1h", ASM, "4G"),
-    "4G_RSSI_BH": ("4G", "1h", ["L.UL.Interference.Avg"], DRV4),
-    "5G_TA": ("5G", "1d", TA5, None),
-    "5G_RSSI_BH": ("5G", "1h", ["N.UL.NI.Avg"], DRV5),
+    "4G_TA": [("4G", "1d", TA4, None)],
+    "4G_ASM_BH": [("4G_SEQ", "1h", ASM, "4G"), ("4G_SEQ", "1d", ASM, HARIAN_BH)],
+    "4G_RSSI_BH": [("4G", "1h", RSSI4, DRV4), ("4G", "1d", RSSI4, HARIAN_BH)],
+    "5G_TA": [("5G", "1d", TA5, None)],
+    "5G_RSSI_BH": [("5G", "1h", ["N.UL.NI.Avg"], DRV5), ("5G", "1h", ["N.UL.NI.Avg"], RATA24),
+                   ("5G", "1d", ["N.UL.NI.Avg"], HARIAN_BH)],
 }
 #: nama kolom identitas arsip → nama kolom hasil PRS
 NAMA_PRS = {
@@ -66,74 +73,82 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
         con.register("peta_df", pk[["cell", "tower"]].drop_duplicates("cell"))
         con.register("situs", pd.DataFrame({"tower": sorted(set(sites))}))
         ada: dict[tuple, list[str]] = {}
-        for nama, (tech, grain, cnt, drv) in SHEETS.items():
-            v = f"v_{tech}_{grain}".replace("-", "_")
+
+        def vw(tech, grain):
             if (tech, grain) not in ada:
                 try:
-                    ada[(tech, grain)] = A.view(con, kpi_root, tech, grain, v, "PRS")
+                    ada[(tech, grain)] = A.view(con, kpi_root, tech, grain, f"v_{tech}_{grain}", "PRS")
                 except FileNotFoundError:
                     ada[(tech, grain)] = []
-            kol = ada[(tech, grain)]
-            pakai = [c for c in cnt if c in kol]
-            if not pakai:
-                log(f"hygiene mentah {nama}: belum ada di arsip ({tech} {grain}: {', '.join(cnt[:2])}… — jadwalkan "
-                    f"template {'4G_KPI_Hourly_Core' if nama == '4G_RSSI_BH' else nama.replace('_BH', '')}"
-                    f"{'_Daily' if grain == '1d' else '_Hourly' if nama != '4G_RSSI_BH' else ''})")
-                continue
-            idk = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {v}").fetchall()]
-            ident = [c for c in NAMA_PRS[tech] if c in idk]
-            tgl = f"date >= DATE '{dari}' AND date <= DATE '{sampai}'"
-            tgl_s = f"s.date >= DATE '{dari}' AND s.date <= DATE '{sampai}'"
-            if tech == "4G_SEQ":
-                # tower: tag #TOWER# di nama eNodeB; cadangan tower cell 4G di eNodeB yang sama
-                if not ada.get(("4G", "1h")) and ("4G", "1h") not in ada:
-                    try:
-                        ada[("4G", "1h")] = A.view(con, kpi_root, "4G", "1h", "v_4G_1h", "PRS")
-                    except FileNotFoundError:
-                        ada[("4G", "1h")] = []
-                ada4 = bool(ada.get(("4G", "1h")))
-                ne_t = (f"(SELECT ne, ANY_VALUE(COALESCE(m.tower, p.site)) AS t4 FROM v_4G_1h p "
-                        f"LEFT JOIN peta_df m ON m.cell = p.cell GROUP BY ne)") if ada4 else \
-                    "(SELECT NULL::VARCHAR AS ne, NULL::VARCHAR AS t4 WHERE false)"
-                tower = "COALESCE(s.site, n.t4)"
-                base = f"SELECT {tower} AS tower, s.* FROM {v} s LEFT JOIN {ne_t} n ON n.ne = s.ne WHERE {tgl_s}"
-            else:
-                tower = "COALESCE(m.tower, s.site)"
-                base = f"SELECT {tower} AS tower, s.* FROM {v} s LEFT JOIN peta_df m ON m.cell = s.cell WHERE {tgl_s}"
-            base = f"SELECT b.* FROM ({base}) b JOIN situs USING (tower)"
-            sel_c = ", ".join(_q(c) for c in pakai)
-            sel_i = ", ".join(f"{_q(c)}" for c in ident)
-            if drv is None:
-                sql = f"SELECT tower, waktu, {sel_i}, {sel_c} FROM ({base}) ORDER BY tower, ne, local_cell, waktu"
-            elif drv == "4G":
-                if not ada4 or DRV4 not in ada.get(("4G", "1h"), []):
-                    log(f"hygiene mentah {nama}: BH butuh {DRV4} per jam (4G_KPI_Hourly_Core) — belum ada di arsip")
+            return f"v_{tech}_{grain}", ada[(tech, grain)]
+
+        tgl = f"date >= DATE '{dari}' AND date <= DATE '{sampai}'"
+        tgl_s = f"s.date >= DATE '{dari}' AND s.date <= DATE '{sampai}'"
+        for nama, coba in SHEETS.items():
+            alasan = []
+            for tech, grain, cnt, mode in coba:
+                v, kol = vw(tech, grain)
+                pakai = [c for c in cnt if c in kol]
+                if not pakai:
+                    alasan.append(f"{tech} {grain} tanpa {cnt[0]}")
                     continue
-                sql = (f"WITH t AS ({base}), b AS (SELECT ne, local_cell AS lc, date, arg_max(waktu, {_q(DRV4)}) AS bh, "
-                       f"max({_q(DRV4)}) AS drv FROM v_4G_1h WHERE {tgl} AND {_q(DRV4)} IS NOT NULL "
-                       f"GROUP BY ne, local_cell, date) "
-                       f"SELECT t.tower, t.waktu, {', '.join('t.' + _q(c) for c in ident)}, "
-                       f"{', '.join('t.' + _q(c) for c in pakai)}, b.drv AS {_q(DRV4 + ' (cell 4G)')}, "
-                       f"'{DRV4} (cell 4G)' AS bh_driver "
-                       f"FROM t JOIN b ON b.ne = t.ne AND b.lc = CAST(t.lc_id AS VARCHAR) AND b.date = t.date "
-                       f"AND b.bh = t.waktu ORDER BY t.tower, t.ne, t.local_cell, t.waktu")
+                idk = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {v}").fetchall()]
+                ident = [c for c in NAMA_PRS[tech] if c in idk]
+                if tech == "4G_SEQ":
+                    # tower: tag #TOWER# di nama eNodeB; cadangan tower cell 4G (per jam atau harian) di eNodeB yang sama
+                    v4 = next((x for x in (vw("4G", "1h"), vw("4G", "1d")) if x[1]), None)
+                    ne_t = (f"(SELECT ne, ANY_VALUE(COALESCE(m.tower, p.site)) AS t4 FROM {v4[0]} p "
+                            f"LEFT JOIN peta_df m ON m.cell = p.cell GROUP BY ne)") if v4 else                         "(SELECT NULL::VARCHAR AS ne, NULL::VARCHAR AS t4 WHERE false)"
+                    base = f"SELECT COALESCE(s.site, n.t4) AS tower, s.* FROM {v} s LEFT JOIN {ne_t} n ON n.ne = s.ne WHERE {tgl_s}"
+                else:
+                    base = (f"SELECT COALESCE(m.tower, s.site) AS tower, s.* FROM {v} s LEFT JOIN peta_df m ON m.cell = s.cell "
+                            f"WHERE {tgl_s}")
+                base = f"SELECT b.* FROM ({base}) b JOIN situs USING (tower)"
+                ti = ", ".join("t." + _q(c) for c in ident)
+                tc = ", ".join("t." + _q(c) for c in pakai)
+                if mode is None or mode == HARIAN_BH:
+                    lab = "" if mode is None else f", '{HARIAN_BH}' AS bh_driver"
+                    sql = f"SELECT t.tower, t.waktu, {ti}, {tc}{lab} FROM ({base}) t ORDER BY t.tower, t.ne, t.local_cell, t.waktu"
+                elif mode == RATA24:
+                    g = ", ".join(_q(c) for c in ident if c != "integrity")
+                    agg = ", ".join(f"AVG({_q(c)}) AS {_q(c)}" for c in pakai)
+                    sql = (f"SELECT tower, MIN(waktu) AS waktu, {g}, {agg}, COUNT(*) AS jam, '{RATA24}' AS bh_driver "
+                           f"FROM ({base}) GROUP BY tower, date, {g} ORDER BY tower, ne, local_cell, waktu")
+                elif mode == "4G":
+                    v4h, k4h = vw("4G", "1h")
+                    if DRV4 not in k4h:
+                        alasan.append(f"BH butuh {DRV4} per jam (4G_KPI_Hourly_Core)")
+                        continue
+                    sql = (f"WITH t AS ({base}), b AS (SELECT ne, local_cell AS lc, date, arg_max(waktu, {_q(DRV4)}) AS bh, "
+                           f"max({_q(DRV4)}) AS drv FROM {v4h} WHERE {tgl} AND {_q(DRV4)} IS NOT NULL "
+                           f"GROUP BY ne, local_cell, date) "
+                           f"SELECT t.tower, t.waktu, {ti}, {tc}, b.drv AS {_q(DRV4 + ' (cell 4G)')}, "
+                           f"'{DRV4} (cell 4G)' AS bh_driver "
+                           f"FROM t JOIN b ON b.ne = t.ne AND b.lc = CAST(t.lc_id AS VARCHAR) AND b.date = t.date "
+                           f"AND b.bh = t.waktu ORDER BY t.tower, t.ne, t.local_cell, t.waktu")
+                else:
+                    if mode not in kol:
+                        alasan.append(f"penentu BH {mode} tidak ada di {tech} {grain}")
+                        continue
+                    sql = (f"WITH t AS ({base}), b AS (SELECT ne, local_cell, date, arg_max(waktu, {_q(mode)}) AS bh "
+                           f"FROM t WHERE {_q(mode)} IS NOT NULL GROUP BY ne, local_cell, date) "
+                           f"SELECT t.tower, t.waktu, {ti}, {tc}, t.{_q(mode)}, '{mode}' AS bh_driver "
+                           f"FROM t JOIN b ON b.ne = t.ne AND b.local_cell = t.local_cell AND b.date = t.date "
+                           f"AND b.bh = t.waktu ORDER BY t.tower, t.ne, t.local_cell, t.waktu")
+                df = con.execute(sql).df()
+                waktu = "Date" if grain == "1d" or mode == RATA24 else "Start Time"
+                if mode == RATA24:
+                    df["waktu"] = pd.to_datetime(df["waktu"]).dt.normalize()
+                df = df.rename(columns={"tower": "Tower ID", "waktu": waktu, **NAMA_PRS[tech]})
+                out[nama] = df
+                hilang = [c for c in cnt if c not in kol]
+                log(f"hygiene mentah {nama}: {len(df):,} baris, {df['Tower ID'].nunique()} site · {tech} {grain}"
+                    + (f" · {mode}" if mode in (HARIAN_BH, RATA24) else "")
+                    + (f" (dilewati: {'; '.join(alasan)})" if alasan else "")
+                    + (f" · counter belum ada: {', '.join(hilang)}" if hilang else ""))
+                break
             else:
-                if drv not in kol:
-                    log(f"hygiene mentah {nama}: penentu BH {drv} tidak ada di arsip {tech} {grain}")
-                    continue
-                sql = (f"WITH t AS ({base}), b AS (SELECT ne, local_cell, date, arg_max(waktu, {_q(drv)}) AS bh "
-                       f"FROM t WHERE {_q(drv)} IS NOT NULL GROUP BY ne, local_cell, date) "
-                       f"SELECT t.tower, t.waktu, {', '.join('t.' + _q(c) for c in ident)}, "
-                       f"{', '.join('t.' + _q(c) for c in pakai)}, t.{_q(drv)}, '{drv}' AS bh_driver "
-                       f"FROM t JOIN b ON b.ne = t.ne AND b.local_cell = t.local_cell AND b.date = t.date "
-                       f"AND b.bh = t.waktu ORDER BY t.tower, t.ne, t.local_cell, t.waktu")
-            df = con.execute(sql).df()
-            waktu = "Date" if grain == "1d" else "Start Time"
-            df = df.rename(columns={"tower": "Tower ID", "waktu": waktu, **NAMA_PRS[tech]})
-            out[nama] = df
-            hilang = [c for c in cnt if c not in kol]
-            log(f"hygiene mentah {nama}: {len(df):,} baris, {df['Tower ID'].nunique()} site"
-                + (f" · counter belum ada: {', '.join(hilang)}" if hilang else ""))
+                log(f"hygiene mentah {nama}: belum ada di arsip ({'; '.join(alasan)})")
     finally:
         con.close()
     return out

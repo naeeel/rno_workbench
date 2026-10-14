@@ -84,6 +84,25 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   dengan arsip (PRS 4G 1d / PMOWS NAV / arsip lama). Sebaran 11/12 Okt dengan Avail ON (data belum ada) = sama dengan
   per band reviewer tanpa Avail (PASS 51 / 56), kolom Avail "belum dinilai (0/3 hari)".
 
+### F7-4 tarikan nyata 14 Okt (4G_ASM_RSSI + RSSI 5G) & Master Tracker 14 Okt
+- **(ASM).csv** (2 berkas, IP tidak tercantum di nama): hasil report PRS berpembuka, kepala `Date,eNodeB Name,Local cell
+  ID,Sector equipment ID,eNodeB ID Configured with Sector Equipment,Integrity,L.CellSectorEQUIP.UL.RSSI.Avg.Ant0..7(dBm)`,
+  NIL = port kosong; **DAY** 13 Okt; 154.845 + 171.222 baris. Ditolak dulu karena deteksi inbox mewajibkan `Cell Name`
+  (CellSEqm tidak punya) → kini PRS_RESULT tech 4G_SEQ. Kunci baris = local cell + sector equipment + **eNodeB ID**
+  (SUM-LA-LIW-0020 pindah eNodeB ID di tengah hari: 690288 Integrity 87% / 850490 12%, 6 sector equipment ganda → dulu
+  terbaca 1h). Grain: teks waktu tanggal saja = 1d.
+- **(RSSI).csv**: `Date,…,Cell Name,LocalCell Id,…,L.UL.Interference.Avg/Max/Min(dBm)`, **DAY**, 155.727 + 173.226 baris →
+  arsip 4G 1d (tab Data "Proses semua": PRS_RESULT non-Workable kini diarsip, dulu "referensi saja").
+- **RSSI_20261014_081953_5G.csv**: ekspor tanpa pembuka, `Time,gNodeB Name,Tower ID,Cell ID,Cell Name,NR Cell ID,gNodeB
+  Function Name,gNodeB ID,Integrity,N.UL.NI.Avg(dBm)`, **per jam** 13 Okt 00–23, 1.523.935 baris, 63.770 cell, tanpa counter
+  user → PRS_QUERY, kini masuk arsip 5G 1h (inbox & tab Data); nama report cap waktu dibuang → `RSSI_5G`.
+- Hygiene mentah: cadangan bila BH per jam belum ada — ASM / 4G RSSI harian (`bh_driver` = "harian (report DAY, bukan
+  BH)"), 5G RSSI rata-rata 24 jam per cell ("tanpa penentu BH"). Plan 13 Okt: ASM 20/21 site, 4G RSSI 21/21, 5G 17/21.
+  G6.4 memakai potongan berkas nyata (`tests/fixtures/f7`); bagian BH per jam tetap sintetis sampai ada tarikan hourly.
+- Master Tracker 14 Okt dimuat (36.876 baris, 4.310 site ZMG / 141 cluster; diff vs 13 Okt: MOCN Status 8, Actual MOCN Date
+  9, Cell Status 4G 482 / 5G 203). **Folder pantau (`tracker_watch`) kosong** → isi lewat tab Tracker "Folder pantau…"
+  (mis. D:\KERJA\DOWNLOAD) supaya Tracker baru dikenali otomatis.
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

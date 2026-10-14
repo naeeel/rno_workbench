@@ -1303,7 +1303,7 @@ class Workbench(tk.Tk):
                         jenis = "PRS_RESULT"
                     else:
                         jenis = inbox.detect(f).jenis
-                    if jenis == "PRS_RESULT":
+                    if jenis in ("PRS_RESULT", "PRS_QUERY", "PRS_EXPORT"):   # F7-4: ekspor tanpa pembuka (5G RSSI) ikut
                         r = A.ingest(f, s["kpi_archive"], s["raw_dir"], log.info, c, pindahkan=True,
                                      workable_dir=s["prs_result"])
                         n_ok += sum(x["status"] == "masuk" for x in r)
@@ -1505,10 +1505,15 @@ class Workbench(tk.Tk):
                         A.ingest(d.path, s["kpi_archive"], log=log.info, cancel=c, tech_pmows=d.tech)   # store bersama
                     elif d.jenis in ("PRS_EXPORT", "PRS_QUERY"):
                         prs_ingest.ingest(d.path, s["archive_prs"], self._ip_for(d, ip_manual), log.info)
+                        from core import arsip_kpi as A
+                        try:                                    # F7-4: arsip KPI (hygiene mentah); pelengkap, bukan syarat
+                            A.ingest(d.path, s["kpi_archive"], log=log.info, cancel=c)
+                        except runtime.KontrakRusak as e:       # mis. hanya user counter (tanpa kolom L./N.)
+                            log.info("%s: arsip KPI dilewati — %s", d.path.name, str(e).split(": ", 1)[-1])
                     elif d.jenis == "PRS_RESULT":
-                        if not d.info.get("workable"):
-                            log.warning("%s: hasil report PRS tanpa counter Workable lengkap — disimpan sebagai referensi saja",
-                                        d.path.name)
+                        if not d.info.get("workable"):      # F7-4: ASM / RSSI dll. → arsip KPI (dulu hanya referensi)
+                            from core import arsip_kpi as A
+                            A.ingest(d.path, s["kpi_archive"], log=log.info, cancel=c)
                         else:
                             Path(s["prs_result"]).mkdir(parents=True, exist_ok=True)
                             shutil.copy(d.path, Path(s["prs_result"]) / d.path.name)
