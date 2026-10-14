@@ -182,7 +182,7 @@ def fetch(archive: Path, tech: str, grain: str, window: tuple[str, str],
 
 
 #: grain arsip lama → grain store bersama (BH PMOWS tidak dimigrasi → tetap arsip lama)
-GRAIN_STORE = {"1H": "1h", "1h": "1h", "1d": "1d", "1D": "1d"}
+GRAIN_STORE = {"1H": "1h", "1h": "1h", "1d": "1d", "1D": "1d", "BH": "bh"}   # F7-13: BH di store bersama
 
 
 def grain_tersedia(archive, kpi_root, tech: str) -> tuple[set, str]:
@@ -193,7 +193,7 @@ def grain_tersedia(archive, kpi_root, tech: str) -> tuple[set, str]:
         r = Path(kpi_root) / "source=PMOWS" / f"tech={tech}"
         s = {p.name.split("=")[1] for p in r.glob("grain=*") if any(p.rglob("*.parquet"))}
         if s:
-            ada |= {"1H" if g == "1h" else g for g in s}
+            ada |= {{"1h": "1H", "bh": "BH"}.get(g, g) for g in s}
             sumber.append("store bersama")
     if archive:
         lama = {p.name.split("=")[1] for p in Path(archive).glob(f"tech={tech}/grain=*")}
@@ -377,7 +377,7 @@ def build(archive: Path, sample: Path, mapping_path: Path, before: tuple,
     diberikan, band diambil dari kolom `band` di arsip — yang sering kosong
     kalau tarikan PMOWS-nya tidak memuatnya.
     [F6 A2] `kpi_root`: Before/After dibaca dari store bersama bila kedua jendela lengkap di sana; selain itu arsip
-    PMOWS lama (masih ditulis ganda selama transisi). BH tetap dari arsip lama.
+    PMOWS lama (masih ditulis ganda selama transisi). F7-13: BH juga dari store (grain bh) bila jendelanya lengkap.
     """
     layout = read_layout(sample)
     mapping = read_mapping(mapping_path)
@@ -405,9 +405,13 @@ def build(archive: Path, sample: Path, mapping_path: Path, before: tuple,
             return fetch(*a, **k)
         except Exception:  # noqa: BLE001 — arsip tanpa partisi BH
             return pd.DataFrame()
-    bh = {"before": _safe(archive, tech, "BH", before, site), "after": _safe(archive, tech, "BH", after, site),
-          "before_ssv": _safe(archive, tech, "BH", before, site, cut_ssv=True),
-          "after_ssv": _safe(archive, tech, "BH", after, site, cut_ssv=True)}
+    # F7-13: BH dari store bersama bila kedua jendela lengkap di sana (grain bh), selain itu arsip lama (transisi)
+    bh_store = all(ada_store(kpi_root, tech, "BH", w) for w in (before, after))
+    ambil_bh = (lambda w, ssv=False: fetch_store(kpi_root, tech, "BH", w, site, cut_ssv=ssv, peta=peta)) if bh_store         else (lambda w, ssv=False: _safe(archive, tech, "BH", w, site, cut_ssv=ssv))
+    if log:
+        log(f"draf SSH {tech} BH: dari " + ("store bersama" if bh_store else "arsip PMOWS lama (BH belum lengkap di store)"))
+    bh = {"before": ambil_bh(before), "after": ambil_bh(after),
+          "before_ssv": ambil_bh(before, True), "after_ssv": ambil_bh(after, True)}
 
     sectors = sorted(
         {s for s in before_frame["entity"].map(rules.sector_of).dropna()} |

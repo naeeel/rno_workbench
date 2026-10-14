@@ -148,6 +148,14 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - Kalender: kolom arsip lama kini "PMOWS-lama <tech> <grain> (belum di store)" hanya untuk tanggal yang tidak ada di store
   (dulu dobel dengan kolom store) (G7.12).
 
+### F7-13 migrasi 7: grain BH → store bersama; KPI BH draf SSH dari store
+- Ingest store: tarikan PMOWS 1 baris per cell-hari dengan jam tersebar = grain **bh** (`source=PMOWS/tech/grain=bh/date=`,
+  tanpa retensi/kompaksi, seperti BH arsip lama); `migrasi_pmows` ikut memindahkan BH.
+- Celah migrasi ditemukan: store belum menerapkan `COLUMN_ALIASES` arsip lama (`4G_Cell_Downlink User Throughput_*` →
+  `4G_Downlink User Throughput_*`) — kini sama (EUT (Busy Hour) & DL User Throughput draf BH sempat beda).
+- Draf SSH: BH dari store bila kedua jendela lengkap di sana, selain itu arsip lama. Paritas: tarikan BH SSV CL43 (856
+  baris) langsung = migrasi; draf 15 site identik termasuk 105 baris KPI BH (versi penuh & SSV) (G7.13).
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

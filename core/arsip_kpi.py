@@ -123,7 +123,7 @@ def kepala_pmows(path) -> tuple[int, list[str], str]:
 def _peran_pmows(kolom: list[str]) -> tuple[dict, dict]:
     """PMOWS → (identitas {asli: baku}, indikator {asli: nama indikator ternormalisasi}). Dimensi memakai pola yang sama
     dengan ingest arsip lama (DIMENSION_PATTERNS) supaya nama kolom = nama indicator_name arsip lama (migrasi)."""
-    from core.archive.ingest import DIMENSION_PATTERNS, normalize_indicator_name
+    from core.archive.ingest import COLUMN_ALIASES, DIMENSION_PATTERNS, normalize_indicator_name
     ident, cnt, dipakai = {}, {}, set()
     for c in kolom:
         bare = re.sub(r"^\([^)]*\)\s*", "", str(c)).strip()
@@ -135,6 +135,7 @@ def _peran_pmows(kolom: list[str]) -> tuple[dict, dict]:
             ident[c] = {"time": "waktu", "entity": "cell"}.get(baku, baku)
             continue
         n = normalize_indicator_name(c)
+        n = COLUMN_ALIASES.get(n, n)                          # F7-13: alias eksplisit arsip lama (mis. 4G_Cell_Downlink…)
         if n in dipakai:                                      # nama sama setelah normalisasi → kolom pertama dipakai
             continue
         dipakai.add(n)
@@ -298,6 +299,8 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
         # teks waktu tanggal saja ('2026-10-13', hasil PRS DAY) = 1d walau ada baris ganda per cell-hari
         hanya_tgl = bool(nilai_waktu) and all(len(v.strip()) == 10 for v in nilai_waktu)
         grain = "1d" if hanya_tgl and (nj or 0) <= 1 else ("1h" if (nj or 0) > 1 or (maks or 0) > 1 else grain_teks)
+        if sumber == "PMOWS" and (nj or 0) > 1 and (maks or 0) == 1:
+            grain = "bh"          # F7-13: tarikan BH PMOWS — 1 baris per cell per hari, jam sibuk tersebar (= BH arsip lama)
         rep = (" REPLACE (" + ", ".join(f"CAST({_q(c)} AS BIGINT) AS {_q(c)}" for c in bulat) + ")") if bulat else ""
         con.execute(f"""COPY (SELECT *{rep} FROM {p1} ORDER BY {urut})
                         TO '{stage.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD, COMPRESSION_LEVEL 9,
@@ -606,7 +609,7 @@ def berkas(root, tech: str = "4G", grain: str = "1d", sumber: str = "PRS") -> tu
     pola = Path(root) / f"source={sumber}" / f"tech={tech}" / f"grain={grain}"
     hive = sorted(pola.glob("date=*/*.parquet")) if grain == "1d" else []
     flat = sorted(pola.glob("month=*/*.parquet")) if grain == "1d" else []
-    if grain == "1h":                                    # berkas hourly tidak memuat kolom date → hive dari folder
+    if grain in ("1h", "bh"):                            # berkas hourly/BH tidak memuat kolom date → hive dari folder
         hive = sorted(pola.glob("date=*/*.parquet"))
     return hive, flat
 
@@ -649,7 +652,7 @@ def ukuran(root) -> dict:
 
 
 # ── migrasi arsip PMOWS lama (format panjang) → store bersama (format lebar) ─
-_GRAIN_LAMA = {"1H": "1h", "1h": "1h", "1d": "1d", "1D": "1d"}
+_GRAIN_LAMA = {"1H": "1h", "1h": "1h", "1d": "1d", "1D": "1d", "BH": "bh"}   # F7-13: BH ikut dimigrasi
 
 
 def migrasi_pmows(arsip_lama, root, dry_run: bool = True, log=print) -> list[dict]:

@@ -390,7 +390,7 @@ def g_site_kpi():
                     "SSH' memakai WD.site_ber_kpi") if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
-@gate("G7.11", "migrasi 5/…: grain otomatis draf SSH dari store = arsip lama (1h store = 1H draf; BH masih arsip lama)")
+@gate("G7.11", "migrasi 5/…: grain otomatis draf SSH dari store = arsip lama (1h store = 1H draf; BH yang hanya ada di arsip lama tetap terlihat)")
 def g_grain():
     from core.ssh import draft
     bad = []
@@ -441,12 +441,75 @@ def g_kalender():
                     "(belum di store)' hanya untuk 28 Sep; request.hitung tidak membaca arsip lama (sejak F5)")         if not bad else ("FAIL", "; ".join(bad))
 
 
+@gate("G7.13", "migrasi 7/…: grain BH PMOWS di store (ingest + migrasi arsip lama) dan KPI BH draf SSH dari store = arsip lama")
+def g_bh():
+    import duckdb
+    import pandas as pd
+    from core import arsip_kpi as A
+    from core.archive import ingest as I
+    from core.ssh import draft
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    cat = pd.read_parquet(ROOT / "data" / "indicator_catalog.parquet")
+    grain = {}
+    for f in ("ssv_cl43_BH_4G.csv", "ssv_cl43_Day_4G.csv"):
+        with contextlib.redirect_stdout(io.StringIO()):
+            I.ingest_one(FX / f, cat, t / "lama", None, "ssv", False, False)
+        r = A.ingest_csv(FX / f, t / "kpi", log=q, tech_pmows="4G_XL")
+        grain[f] = r["grain"]
+    if grain != {"ssv_cl43_BH_4G.csv": "bh", "ssv_cl43_Day_4G.csv": "1d"}:
+        bad.append(f"grain store: {grain}")
+    A.migrasi_pmows(t / "lama", t / "mig", dry_run=False, log=q)
+    con = duckdb.connect()
+    a = A.view(con, t / "kpi", "4G_XL", "bh", "a", "PMOWS")
+    b = A.view(con, t / "mig", "4G_XL", "bh", "b", "PMOWS")
+    beda = sum(con.execute(f'SELECT COUNT(*) FROM a JOIN b USING (waktu, ne) WHERE abs(a."{c}" - b."{c}") > 1e-6 * '
+                           f'greatest(1, abs(b."{c}")) OR (a."{c}" IS NULL) <> (b."{c}" IS NULL)').fetchone()[0] for c in a if c in b)
+    na, nb = (con.execute(f"SELECT COUNT(*) FROM {v}").fetchone()[0] for v in ("a", "b"))
+    con.close()
+    if beda or na != nb or not na:
+        bad.append(f"BH langsung ≠ migrasi ({na}/{nb}, {beda} sel)")
+    here = ROOT / "core" / "ssh"
+    P = pd.read_csv(FX / "ssv_cl43_passfail.csv")
+    n_kpi, pesan = 0, []
+
+    def norm(v):
+        if isinstance(v, float):
+            return round(v, 9)
+        if isinstance(v, dict):
+            return {k: norm(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [norm(x) for x in v]
+        return v
+    for tw in P["Final TowerID"]:
+        site = tw + ("|JAW-JB-CBI-8639" if tw == "JAW-JB-CBI-0362" else "")
+        args = (here / "profil_ssh_4g_EXP.csv", here / "kpi_mapping_4g.csv", ("2026-08-19", "2026-08-20"),
+                ("2026-09-30", "2026-10-01"), site, "4G_XL", "1d")
+        with contextlib.redirect_stdout(io.StringIO()):
+            ra = draft.build(t / "lama", *args)
+            rb = draft.build(t / "kosong", *args, kpi_root=t / "kpi", log=pesan.append)
+        bh_l = {x["kpi"]: x for x in ra[0] if "kpi" in x and "BH" in str(x.get("sumber", "")) or
+                x.get("kpi") in ("RRC Connected User", "DL User Throughput", "UL User Throughput")}
+        if norm(ra[0]) != norm(rb[0]):
+            d = [x.get("kpi") for x, y in zip(ra[0], rb[0]) if norm(x) != norm(y)]
+            bad.append(f"{tw}: draf beda di {d[:4]}")
+        n_kpi += len(bh_l)
+    if not any("BH: dari store bersama" in m for m in pesan):
+        bad.append(f"BH tidak dibaca dari store: {pesan[:2]}")
+    g_, ada_, _ = draft.pilih_grain(None, t / "kpi", "4G_XL")
+    if "BH" not in ada_ or g_ != "1d":
+        bad.append(f"pilih_grain store: {g_} {ada_}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"tarikan BH SSV CL43 → store grain bh ({na} baris) = migrasi arsip lama; draf {len(P)} site identik "
+                    f"(arsip lama vs store, termasuk {n_kpi} baris KPI BH: RRC User / User Throughput, versi penuh & SSV)")         if not bad else ("FAIL", "; ".join(bad[:3]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain, g_kalender]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain, g_kalender, g_bh]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
