@@ -358,7 +358,7 @@ def g_hygiene_mentah():
             m = SC.periksa(x)
             obj = {"4G": "LTECell", "5G": "NRCell", "4G_SEQ": "CellSEqm"}[tech]
             if m or f'objTypeId="{obj}"' not in x or x.count("<counter ") != len(names) or \
-                    f'timeDimType="{grain}"' not in x or (tech == "4G_SEQ") == ('viewType="BYVIEW"' in x):
+                    f'timeDimType="{grain}"' not in x or 'viewType="BYLEVEL"' not in x or 'viewType="BYVIEW"' in x:
                 bad.append(f"{p.name}: {m or 'objek/counter/grain salah'}")
     # 2a. BERKAS NYATA 14 Okt (potongan, tests/fixtures/f7): 4G_ASM_RSSI (ASM = CellSEqm tanpa Cell Name, RSSI) DAY +
     #     RSSI 5G per jam tanpa pembuka & tanpa counter user → deteksi, ingest, kunci ASM, cadangan harian / rata-rata 24 jam
@@ -488,8 +488,8 @@ def g_hygiene_mentah():
         bad.append(f"proyeksi: {sorted(pj)}")
     shutil.rmtree(t, ignore_errors=True)
     gb = pj.get(("4G_SEQ", "1h"), {}).get("gb_tetap", 0)
-    return ("PASS", f"{nyata_txt}; {len(SC.HYGIENE)} template × 2 IP lolos periksa (ASM = CellSEqm objek dipilih saat menjadwalkan, "
-                    f"5G = view NRCell); ingest 5 report (ASM 288 baris, 2 sector equipment/cell utuh); 2 Excel per "
+    return ("PASS", f"{nyata_txt}; {len(SC.HYGIENE)} template × 2 IP lolos periksa (by NE, semua NE dipilih saat menjadwalkan; "
+                    f"bukan custom view OSS); ingest 5 report (ASM 288 baris, 2 sector equipment/cell utuh); 2 Excel per "
                     f"cluster, site di luar plan tidak ikut; BH 4G RSSI/ASM/5G RSSI = jam user terbanyak per cell, "
                     f"bh_driver tercatat; site tanpa 5G tercatat; kompaksi >30 hari → ASM 12 baris BH, hasil sama; "
                     f"proyeksi ASM tetap {gb:.1f} GB") if not bad else ("FAIL", "; ".join(bad[:4]))

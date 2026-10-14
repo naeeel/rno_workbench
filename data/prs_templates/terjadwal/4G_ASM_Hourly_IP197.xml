@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="2.0">
+  <report name="4G_ASM_Hourly_IP197" path="\" commonObj="false" commonTime="true" desc="Scheduled HOUR kemarin, by NE (objek dipilih saat run/jadwal: pilih semua NE), 8 system counter (RNO Workbench; arsip KPI harian)">
+    <sheet name="4G_ASM_Hourly" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <queryObjDimTypeId objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <objTypeForObjTree objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="LocalCellId" colName="Local cell ID" dataType="0" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="SectorEqmId" colName="Sector equipment ID" dataType="0" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="eNodeBId" colName="eNodeB ID Configured with Sector Equipment" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526737656" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737657" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737658" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737659" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737660" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737661" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737662" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737663" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant7" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="HOUR" timeDimName="Hour" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-01-01 00:00" endDate="2026-01-01 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+  </report>
+  <userCounters>
+  </userCounters>
+</root>

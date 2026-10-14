@@ -56,6 +56,16 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 6. F5 — lihat bagian "F5 — arsip KPI harian" di bawah (yang menunggu dari user).
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
 
+## F8 — template harian PRS by NE, ZMG_Harian, ekspor PRS zip/xlsx (14 Okt 2026)
+### F8-1 KOREKSI objek template: by NE, bukan custom view OSS
+- **Custom view OSS (Taishan01/02, Rule sView_OSS) ≠ seluruh jaringan** — view itu hanya berisi sebagian site. Semua
+  template terjadwal/harian kini by NE: `objectViewType BYLEVEL`, `objectInstance` PLMN kosong → objek dipilih saat
+  run/jadwal: **pilih semua NE** (seperti 4G_ASM_RSSI / ZMG_Harian yang lolos impor).
+- `core/prs/scheduled.py`: `build()` selalu mode `empty`; `to_scheduled()` mengganti objek tetap/custom view dengan blok by
+  NE (template lama 4G_TA dan 5G_RSSI_ZMG ternyata memakai objek tetap/view → diganti); `periksa()` menolak BYVIEW/sView_OSS
+  dan objek tetap. `data/prs_view_groups.json` + `view_groups()` dihapus. `xml_builder.run_view` tetap ada (bukan default).
+- `data/prs_templates/terjadwal/` dibangkitkan ulang: 18 XML (9 per IP), semua BYLEVEL, lolos periksa + validate_xml.
+
 ## F7 — aturan Workable 13 Okt (14 Okt 2026)
 ### F7-1 version control — lihat "Status singkat".
 ### F7-2 Workable per BAND SATUAN (sumber: konfirmasi PIC 13 Okt; alasan reject Submission Plan 13 Okt menyebut band satuan)
@@ -239,7 +249,7 @@ Tab Tarik → centang **per cluster** → TQL `<cluster>.txt` per cluster; XML t
 
 ### Menunggu dari user (F6)
 1. Konfirmasi **Closed_ = Admin/Doc** (default ON).
-2. Grup view per IP (`data/prs_view_groups.json`) + jadwalkan template hygiene; tarikan pertama ASM/5G untuk cek kepala
+2. ~~Grup view per IP~~ (dibatalkan F8-1: by NE) · jadwalkan template hygiene; tarikan pertama ASM/5G untuk cek kepala
    kolom nyata dan jumlah cell 5G (proyeksi).
 3. Keputusan PIC L700; G5.6 kesetaraan; uji retensi PMOWS; setting `koordinat_site`.
 
@@ -260,7 +270,7 @@ VPN hanya sekali tiap pagi untuk mengunduh hasil scheduled report PRS + tarikan 
 ### Yang dibangun (10 Okt)
 - **Template terjadwal** `core/prs/scheduled.py` → `data/prs_templates/terjadwal/` (IP69 & IP197, nama report TETAP):
   `4G_KPI_Daily` 88 system counter DAY · `4G_KPI_Hourly_Core` 46 counter HOUR · `4G_TA`, `4G_ASM_RSSI`, `5G_RSSI_ZMG`
-  (template lama → view + Yesterday, isi lain identik). Grup view per IP di `data/prs_view_groups.json` (**perlu dikonfirmasi**).
+  (template lama → view + Yesterday, isi lain identik). ~~Grup view per IP~~ → F8-1: by NE, custom view OSS ≠ seluruh jaringan.
   Sheet ASM (CellSectorEQUIP) tidak punya objek view → objek dipilih saat membuat jadwal di PRS. G5.1.
 - **Pipeline arsip** `core/arsip_kpi.py` + tab Data "Inbox harian → arsip KPI" (Proses inbox, cek otomatis saat start,
   progres, Batal). Skema & aturan ada di docstring modul. Ekspor PRS ber-pembuka (nama report/Save Time/User Name) dan
@@ -286,7 +296,7 @@ VPN hanya sekali tiap pagi untuk mengunduh hasil scheduled report PRS + tarikan 
 | 2 | Retensi hourly: penuh 30 hari (`hourly_penuh`); hari 31–90 hanya **busy hour per cell** (jam L.Traffic.User.Avg tertinggi, kolom `bh_driver`); > 90 hari hapus (`hourly_hari`). Daily permanen |
 | 3 | Lokasi arsip `kpi_archive` diatur di Pengaturan (default `state\kpi` di D:, BUKAN C:); ganti lokasi tidak memindah data (WARNING di log) |
 | 4 | Indikator disk di tab Data + WARNING di log saat terpakai ≥ 80 % atau sisa < 10 GB; proyeksi GB/bulan dari ukuran nyata di panel arsip |
-| 5 | Grup view per IP di `data/prs_view_groups.json` (diisi user); template terjadwal dibangkitkan per IP dari file itu (tombol "Template terjadwal", tab Tarik) |
+| 5 | ~~Grup view per IP~~ — DIGANTI F8-1 (14 Okt): semua template terjadwal by NE (BYLEVEL), objek dipilih saat jadwal = semua NE; custom view OSS hanya sebagian site |
 | 6 | Skema Parquet + kpi_map **disetujui**. Kompaksi: daily digabung per bulan, hourly per hari, saat start/idle, aman bila terputus |
 | 7 | Average TA dua versi di kpi_map: "meniru server" (Index10 ganda, Index11 tidak dipakai; terpetakan ke kolom PMOWS) dan "benar"; selisih ditulis di Ringkasan Request |
 
@@ -315,7 +325,7 @@ VPN hanya sekali tiap pagi untuk mengunduh hasil scheduled report PRS + tarikan 
 | 5 | L700 (Band 28): tetap tidak dinilai; opsi **"L700 = LB (menunggu PIC)"** di tab Workable (default OFF, setting `l700_lb`). Tiap Hitung juga menghitung dengan opsi dibalik dan mencatat site yang berubah (log + sheet Source). Data 8 Okt: ON → **4 site berubah**: BAL-BA-MGW-0877, JAW-JB-CBI-8397, JAW-JB-NPH-0032 HOLD → P3 (QPSK LB turun < 50 % karena L700 ikut), JAW-BT-TGR-0090 P3 → P4 (KPI×band kosong) (G4.20) |
 
 ### Menunggu dari user (F5)
-1. Nama grup custom view per server → `data/prs_view_groups.json`, lalu "Template terjadwal" dan impor ke PRS.
+1. ~~Nama grup custom view per server~~ — tidak diperlukan lagi (F8-1: by NE).
 2. Ukuran zip 1 hari hourly IP197 nyata (proyeksi hourly), hasil uji retensi PMOWS (hapus tanda "dugaan").
 3. Tarikan kesetaraan PMOWS + PRS (G5.6, juga faktor TDD & SE V2); daftar KPI 4G SF / 5G; jumlah cell Ericsson di area kerja.
 4. Keputusan PIC L700 (LB atau tidak dinilai).

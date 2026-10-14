@@ -54,28 +54,12 @@
         <objType objTypeId="LTECell" displayName="LTE Cell"/>
         <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
         <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
-        <objectViewType viewType="BYVIEW" viewName="OSS"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
         <objectInstance>
-          <objType objTypeId="LTECellGrp">
-            <attrs>
-              <attr objTypeId="LTECellGrp" name="LTECellGrpName" valueType="7"/>
-            </attrs>
-            <instances>
-              <object LTECellGrpName="OSS=Taishan01,Rule Name=sView_OSS" parentGrpName="-1"/>
-              <object LTECellGrpName="OSS=Taishan02,Rule Name=sView_OSS" parentGrpName="-1"/>
-            </instances>
+          <objType objTypeId="PLMN">
           </objType>
         </objectInstance>
         <checkedObjects>
-          <objType objTypeId="LTECellGrp">
-            <attrs>
-              <attr objTypeId="LTECellGrp" name="LTECellGrpName" valueType="7"/>
-            </attrs>
-            <instances>
-              <object selectStat="ALL_SELECT" LTECellGrpName="OSS=Taishan01,Rule Name=sView_OSS"/>
-              <object selectStat="ALL_SELECT" LTECellGrpName="OSS=Taishan02,Rule Name=sView_OSS"/>
-            </instances>
-          </objType>
         </checkedObjects>
         <showAttr>
           <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>

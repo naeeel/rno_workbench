@@ -3,7 +3,8 @@ core/prs/scheduled.py — template PRS untuk Scheduled Report (F5, arsip KPI har
 
 Syarat report terjadwal (keputusan 10 Okt 2026):
   - tanggal RELATIF "Yesterday" (dateRangeEnum WEB_YESTERDAY, queryTimeTypeEnum SPEC_TIME_SEGMENT, DAY maupun HOUR)
-  - objek = custom view seluruh jaringan (BYVIEW, OSS=Taishan0x, Rule sView_OSS) — BUKAN daftar site tetap
+  - objek = by NE (objectViewType BYLEVEL, objectInstance PLMN kosong) → objek dipilih saat run/jadwal: PILIH SEMUA NE.
+    KOREKSI 14 Okt: custom view OSS (Taishan01/02, Rule sView_OSS) ≠ seluruh jaringan (hanya sebagian site) — tidak dipakai
   - system counter saja (ID sama di IP69 dan IP197); user counter SQM/HTI hanya ada di IP197 → tidak dipakai
   - nama report TETAP (report terjadwal diganti/replace di PRS, bukan diimpor berulang)
 Jangan memakai XML "PRS cepat" (tanggal SPECIFIED + daftar site) untuk jadwal: report akan menarik tanggal yang sama tiap hari.
@@ -11,13 +12,11 @@ Jangan memakai XML "PRS cepat" (tanggal SPECIFIED + daftar site) untuk jadwal: r
 Template:
   4G_KPI_Daily        semua counter dari data/kpi_map_pmows_prs.csv (status ok/kira) + counter pembanding, DAY
   4G_KPI_Hourly_Core  counter inti per jam, HOUR
-  4G_TA / 4G_ASM_RSSI / 5G_RSSI_ZMG  template harian lama (tests/fixtures) diubah ke view + Yesterday
-Grup view per IP: data/prs_view_groups.json (PERLU DIKONFIRMASI — grup mana milik server mana belum tercatat).
+  4G_TA / 4G_ASM_RSSI / 5G_RSSI_ZMG  template harian lama (tests/fixtures) diubah ke by NE + Yesterday
 """
 from __future__ import annotations
 
 import csv
-import json
 import re
 from pathlib import Path
 
@@ -26,7 +25,6 @@ from core.prs import xml_builder as B
 ROOT = Path(__file__).resolve().parent.parent.parent
 CATALOG = ROOT / "data" / "prs_counter_catalog.csv"
 KPI_MAP = ROOT / "data" / "kpi_map_pmows_prs.csv"
-GROUPS = ROOT / "data" / "prs_view_groups.json"
 OUT = ROOT / "data" / "prs_templates" / "terjadwal"
 FIX = ROOT / "tests" / "fixtures"
 log = B.log
@@ -63,18 +61,10 @@ HYGIENE = {
     "5G_RSSI_Hourly": ("5G", "5GBTS", ["N.UL.NI.Avg", "N.User.RRCConn.Avg"], "HOUR"),
 }
 
-#: template harian lama (sudah lolos impor) yang diubah ke view + Yesterday
+#: template harian lama (sudah lolos impor) yang diubah ke by NE + Yesterday
 LAMA = {"4G_TA": "1790920542951_4G_TA_1790920399054.xml",
         "4G_ASM_RSSI": "1790920542953_4G_ASM_RSSI_1790920318615.xml",
         "5G_RSSI_ZMG": "1790920542954_5G_RSSI_ZMG_1790920419801.xml"}
-
-
-def view_groups(ip: str) -> list[str]:
-    try:
-        g = json.loads(GROUPS.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        g = {}
-    return [x for x in g.get(str(ip), ["Taishan01", "Taishan02"]) if x]
 
 
 def katalog(ne: str = "4GBTS") -> dict[str, dict[str, str]]:
@@ -116,40 +106,38 @@ def library(names: list[str], ip: str, tech: str = "4G", ne: str = "4GBTS") -> B
     return lib
 
 
-def build(nama: str, names: list[str], ip: str, grain: str, groups: list[str] | None = None, tech: str = "4G",
-          ne: str = "4GBTS") -> str:
-    """XML satu report terjadwal: satu sheet, objek view seluruh jaringan (4G/5G) atau kosong (4G_SEQ: CellSectorEQUIP,
-    objek dipilih saat membuat jadwal), tanggal Yesterday."""
-    groups = groups or view_groups(ip)
+def build(nama: str, names: list[str], ip: str, grain: str, tech: str = "4G", ne: str = "4GBTS") -> str:
+    """XML satu report terjadwal: satu sheet, objek by NE (BYLEVEL, kosong → pilih semua NE saat run/jadwal), tanggal
+    Yesterday."""
     if len(names) > B.PRS_MAX_KPI:
         raise ValueError(f"{nama}: {len(names)} counter melebihi batas PRS {B.PRS_MAX_KPI} per report")
     lib = library(names, ip, tech, ne)
     kpis = [lib.get(tech, n) for n in names]
-    mode = "empty" if tech == "4G_SEQ" else "view"
-    sheet = (nama, tech, kpis, [], dict(mode=mode, groups=groups, grain=grain, date_mode="WEB_YESTERDAY"))
-    obj = "objek CellSectorEQUIP dipilih saat menjadwalkan" if mode == "empty" else f"view {'+'.join(groups)}"
-    desc = f"Scheduled {grain} kemarin, {obj}, {len(names)} system counter (RNO Workbench; arsip KPI harian)"
+    sheet = (nama, tech, kpis, [], dict(mode="empty", grain=grain, date_mode="WEB_YESTERDAY"))
+    desc = (f"Scheduled {grain} kemarin, by NE (objek dipilih saat run/jadwal: pilih semua NE), {len(names)} system counter "
+            "(RNO Workbench; arsip KPI harian)")
     return B.build_xml(f"{nama}_IP{ip}", desc, [sheet], lib, "2026-01-01 00:00", "2026-01-01 00:00")
 
 
-def to_scheduled(text: str, groups: list[str], nama: str | None = None) -> tuple[str, list[str]]:
-    """Template lama → terjadwal: tiap sheet LTECell/NRCell jadi view + WEB_YESTERDAY. Sheet CellSectorEQUIP (ASM)
-    tidak punya objek view → dibiarkan (objek dipilih saat membuat jadwal di PRS) dan dicatat."""
-    obj_tech = {"LTECell": "4G", "NRCell": "5G"}
+#: blok objek by NE (sama dengan ZMG_Harian & 4G_ASM_RSSI yang lolos impor): BYLEVEL, objectInstance PLMN kosong
+BLOK_NE = ('<objectViewType viewType="BYLEVEL" viewName="0"/>\n        <objectInstance>\n          <objType objTypeId="PLMN">'
+           '\n          </objType>\n        </objectInstance>\n        <checkedObjects>\n        </checkedObjects>')
+
+
+def to_scheduled(text: str, nama: str | None = None) -> tuple[str, list[str]]:
+    """Template lama → terjadwal: tiap sheet jadi by NE (BYLEVEL, objek kosong → pilih semua NE saat run/jadwal) +
+    WEB_YESTERDAY. Objek tetap (daftar NE/cell) atau custom view dibuang dan dicatat."""
     catatan: list[str] = []
     out, pos = [], 0
     for m in re.finditer(r'<sheet name="([^"]*)".*?</sheet>', text, re.S):
         s = m.group(0)
-        obj = re.search(r'<objType objTypeId="(\w+)"', s).group(1)
         out.append(text[pos:m.start()])
         pos = m.end()
-        tech = obj_tech.get(obj)
-        if tech is None:
-            catatan.append(f"sheet '{m.group(1)}' ({obj}): objek tidak ada di view — pilih objek saat membuat jadwal di PRS")
-        else:
-            blok = "\n".join(B._sheet_xml("x", tech, [], [], "view", "", "", groups))
-            v = re.search(r"<objectViewType.*?</checkedObjects>", blok, re.S).group(0)
-            s = re.sub(r"<objectViewType.*?</checkedObjects>", lambda _: v, s, count=1, flags=re.S)
+        lama = re.search(r"<objectViewType.*?</checkedObjects>", s, re.S)
+        if lama and lama.group(0) != BLOK_NE:
+            if 'viewType="BYVIEW"' in lama.group(0) or "<instances>" in lama.group(0):
+                catatan.append(f"sheet '{m.group(1)}': objek tetap/custom view diganti by NE (pilih semua NE saat jadwal)")
+            s = s.replace(lama.group(0), BLOK_NE, 1)
         s = re.sub(r'dateRangeEnum="\w+"', 'dateRangeEnum="WEB_YESTERDAY"', s, count=1)
         s = re.sub(r'queryTimeTypeEnum="\w+"', 'queryTimeTypeEnum="SPEC_TIME_SEGMENT"', s, count=1)
         d = re.search(r'<date beginDate="([^" ]*)', s)
@@ -170,21 +158,18 @@ def tulis_semua(out_dir: Path = OUT, ips=("69", "197")) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     ditulis = []
     for ip in ips:
-        g = view_groups(ip)
         for nama, names, grain in (("4G_KPI_Daily", counters_daily(), "DAY"), ("4G_KPI_Hourly_Core", HOURLY_CORE, "HOUR")):
             p = out_dir / f"{nama}_IP{ip}.xml"
-            p.write_text(build(nama, names, ip, grain, g), encoding="utf-8", newline="\n")
-            log.info("terjadwal %s: %d counter, %s, view %s", p.name, len(names), grain, "+".join(g))
+            p.write_text(build(nama, names, ip, grain), encoding="utf-8", newline="\n")
+            log.info("terjadwal %s: %d counter, %s, by NE", p.name, len(names), grain)
             ditulis.append(p)
         for nama, (tech, ne, names, grain) in HYGIENE.items():          # F6 E: data hygiene mentah
             p = out_dir / f"{nama}_IP{ip}.xml"
-            p.write_text(build(nama, names, ip, grain, g, tech, ne), encoding="utf-8", newline="\n")
-            log.info("terjadwal %s: %d counter %s, %s, %s", p.name, len(names), tech, grain,
-                     "objek CellSectorEQUIP dipilih saat menjadwalkan (tidak ada di view)" if tech == "4G_SEQ"
-                     else f"view {'+'.join(g)}")
+            p.write_text(build(nama, names, ip, grain, tech, ne), encoding="utf-8", newline="\n")
+            log.info("terjadwal %s: %d counter %s, %s, by NE", p.name, len(names), tech, grain)
             ditulis.append(p)
         for nama, f in LAMA.items():
-            xml, cat = to_scheduled((FIX / f).read_text(encoding="utf-8"), g, f"{nama}_IP{ip}")
+            xml, cat = to_scheduled((FIX / f).read_text(encoding="utf-8"), f"{nama}_IP{ip}")
             p = out_dir / f"{nama}_IP{ip}.xml"
             p.write_text(xml, encoding="utf-8", newline="\n")
             for c in cat:
@@ -194,7 +179,8 @@ def tulis_semua(out_dir: Path = OUT, ips=("69", "197")) -> list[Path]:
 
 
 def periksa(text: str, hanya_system: bool = True) -> list[str]:
-    """Syarat terjadwal per sheet: Yesterday + SPEC_TIME_SEGMENT; sheet cell = view; jumlah counter ≤ 300.
+    """Syarat terjadwal per sheet: Yesterday + SPEC_TIME_SEGMENT; objek by NE (BYLEVEL, tanpa objek tetap, BUKAN custom
+    view OSS — view itu hanya sebagian site); jumlah counter ≤ 300.
     hanya_system=False (template lama): user counter boleh asal definisinya ikut di <userCounters> berkas."""
     masalah = []
     n = 0
@@ -206,11 +192,13 @@ def periksa(text: str, hanya_system: bool = True) -> list[str]:
             masalah.append(f"{nm}: tanggal bukan Yesterday")
         if 'queryTimeTypeEnum="SPEC_TIME_SEGMENT"' not in s:
             masalah.append(f"{nm}: queryTimeType bukan SPEC_TIME_SEGMENT")
-        obj = re.search(r'<objType objTypeId="(\w+)"', s).group(1)
-        if obj in ("LTECell", "NRCell") and 'viewType="BYVIEW"' not in s:
-            masalah.append(f"{nm}: objek bukan custom view")
-        if obj in ("LTECell", "NRCell") and "Rule Name=sView_OSS" not in s:
-            masalah.append(f"{nm}: grup view tidak ada")
+        if 'viewType="BYVIEW"' in s or "sView_OSS" in s:
+            masalah.append(f"{nm}: custom view OSS (bukan seluruh jaringan) — harus by NE")
+        elif 'viewType="BYLEVEL"' not in s:
+            masalah.append(f"{nm}: objek bukan by NE (BYLEVEL)")
+        blok = re.search(r"<objectInstance>.*?</checkedObjects>", s, re.S)
+        if blok and "<object " in blok.group(0):
+            masalah.append(f"{nm}: objek tetap di template (harus kosong → pilih semua NE saat jadwal)")
         uc = re.findall(r'counterId="(\d+)"[^>]*type="USER_COUNTER"', s)
         if uc and hanya_system:
             masalah.append(f"{nm}: memakai user counter (tidak sama di IP69/IP197)")

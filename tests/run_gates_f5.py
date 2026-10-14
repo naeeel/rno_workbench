@@ -35,7 +35,7 @@ def gate(gid, desc):
     return deco
 
 
-@gate("G5.1", "template PRS terjadwal: Yesterday + custom view, system counter, ≤300, struktur = template yang lolos impor")
+@gate("G5.1", "template PRS terjadwal: Yesterday + by NE (bukan custom view OSS), system counter, ≤300, struktur = template yang lolos impor")
 def g_template():
     import logging
     from core.prs import scheduled as S, xml_builder as B
@@ -74,8 +74,8 @@ def g_template():
                    "L.Cell.Unavail.Dur.Sys (outage)")
     shutil.rmtree(t, ignore_errors=True)
     return ("PASS", f"{len(ps)} XML (IP69+IP197): Daily {info['4G_KPI_Daily_IP69']} · Hourly_Core {info['4G_KPI_Hourly_Core_IP69']} · "
-                    f"TA/ASM_RSSI/5G_RSSI diubah ke view+Yesterday (isi lain identik); semua counter kpi_map ok/kira tercakup; "
-                    f"grup view {'+'.join(S.view_groups('69'))} (perlu konfirmasi)") if not bad else ("FAIL", "; ".join(bad[:5]))
+                    f"TA/ASM_RSSI/5G_RSSI diubah ke by NE + Yesterday (isi lain identik); semua counter kpi_map ok/kira "
+                    f"tercakup; semua sheet BYLEVEL tanpa objek tetap (custom view OSS ≠ seluruh jaringan)") if not bad else ("FAIL", "; ".join(bad[:5]))
 
 
 @gate("G5.2", "ingest PRS CSV→Parquet: nilai identik, idempoten, tarikan lebih baru menggantikan, berkas terpotong ditolak")

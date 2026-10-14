@@ -1012,11 +1012,11 @@ class Workbench(tk.Tk):
             text="\n".join(self.prs_info.cget("text").split("\n")[:3]) + "\nterakhir: " + ", ".join(x.name for x in w)))
 
     def _prs_terjadwal(self):
-        """Template Scheduled Report (Yesterday + custom view) per IP dari data/prs_view_groups.json → buka folder."""
+        """Template Scheduled Report (Yesterday, by NE — pilih semua NE saat jadwal) per IP → buka folder."""
         def work():
             from core.prs import scheduled as SC
             ps = SC.tulis_semua()
-            log.info("template terjadwal: %d XML di %s · grup view dari %s (ubah bila nama grup di server berbeda) · "
+            log.info("template terjadwal: %d XML di %s · objek by NE: saat membuat jadwal pilih SEMUA NE · "
                      "di PRS: impor → Scheduled Report Periodic Day, start 05:00–06:00, format CSV + compress",
                      len(ps), SC.OUT, SC.GROUPS.name)
             return SC.OUT
