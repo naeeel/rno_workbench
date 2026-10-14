@@ -77,6 +77,19 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - Tombol "Template terjadwal" (tab Tarik) = `tulis_harian()` → ZMG_Harian + 4G_Workable_Daily per IP; "+ terpisah (lama)" =
   `tulis_semua()` (template terpisah lama tetap ada sebagai opsi).
 
+### F8-3 ekspor PRS: zip-CSV dan xlsx per sub-report
+- Inbox & tab Data menerima KEDUA bentuk ekspor PRS: zip berisi satu CSV per sub-report
+  (`ZMG_Harian_IP69_Query_Result_<stamp>(4G_ASM).csv`) dan .xlsx satu sheet per sub-report (nama sheet = judul). Tiap bagian
+  dikenali dari judulnya & kepala kolom lalu dirute: 4G_TA, 4G_RSSI → arsip 4G · 4G_ASM → 4G_SEQ (kunci local cell + sector
+  equipment + eNodeB ID) · 5G_TA, 5G_RSSI → 5G. IP dari nama report (ZMG_Harian_IP69/197) → log "menggantikan batch" antar-IP
+  hilang. xlsx: tanggal → teks ekspor CSV (DAY = tanggal saja), Integrity numerik → "NN%".
+- **Bug diperbaiki:** kunci baris terbaru (report, ip, ne, local_cell, waktu) tanpa sub-report → 4G_TA & 4G_RSSI dari report
+  yang sama saling menimpa per cell. Kolom `report` di Parquet kini `<report>(<sub-report>)`.
+- **Bug diperbaiki:** deteksi grain berkas kecil (< 5 baris data) ikut membaca penutup "Total N Records" → harian terbaca 1h.
+- Template lama (4G_ASM_RSSI, 4G_TA(_Dhika), 5G_TA_Dhika/ZMG, 5G_RSSI_ZMG, RSSI_5G) tetap dikenali (dari isi, bukan nama).
+- Fixture `tests/fixtures/f8/ZMG_Harian_IP69_Query_Result_*.zip|.xlsx` sintetis dari potongan berkas nyata 14 Okt (ASM, RSSI,
+  5G RSSI nyata; 4G_TA/5G_TA bin buatan pada cell yang sama) — **ganti dengan tarikan ZMG_Harian asli begitu ada** (G8.3).
+
 ## F7 — aturan Workable 13 Okt (14 Okt 2026)
 ### F7-1 version control — lihat "Status singkat".
 ### F7-2 Workable per BAND SATUAN (sumber: konfirmasi PIC 13 Okt; alasan reject Submission Plan 13 Okt menyebut band satuan)

@@ -99,12 +99,63 @@ def g_harian():
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G8.3", "Ekspor PRS ZMG_Harian: zip-CSV & xlsx (sheet per sub-report) dikenali, dirute per sub-report, IP dari nama, hasil sama")
+def g_ekspor():
+    import duckdb
+    from core import arsip_kpi as A, inbox
+    bad = []
+    F8, F7 = FX / "f8", FX / "f7"
+    harap = [("4G_TA", "4G", "1d"), ("4G_ASM", "4G_SEQ", "1d"), ("4G_RSSI", "4G", "1d"), ("5G_TA", "5G", "1d"), ("5G_RSSI", "5G", "1h")]
+    nilai = {}
+    t = Path(tempfile.mkdtemp())
+    for f in sorted(F8.glob("ZMG_Harian_IP69_Query_Result_*")):
+        d = inbox.detect(f)
+        if d.jenis != "PRS_RESULT" or d.ip != "69" or d.info.get("sub") != [h[0] for h in harap]:
+            bad.append(f"deteksi {f.suffix}: {d.jenis} IP{d.ip} {d.info.get('sub')}")
+        root = t / f.suffix[1:]
+        r = A.ingest(f, root, log=q)
+        if [(x["sheet"], x["tech"], x["grain"]) for x in r] != harap or {x["ip"] for x in r} != {"69"} \
+                or any(x.get("catatan") for x in r):
+            bad.append(f"ingest {f.suffix}: {[(x['sheet'], x['tech'], x['grain'], x['ip'], x.get('catatan')) for x in r]}")
+        con = duckdb.connect()
+        v = {}
+        for tech, grain in {(h[1], h[2]) for h in harap}:
+            cnt = A.view(con, root, tech, grain, "v", "PRS")
+            v[(tech, grain)] = con.execute(f"SELECT * EXCLUDE (date) FROM v ORDER BY ne, local_cell, waktu").df() \
+                .drop(columns=[c for c in ("batch", "report") if c in cnt], errors="ignore")
+            if (tech, grain) == ("4G", "1d"):
+                n, nta, nrs = con.execute('SELECT COUNT(*), COUNT("L.RA.TA.UE.Index0"), COUNT("L.UL.Interference.Avg") FROM v').fetchone()
+                if not n or nta != n or nrs != n:
+                    bad.append(f"{f.suffix}: 4G_TA & 4G_RSSI saling menimpa ({n} baris, TA {nta}, RSSI {nrs})")
+            if (tech, grain) == ("4G_SEQ", "1d"):
+                if con.execute("SELECT COUNT(*) FROM v WHERE ne LIKE '%SUM-LA-LIW-0020%'").fetchone()[0] < 2:
+                    bad.append("kunci ASM (eNodeB pindah ID) hilang")
+        con.close()
+        nilai[f.suffix] = v
+    for k in nilai.get(".zip", {}):
+        a, b = nilai[".zip"][k], nilai[".xlsx"][k]
+        kol = [c for c in a.columns if c in b.columns and c not in ("batch", "integrity")]
+        if len(a) != len(b) or not a[kol].reset_index(drop=True).astype(str).equals(b[kol].reset_index(drop=True).astype(str)):
+            bad.append(f"{k}: zip ≠ xlsx")
+    lama = {f.name: inbox.detect(f).jenis for f in F7.glob("*.csv")}
+    if set(lama.values()) - {"PRS_RESULT", "PRS_QUERY"}:
+        bad.append(f"template lama tidak dikenali: {lama}")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if '(".csv", ".zip", ".xlsx")' not in ui or "A.xlsx_prs(f)" not in ui:
+        bad.append("inbox UI tidak menerima .xlsx")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", "zip (CSV per sub-report) & xlsx (sheet per sub-report, Integrity numerik dikonversi) → 4G_TA/4G_RSSI arsip 4G "
+                    "1d (keduanya utuh per cell — kunci baris kini memuat sub-report), 4G_ASM → 4G_SEQ (kunci + eNodeB ID), 5G_TA "
+                    "→ 5G 1d, 5G_RSSI → 5G 1h; IP69 dari nama report, tanpa 'menggantikan batch'; isi zip = xlsx; template lama "
+                    "tetap dikenali") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_byne, g_harian]
+    gates = [g_byne, g_harian, g_ekspor]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

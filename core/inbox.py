@@ -244,7 +244,21 @@ def detect(path) -> Deteksi:
             names = z.namelist()
         if any("Mapping Relationship" in n for n in names):
             return Deteksi(path, "PMOWS_MAPPING", "berisi Mapping Relationship …csv", "PMOWS")
+        from core import arsip_kpi as A
+        anggota = A.zip_prs(path)
+        if anggota:                       # F8-3: ekspor CSV PRS → zip, satu CSV per sub-report
+            subs = [A.kunci(Path(n).name)[2] or Path(n).stem for n in anggota]
+            rep, ip, _ = A.kunci(Path(anggota[0]).name)
+            return Deteksi(path, "PRS_RESULT", f"zip {len(anggota)} CSV hasil report {rep} ({', '.join(subs)})", "PRS", "",
+                           ip, "", info={"workable": False, "zip": True, "sub": subs})
         raise Ambigu(f"{path.name}: isi zip tidak dikenali")
+    if suf in (".xlsx", ".xlsm"):
+        from core import arsip_kpi as A
+        subs = A.xlsx_prs(path)
+        if subs:                          # F8-3: ekspor Excel PRS → satu sheet per sub-report
+            rep, ip, _ = A.kunci(path.name)
+            return Deteksi(path, "PRS_RESULT", f"xlsx {len(subs)} sheet hasil report {rep} ({', '.join(subs)})", "PRS", "",
+                           ip, "", info={"workable": False, "xlsx": True, "sub": subs})
     if suf in (".xlsx", ".xlsb", ".xlsm", ".xls"):
         return _detect_book(path)
     raise Ambigu(f"{path.name}: ekstensi {suf} tidak didukung")

@@ -1192,7 +1192,8 @@ class Workbench(tk.Tk):
     # ── Inbox harian → arsip KPI (F5) ───────────────────────────────────
     def _inbox_files(self, d=None) -> list[Path]:
         d = Path(d or self.s["inbox_dir"])
-        return sorted(p for p in d.iterdir() if p.is_file() and p.suffix.lower() in (".csv", ".zip")) if d.is_dir() else []
+        return sorted(p for p in d.iterdir() if p.is_file() and p.suffix.lower() in (".csv", ".zip", ".xlsx")) \
+            if d.is_dir() else []
 
     def _inbox_label(self, n_baru=None):
         from core import arsip_kpi as A
@@ -1320,6 +1321,12 @@ class Workbench(tk.Tk):
                     if f.suffix.lower() == ".zip":
                         if not A.zip_prs(f):
                             log.info("lewati %s: zip tanpa hasil report PRS — dibiarkan di inbox", f.name)
+                            n_skip += 1
+                            continue
+                        jenis = "PRS_RESULT"
+                    elif f.suffix.lower() == ".xlsx":            # F8-3: ekspor Excel PRS (sheet per sub-report)
+                        if not A.xlsx_prs(f):
+                            log.info("lewati %s: workbook tanpa hasil report PRS — pakai tab Data 'Pilih berkas…'", f.name)
                             n_skip += 1
                             continue
                         jenis = "PRS_RESULT"

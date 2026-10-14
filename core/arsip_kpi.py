@@ -224,7 +224,9 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
         raise KontrakRusak(f"{nama}: tidak ada kolom counter/indikator")
     with path.open(encoding=enc, errors="replace") as f:
         contoh = [next(f, "") for _ in range(i + 6)][i + 1:]
-    nilai_waktu = [r.split(",", 1)[0].strip('"') for r in contoh if r.strip()]
+    # F8-3: hanya nilai berbentuk tanggal — berkas kecil (< 5 baris) memasukkan penutup 'Total N Records' ke contoh
+    nilai_waktu = [v for v in (r.split(",", 1)[0].strip('"') for r in contoh if r.strip())
+                   if re.match(r"\d{4}-\d{2}-\d{2}", v)]
     grain_teks = "1h" if any(len(v) > 10 and not v.endswith(("00:00:00", " 00:00")) for v in nilai_waktu) \
         or (sumber == "PRS" and any(len(v) > 10 for v in nilai_waktu)) else "1d"
     # batch = <waktu tarikan>_<waktu ingest ns>_<hash>: urutan string = urutan tarikan, jadi berkas lama yang baru
@@ -264,7 +266,10 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
         if "cell" not in ident.values():
             sel.append("NULL::VARCHAR AS cell")
         ident = {**ident, "_lc": "local_cell", "_cell": "cell"}
-    sel += [f"'{ip}' AS ip", f"'{report}' AS report", f"'{batch}' AS batch"]
+    # F8-3: kolom report memuat judul sub-report — 'ZMG_Harian(4G_TA)' & 'ZMG_Harian(4G_RSSI)' sama-sama 4G pada cell yang
+    # sama; tanpa ini kunci terbaru (report, ip, ne, local_cell, waktu) membuang salah satunya
+    rep_kol = f"{report}({sheet})" if sheet else report
+    sel += [f"'{ip}' AS ip", f"{_lit(rep_kol)} AS report", f"'{batch}' AS batch"]
     sel += [f"TRY_CAST(REPLACE({_q(a)}, ',', '') AS DOUBLE) AS {_q(b)}" for a, b in cnt.items()]
     urut = ", ".join(x for x in ("cell", "local_cell", "waktu") if x in ident.values())
     con = duckdb.connect()
@@ -359,6 +364,64 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
     return {**row, "status": "masuk", "counter": list(cnt.values())}
 
 
+#: F8-3: judul sub-report yang dikenal (template harian ZMG_Harian + template lama) → keterangan rute (log)
+SUB_REPORT = {"4G_TA": "4G", "4G_RSSI": "4G", "RSSI": "4G", "4G_ASM": "4G_SEQ", "ASM": "4G_SEQ", "5G_TA": "5G",
+              "5G_RSSI": "5G", "5G": "5G", "Subreport 1": "?", "4G_Workable": "4G"}
+
+
+def xlsx_prs(path) -> list[str]:
+    """Sheet .xlsx yang berupa hasil report PRS (kepala 'Date/Start Time/Time,…eNodeB/gNodeB Name' di ≤30 baris pertama;
+    ekspor Excel PRS = satu sheet per sub-report, nama sheet = judul sub-report). [] bila bukan."""
+    try:
+        from python_calamine import CalamineWorkbook
+        wb = CalamineWorkbook.from_path(str(path))
+    except Exception:  # noqa: BLE001 — bukan workbook / terkunci
+        return []
+    out = []
+    for nm in wb.sheet_names:
+        rows = wb.get_sheet_by_name(nm).to_python(nrows=30)
+        if any(r and str(r[0]).strip() in ("Date", "Start Time", "Time") and
+               any(re.fullmatch(r"(eNodeB|gNodeB) Name", str(x).strip()) for x in r) for r in rows):
+            out.append(nm)
+    return out
+
+
+def _xlsx_ke_csv(path: Path, sheet: str, dst: Path) -> None:
+    """Satu sheet hasil PRS → CSV setara ekspor CSV PRS (pembuka & penutup apa adanya). Tanggal: 'YYYY-MM-DD' bila semua jam
+    00:00 (report DAY), selain itu 'YYYY-MM-DD HH:MM'; Integrity numerik (0–1) → 'NN%'."""
+    import datetime as _dt
+    from python_calamine import CalamineWorkbook
+    rows = CalamineWorkbook.from_path(str(path)).get_sheet_by_name(sheet).to_python()
+    hi = next(i for i, r in enumerate(rows[:30]) if r and str(r[0]).strip() in ("Date", "Start Time", "Time"))
+    kep = [str(x).strip() for x in rows[hi]]
+    i_int = kep.index("Integrity") if "Integrity" in kep else -1
+    waktu = [r[0] for r in rows[hi + 1:] if r and isinstance(r[0], (_dt.datetime, _dt.date))]
+    harian = all(not isinstance(w, _dt.datetime) or (w.hour == 0 and w.minute == 0) for w in waktu)
+
+    def sel(v, j):
+        if isinstance(v, _dt.datetime):
+            return v.strftime("%Y-%m-%d") if harian else v.strftime("%Y-%m-%d %H:%M")
+        if isinstance(v, _dt.date):
+            return v.strftime("%Y-%m-%d")
+        if j == i_int and isinstance(v, (int, float)):
+            return f"{v * 100:g}%" if v <= 1 else f"{v:g}%"
+        if isinstance(v, float) and v.is_integer():
+            return str(int(v))
+        return "" if v is None else str(v)
+    with dst.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        for r in rows[:hi]:
+            f.write(",".join(str(x) for x in r if str(x) != "").strip() + "\n")
+        w.writerow(kep)
+        for r in rows[hi + 1:]:
+            if not r or all(x in ("", None) for x in r):
+                continue
+            if not isinstance(r[0], (_dt.datetime, _dt.date)):          # penutup 'Total N Records' dsb.
+                f.write(str(r[0]) + "\n")
+                continue
+            w.writerow([sel(v, j) for j, v in enumerate(r)])
+
+
 def zip_prs(path) -> list[str]:
     """Anggota zip yang berupa hasil report PRS (dicek dari kepala, bukan nama); [] bila bukan."""
     out = []
@@ -389,7 +452,28 @@ def ingest(path, root, raw_dir=None, log=print, cancel: threading.Event | None =
         if workable_dir and r.get("status") == "masuk" and not set(WAJIB) - set(r.get("counter", [])):
             Path(workable_dir).mkdir(parents=True, exist_ok=True)
             shutil.copy2(csv_path, Path(workable_dir) / r["berkas"])
-    if path.suffix.lower() == ".zip":
+    if path.suffix.lower() in (".xlsx", ".xlsm"):           # F8-3: ekspor Excel PRS — satu sheet per sub-report
+        sheets = xlsx_prs(path)
+        if not sheets:
+            raise KontrakRusak(f"{path.name}: workbook tanpa sheet hasil report PRS")
+        rep, ip, _ = kunci(path.name)
+        cap = re.search(r"_Query_Result_(\d{14,17})", path.stem)
+        cap = cap.group(1) if cap else f"{datetime.fromtimestamp(path.stat().st_mtime):%Y%m%d%H%M%S%f}"[:17]
+        tmp = Path(root) / "_staging" / f"xlsx_{datetime.now():%H%M%S%f}"
+        tmp.mkdir(parents=True, exist_ok=True)
+        try:
+            for sh in sheets:
+                if cancel is not None and cancel.is_set():
+                    raise Dibatalkan(f"{path.name}: dibatalkan")
+                nama = f"{rep}{'_IP' + ip if ip else ''}_Query_Result_{cap}({sh}).csv"
+                dst = tmp / re.sub(r'[\\/:*?"<>|]', "_", nama)
+                _xlsx_ke_csv(path, sh, dst)
+                hasil.append(ingest_csv(dst, root, log, cancel, nama_asli=nama))
+                salin(dst, hasil[-1])
+                dst.unlink(missing_ok=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    elif path.suffix.lower() == ".zip":
         tmp = Path(root) / "_staging" / f"zip_{datetime.now():%H%M%S%f}"
         tmp.mkdir(parents=True, exist_ok=True)
         try:
