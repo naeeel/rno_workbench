@@ -103,6 +103,13 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   9, Cell Status 4G 482 / 5G 203). **Folder pantau (`tracker_watch`) kosong** → isi lewat tab Tracker "Folder pantau…"
   (mis. D:\KERJA\DOWNLOAD) supaya Tracker baru dikenali otomatis.
 
+### F7-5 peringatan disk (14 Okt)
+- Aturan lama "terpakai ≥ 80%" diganti: **WARNING bila sisa < kebutuhan 60 hari ke depan atau < 10 GB**
+  (`arsip_kpi.ketahanan_disk / peringatan_disk`, `DISK_HARI=60`, `DISK_MIN_GB=10`). Kebutuhan = daily (gb_hari × hari) +
+  hourly sampai keadaan tetap (retensi) dikurangi ukuran sekarang; hanya tech/grain yang sudah diarsip (bukan "perkiraan").
+- Panel arsip (tab Data): "disk: kebutuhan 60 hari ke depan X GB · cukup untuk ±N hari". Laptop 14 Okt: sisa D: 54,4 GB,
+  kebutuhan 60 hari 6,6 GB, cukup ±498 hari (dari 4G 1d + 5G 1h yang sudah diarsip).
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

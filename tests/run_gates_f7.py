@@ -221,12 +221,45 @@ def g_template():
                     f"tetap; {len(w)} XML preset memuat counter itu — IMPOR ULANG ke PRS") if not bad else ("FAIL", "; ".join(bad))
 
 
+@gate("G7.5", "Peringatan disk: WARNING bila sisa < kebutuhan 60 hari (proyeksi) atau < 10 GB; 'cukup untuk ±N hari'")
+def g_disk():
+    from core import arsip_kpi as A
+    bad = []
+    asli = A.disk
+    t = Path(tempfile.mkdtemp())
+    try:
+        pj = {("4G", "1d"): dict(gb_hari=1.0, gb_bulan=30.0),                  # daily: 1 GB/hari terus
+              ("4G", "1h"): dict(gb_hari=2.0, gb_tetap=20.0),                   # hourly: 2 GB/hari sampai 20 GB lalu tetap
+              ("5G", "1d"): dict(gb_hari=9.0, gb_bulan=270.0, perkiraan=True)}  # belum diarsip → tidak dihitung
+        kasus = [((300, 250, 50.0), True, 30), ((300, 200, 100.0), False, 80), ((300, 295, 5.0), True, 1),
+                 ((300, 10, 290.0), False, 270)]
+        for (tot, pakai, bebas), warn, hari in kasus:
+            A.disk = lambda root, _v=(tot, pakai, bebas): _v
+            k = A.ketahanan_disk(t, pj=pj)
+            # kebutuhan 60 hari = 60×1 + min(120, 20) = 80 GB; cukup: 1·d + min(2d, 20) = bebas
+            if abs(k["kebutuhan"] - 80) > 1e-9 or k["cukup_hari"] != hari:
+                bad.append(f"bebas {bebas}: kebutuhan {k['kebutuhan']}, cukup {k['cukup_hari']} (harap {hari})")
+            ada = (bebas < A.DISK_MIN_GB or bebas < k["kebutuhan"])
+            if ada != warn:
+                bad.append(f"bebas {bebas}: warning {ada} (harap {warn})")
+        A.disk = lambda root: (300, 100, 200.0)
+        k = A.ketahanan_disk(t, pj={("4G", "1h"): dict(gb_hari=2.0, gb_tetap=20.0)})
+        if k["cukup_hari"] is not None:
+            bad.append("hanya hourly (retensi) → tidak pernah habis")
+    finally:
+        A.disk = asli
+        shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", "kebutuhan 60 hari = daily × 60 + hourly s/d keadaan tetap; sisa 50 GB < 80 → WARNING (cukup ±30 hari), "
+                    "100 GB → aman (±80 hari), 5 GB → WARNING (<10 GB); proyeksi 'perkiraan' (belum diarsip) tidak dihitung; "
+                    "hanya hourly ber-retensi → tidak habis") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template]
+    gates = [g_band, g_template, g_disk]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

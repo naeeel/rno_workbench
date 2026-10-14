@@ -1211,9 +1211,15 @@ class Workbench(tk.Tk):
                       f"{self.s['hourly_hari']} hari)" if "gb_tetap" in h else " · hourly belum ada data")
                    + (f" · hygiene mentah: ASM + 5G RSSI per jam tetap {hy_tetap:.1f} GB, 5G TA {hy_bulan:.2f} GB/bulan"
                       + (" (perkiraan/dugaan — belum ada tarikan)" if kira else "") if hy else "")
-                   + (f" · sisa disk cukup ±{(bebas - h.get('gb_tetap', 0)) / bulan:.0f} bulan daily" if bulan else ""))
+                   )
+        kd = A.ketahanan_disk(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), pj=pj)
+        bahaya = kd["bebas"] < A.DISK_MIN_GB or kd["bebas"] < kd["kebutuhan"]
+        teks_pj += ("\n" + f"disk: kebutuhan {kd['hari']} hari ke depan {kd['kebutuhan']:.1f} GB · "
+                    + (f"cukup untuk ±{kd['cukup_hari']:,} hari".replace(",", ".") if kd["cukup_hari"] is not None
+                       else ("tidak habis dengan proyeksi sekarang" if kd["n_sumber"] else "belum ada tarikan untuk proyeksi"))
+                    + (" · WARNING: sisa < kebutuhan 60 hari atau < 10 GB" if bahaya else ""))
         self.inbox_lbl.configure(
-            fg=S.ERR if (pakai / tot >= 0.8 or bebas < 10) else S.SUB,
+            fg=S.ERR if bahaya else S.SUB,
             text=(f"inbox {self.s['inbox_dir']} · {n} berkas CSV/zip menunggu"
                   f"\narsip {self.s['kpi_archive']} · " + (", ".join(f"{t} {g} {mb:.0f} MB" for (t, g), mb in sorted(uk.items()))
                                                            or "kosong")
@@ -1266,7 +1272,7 @@ class Workbench(tk.Tk):
             A.retensi_hourly(s["kpi_archive"], int(s["hourly_hari"]), log=log.info)
             A.bersihkan_raw(s["raw_dir"], int(s["raw_hari"]), log=log.info)
             A.kompaksi(s["kpi_archive"], penuh=int(s["hourly_penuh"]), simpan=int(s["hourly_hari"]), log=log.info, cancel=c)
-            w = A.peringatan_disk(s["kpi_archive"])
+            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]))
             if w:
                 log.warning(w)
             n = len(self._inbox_files(s["inbox_dir"]))
@@ -1331,7 +1337,7 @@ class Workbench(tk.Tk):
             p.step(len(files), "kompaksi")
             A.retensi_hourly(s["kpi_archive"], int(s["hourly_hari"]), log=log.info)
             A.kompaksi(s["kpi_archive"], penuh=int(s["hourly_penuh"]), simpan=int(s["hourly_hari"]), log=log.info, cancel=c)
-            w = A.peringatan_disk(s["kpi_archive"])
+            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]))
             if w:
                 log.warning(w)
             log.info("inbox: %d batch masuk, %d lewat (sudah ada), %d dilewati, %d gagal", n_ok, n_lewat, n_skip, n_gagal)

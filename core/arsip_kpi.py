@@ -809,11 +809,47 @@ def disk(root) -> tuple[float, float, float]:
     return u.total / 1e9, u.used / 1e9, u.free / 1e9
 
 
-def peringatan_disk(root) -> str | None:
+#: F7-5 (user 14 Okt): peringatan bila sisa disk < kebutuhan N hari ke depan (proyeksi) atau < DISK_MIN_GB
+DISK_HARI, DISK_MIN_GB = 60, 10.0
+
+
+def ketahanan_disk(root, penuh: int = 30, simpan: int = 90, hari: int = DISK_HARI, pj: dict | None = None) -> dict:
+    """Kebutuhan GB untuk `hari` ke depan dan perkiraan berapa hari sisa disk cukup. Hanya tech/grain yang benar-benar
+    diarsip (proyeksi bukan 'perkiraan'): daily bertambah gb_hari per hari; hourly bertambah gb_hari per hari sampai
+    keadaan tetap gb_tetap (dikurangi ukuran sekarang), lalu berhenti tumbuh (retensi)."""
     tot, pakai, bebas = disk(root)
-    if pakai / tot >= 0.80 or bebas < 10:
-        return (f"disk arsip {Path(root).anchor or root}: terpakai {pakai / tot:.0%}, sisa {bebas:.1f} GB "
-                f"(batas: ≥80% atau < 10 GB) — kurangi retensi hourly atau pindahkan arsip KPI (Pengaturan)")
+    pj = proyeksi(root, penuh, simpan) if pj is None else pj
+    uk = ukuran(root) if Path(root).exists() else {}
+    laju = []                                            # (GB per hari, sisa kapasitas sampai keadaan tetap | None)
+    for k, v in pj.items():
+        if v.get("perkiraan") or "gb_hari" not in v:
+            continue
+        if "gb_bulan" in v:
+            laju.append((v["gb_hari"], None))
+        else:
+            laju.append((v["gb_hari"], max(0.0, v.get("gb_tetap", 0) - uk.get(k, 0) / 1000)))
+
+    def butuh(d: float) -> float:
+        return sum(r * d if cap is None else min(r * d, cap) for r, cap in laju)
+    cukup = None
+    if butuh(36500) > bebas:                              # habis dalam 100 tahun → cari harinya (bisection)
+        lo, hi = 0.0, 36500.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if butuh(mid) <= bebas else (lo, mid)
+        cukup = int(lo + 1e-6)
+    return dict(total=tot, pakai=pakai, bebas=bebas, hari=hari, kebutuhan=butuh(hari), cukup_hari=cukup,
+                laju_hari=sum(r for r, cap in laju if cap is None or cap > 0), n_sumber=len(laju))
+
+
+def peringatan_disk(root, penuh: int = 30, simpan: int = 90, hari: int = DISK_HARI) -> str | None:
+    k = ketahanan_disk(root, penuh, simpan, hari)
+    if k["bebas"] < DISK_MIN_GB or k["bebas"] < k["kebutuhan"]:
+        return (f"WARNING disk arsip {Path(root).anchor or root}: sisa {k['bebas']:.1f} GB < "
+                + (f"{DISK_MIN_GB:g} GB" if k["bebas"] < DISK_MIN_GB else
+                   f"proyeksi pemakaian {hari} hari ke depan ({k['kebutuhan']:.1f} GB)")
+                + (f" — cukup ±{k['cukup_hari']} hari" if k["cukup_hari"] is not None else "")
+                + " — kurangi retensi hourly atau pindahkan arsip KPI (Pengaturan)")
     return None
 
 
