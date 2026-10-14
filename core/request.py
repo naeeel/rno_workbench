@@ -153,7 +153,8 @@ def neighbor(sites: list[str], koord, km: float) -> tuple[list[str], list[str]]:
 
 # ── hitung ───────────────────────────────────────────────────────────────────
 def hitung(req: Permintaan, kpi_root, cells=None, pmows_archive=None, log=print) -> dict:
-    """→ dict(data, ringkasan, numden, sumber, cakupan, info). Semua DataFrame; tidak menulis berkas."""
+    """→ dict(data, ringkasan, numden, sumber, cakupan, info). Semua DataFrame; tidak menulis berkas.
+    F7-12: pmows_archive tidak dibaca (PMOWS dari store bersama sejak F5); dibiarkan demi kompatibilitas pemanggil."""
     import duckdb
     import pandas as pd
     from core import arsip_kpi as A

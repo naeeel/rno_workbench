@@ -765,16 +765,20 @@ def cakupan(root, dari: date, sampai: date, pmows_archive=None, penuh: int = 30)
                     st, teks = "PASS", f"PASS {ncell} cell"
                 kal.setdefault(d, {})[k] = (st, teks)
         if pmows_archive and Path(pmows_archive).exists():
+            # F7-12: arsip PMOWS lama hanya ditampilkan untuk tanggal yang BELUM ada di store bersama (belum dimigrasi /
+            # belum ditulis ganda) — selebihnya kolom 'PMOWS <tech> <grain>' store sudah mewakili
             for tdir in sorted(Path(pmows_archive).glob("tech=*/grain=*")):
-                k = f"PMOWS-lama {tdir.parent.name[5:]} {tdir.name[6:].lower()}"
+                tech, g0 = tdir.parent.name[5:], tdir.name[6:]
+                k_store = f"PMOWS {tech} {_GRAIN_LAMA.get(g0, g0.lower())}"
+                k = f"PMOWS-lama {tech} {g0.lower()} (belum di store)"
                 ada = False
                 for ddir in tdir.glob("date=*"):
                     try:
                         d = date.fromisoformat(ddir.name[5:])
                     except ValueError:
                         continue
-                    if dari <= d <= sampai and any(ddir.glob("*.parquet")):
-                        kal.setdefault(d, {})[k] = ("PASS", "ada")
+                    if dari <= d <= sampai and any(ddir.glob("*.parquet")) and k_store not in kal.get(d, {}):
+                        kal.setdefault(d, {})[k] = ("PASS", "ada (arsip lama saja)")
                         ada = True
                 if ada:
                     kunci_.append(k)
@@ -783,7 +787,7 @@ def cakupan(root, dari: date, sampai: date, pmows_archive=None, penuh: int = 30)
     tarik = []
     hari = [dari + timedelta(days=i) for i in range((sampai - dari).days + 1)]
     for k in kunci_:
-        sumber, _, grain = k.split(" ")
+        sumber, _, grain = k.split(" ")[:3]
         sumber = sumber.replace("-lama", "")
         ret = RETENSI_SERVER.get((sumber, "1h" if grain.lower() == "1h" else "1d"), 0)
         for d in hari:

@@ -413,12 +413,40 @@ def g_grain():
                     "tidak dipilih otomatis") if not bad else ("FAIL", "; ".join(bad))
 
 
+@gate("G7.12", "migrasi 6/…: kalender cakupan — kolom arsip lama hanya untuk tanggal yang belum ada di store; Request tidak membaca arsip lama")
+def g_kalender():
+    import inspect
+    from datetime import date
+    from core import arsip_kpi as A, request as RQ
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    _arsip_ganda(t)
+    d0, d1 = date(2026, 9, 27), date(2026, 9, 30)
+    k1, kal1, _ = A.cakupan(t / "kpi", d0, d1, t / "lama")
+    if any(k.startswith("PMOWS-lama") for k in k1) or not any(k.startswith("PMOWS 4G_XL") for k in k1):
+        bad.append(f"semua tanggal ada di store, kolom lama tetap muncul: {k1}")
+    for f in (t / "kpi" / "source=PMOWS" / "tech=4G_XL" / "grain=1h" / "date=2026-09-28").glob("*.parquet"):
+        f.unlink()
+    k2, kal2, _ = A.cakupan(t / "kpi", d0, d1, t / "lama")
+    lama = [k for k in k2 if k.startswith("PMOWS-lama")]
+    hari = sorted(d for d, v in kal2.items() if any(x.startswith("PMOWS-lama") for x in v))
+    if lama != ["PMOWS-lama 4G_XL 1h (belum di store)"] or hari != [date(2026, 9, 28)]:
+        bad.append(f"tanggal hilang dari store: kolom {lama}, hari {hari}")
+    src = inspect.getsource(RQ.hitung)
+    badan = src.split('"""', 2)[2]
+    if "pmows_archive" in badan:
+        bad.append("request.hitung masih memakai pmows_archive")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", "store lengkap → tanpa kolom 'PMOWS-lama'; tanggal 28 Sep dihapus dari store → kolom 'PMOWS-lama 4G_XL 1h "
+                    "(belum di store)' hanya untuk 28 Sep; request.hitung tidak membaca arsip lama (sejak F5)")         if not bad else ("FAIL", "; ".join(bad))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain, g_kalender]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

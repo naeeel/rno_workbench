@@ -143,6 +143,11 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - `ssh/draft.pilih_grain()/grain_tersedia()`: store (1h → "1H") dulu, arsip lama cadangan; BH masih hanya di arsip lama
   (terlihat, tidak dipilih otomatis) sampai grain BH dimigrasi (G7.11).
 
+### F7-12 migrasi 6: cadangan Request / kalender cakupan
+- Request: `request.hitung(pmows_archive=…)` ternyata tidak membaca arsip lama sejak F5 (PMOWS dari store) — dicatat.
+- Kalender: kolom arsip lama kini "PMOWS-lama <tech> <grain> (belum di store)" hanya untuk tanggal yang tidak ada di store
+  (dulu dobel dengan kolom store) (G7.12).
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master
