@@ -1195,7 +1195,13 @@ class Workbench(tk.Tk):
         n = len(self._inbox_files()) if n_baru is None else n_baru
         akhir = max((r["waktu_masuk"] for r in kat), default="")
         tot, pakai, bebas = A.disk(root)
-        pj = A.proyeksi(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"])) if kat else {}
+        wn = self.s.get("wholenet") if A.nr_siap(self.s.get("wholenet")) else None   # NR dibaca di latar (start)
+        if wn is None and not getattr(self, "_nr_hangat", False):
+            self._nr_hangat = True
+            import threading
+            threading.Thread(target=lambda: (A.hitung_nr(self.s.get("wholenet")), self.ui(self._inbox_label)),
+                             daemon=True).start()
+        pj = A.proyeksi(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), wn) if kat else {}
         d, h = pj.get(("4G", "1d"), {}), pj.get(("4G", "1h"), {})
         d = {} if d.get("perkiraan") else d
         h = {} if h.get("perkiraan") else h
@@ -1211,8 +1217,9 @@ class Workbench(tk.Tk):
                       f"{self.s['hourly_hari']} hari)" if "gb_tetap" in h else " · hourly belum ada data")
                    + (f" · hygiene mentah: ASM + 5G RSSI per jam tetap {hy_tetap:.1f} GB, 5G TA {hy_bulan:.2f} GB/bulan"
                       + (" (perkiraan/dugaan — belum ada tarikan)" if kira else "") if hy else "")
+                   + (f" · 5G: {pj[('5G', '1h')]['sumber']}" if pj.get(("5G", "1h"), {}).get("sumber") else "")
                    )
-        kd = A.ketahanan_disk(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), pj=pj)
+        kd = A.ketahanan_disk(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), pj=pj, wholenet=wn)
         bahaya = kd["bebas"] < A.DISK_MIN_GB or kd["bebas"] < kd["kebutuhan"]
         teks_pj += ("\n" + f"disk: kebutuhan {kd['hari']} hari ke depan {kd['kebutuhan']:.1f} GB · "
                     + (f"cukup untuk ±{kd['cukup_hari']:,} hari".replace(",", ".") if kd["cukup_hari"] is not None
@@ -1272,7 +1279,7 @@ class Workbench(tk.Tk):
             A.retensi_hourly(s["kpi_archive"], int(s["hourly_hari"]), log=log.info)
             A.bersihkan_raw(s["raw_dir"], int(s["raw_hari"]), log=log.info)
             A.kompaksi(s["kpi_archive"], penuh=int(s["hourly_penuh"]), simpan=int(s["hourly_hari"]), log=log.info, cancel=c)
-            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]))
+            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]), wholenet=s.get("wholenet"))
             if w:
                 log.warning(w)
             n = len(self._inbox_files(s["inbox_dir"]))
@@ -1337,7 +1344,7 @@ class Workbench(tk.Tk):
             p.step(len(files), "kompaksi")
             A.retensi_hourly(s["kpi_archive"], int(s["hourly_hari"]), log=log.info)
             A.kompaksi(s["kpi_archive"], penuh=int(s["hourly_penuh"]), simpan=int(s["hourly_hari"]), log=log.info, cancel=c)
-            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]))
+            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]), wholenet=s.get("wholenet"))
             if w:
                 log.warning(w)
             log.info("inbox: %d batch masuk, %d lewat (sudah ada), %d dilewati, %d gagal", n_ok, n_lewat, n_skip, n_gagal)

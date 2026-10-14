@@ -110,6 +110,17 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - Panel arsip (tab Data): "disk: kebutuhan 60 hari ke depan X GB · cukup untuk ±N hari". Laptop 14 Okt: sisa D: 54,4 GB,
   kebutuhan 60 hari 6,6 GB, cukup ±498 hari (dari 4G 1d + 5G 1h yang sudah diarsip).
 
+### F7-6 proyeksi 5G dari whole-network (14 Okt)
+- `arsip_kpi.lingkup()`: cell 5G dihitung dari NR_Cell_WholeNetwork_*.csv yang dimuat (`state/wholenet`, cache per mtime,
+  dipanaskan di thread latar saat start): **66.543 cell** (IP69 39.932 + IP197 26.611), 13.351 gNodeB (8.276 + 5.075 — user
+  menyebut 8.241 + 5.038; selisih kecil dari nama NE). Objek ASM harian = tarikan yang diarsip (326.067 sector equipment,
+  13 Okt). Angka tetap LINGKUP hanya cadangan (ditandai dugaan).
+- Proyeksi laptop 14 Okt (byte/counter terukur bila sudah diarsip, selain itu rata-rata terukur): daily 4G 3,27 GB/bulan ·
+  ASM harian 0,14 GB/bulan · 5G TA harian 0,07 GB/bulan (perkiraan) → ±3,5 GB/bulan; hourly keadaan tetap 4G Core 8,9 GB ·
+  ASM per jam 2,3 GB · 5G RSSI per jam 0,15 GB → ±11,4 GB. Sisa D: 54,4 GB dari 295 GB; kebutuhan 60 hari (yang sudah
+  diarsip) 7,0 GB, cukup ±477 hari. Bila semua template terjadwal berjalan: ±11,4 GB tetap + 3,5 GB/bulan → sisa D: habis
+  ±12 bulan.
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

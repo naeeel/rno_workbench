@@ -254,12 +254,41 @@ def g_disk():
                     "hanya hourly ber-retensi → tidak habis") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G7.6", "Proyeksi 5G otomatis dari whole-network NR (bukan dugaan 40.000), objek ASM harian dari tarikan yang diarsip")
+def g_lingkup():
+    from core import arsip_kpi as A
+    from core.prs import xml_builder as B
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    wn = t / "wn"
+    wn.mkdir()
+    nr = sorted(FX.glob("NR_Cell_WholeNet*.csv"))
+    for f in nr + sorted(FX.glob("LTE_Cell_WholeNet*.csv")):
+        shutil.copy(f, wn / f.name)
+    harap = sum(len(B.load_export(f).rows) for f in nr)
+    h = A.hitung_nr(wn)
+    lk0, dug0, _ = A.lingkup(t / "kpi", None)
+    lk, dug, ket = A.lingkup(t / "kpi", wn)
+    if not h or h["cell"] != harap or lk[("5G", "1h")][0] != harap or ("5G", "1h") in dug or ("5G", "1d") not in dug0             or lk0[("5G", "1d")][0] != 40_000 or not A.nr_siap(wn):
+        bad.append(f"NR: {h} lingkup {lk.get(('5G', '1h'))}")
+    with contextlib.redirect_stdout(io.StringIO()):
+        for f in sorted((FX / "f7").glob("*(ASM).csv")) + [FX / "f7" / "RSSI_20261014_081953_5G.csv"]:
+            A.ingest_csv(f, t / "kpi", log=q)
+    lk, dug, ket = A.lingkup(t / "kpi", wn)
+    pj = A.proyeksi(t / "kpi", 30, 90, wn)
+    if lk[("4G_SEQ", "1d")][0] != 34 or ("4G_SEQ", "1d") in dug or pj[("5G", "1h")]["dugaan"]             or pj[("5G", "1h")]["lingkup"] != harap or "whole-network NR" not in pj[("5G", "1h")]["sumber"]:
+        bad.append(f"ASM/proyeksi: {lk[('4G_SEQ', '1d')]} {pj.get(('5G', '1h'))}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"5G {harap:,} cell dari whole-network NR fixture (tanpa NR → cadangan 40.000 'dugaan'); objek ASM = tarikan "
+                    f"diarsip (34); proyeksi 5G RSSI per jam/TA harian memakai lingkup itu") if not bad else ("FAIL", "; ".join(bad))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk]
+    gates = [g_band, g_template, g_disk, g_lingkup]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
