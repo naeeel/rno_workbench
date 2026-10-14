@@ -47,7 +47,7 @@ def _prs_csv(path, report, kepala, rows):
 MODE = {"lama (kelompok, spesifikasi 8 Okt)": dict(per_band=False, profil="spesifikasi 8 Okt", avail=False),
         "per band, reviewer": dict(per_band=True, profil="reviewer", avail=False),
         "per band, spesifikasi 8 Okt": dict(per_band=True, profil="spesifikasi 8 Okt", avail=False),
-        "per band, reviewer + Avail (arsip kosong)": dict(per_band=True, profil="reviewer", avail=True)}
+        "per band, reviewer + Avail (data belum ada)": dict(per_band=True, profil="reviewer", avail=True)}
 
 
 @gate("G7.2", "Workable per band satuan (PIC 13 Okt): profil reviewer/spesifikasi 8 Okt, kolom per band, pembanding, Avail stable")
@@ -104,40 +104,57 @@ def g_band():
         bad.append("pembanding profil")
     # d) Avail stable: sintetis (PRS 4G_KPI_Daily L.Cell.Unavail.Dur.Sys) + PMOWS NAV dari tarikan golden (store = arsip lama)
     t = Path(tempfile.mkdtemp())
-    sb = next(s for s in rev.index if rev.at[s, "Status"] == "Workable" and pd.notna(rev.at[s, "SE L2100"]))
-    cells = df[df["site"].isin(["JAW-JB-KWG-1015", sb])][["ne", "cell", "local_cell", "mode", "band"]] \
-        .drop_duplicates("cell")
+    ok_l21 = [s for s in rev.index if rev.at[s, "Status"] == "Workable" and pd.notna(rev.at[s, "SE L2100"])]
+    sb, sc, sd = ok_l21[:3]          # sb: 97,2% H-2 (data lengkap) · sc: hanya H-1 ≥99% · sd: hanya H-1 = 98%
+    cells = df[df["site"].isin(["JAW-JB-KWG-1015", sb, sc, sd])][["ne", "site", "cell", "local_cell", "mode", "band"]]         .drop_duplicates("cell")
     rows = []
     for d in ("2026-10-06", "2026-10-07", "2026-10-08"):
         for _, c in cells.iterrows():
+            if c["site"] in (sc, sd) and d != "2026-10-08":
+                continue                                 # data availability sebagian (1/3 hari)
             un = 0
-            if f"#{sb}#" in c["ne"] and c["band"] == "2100" and d == "2026-10-07":
-                un = round(86400 * 0.028)          # 97,2 % pada H-2
+            if c["site"] == sb and c["band"] == "2100" and d == "2026-10-07":
+                un = round(86400 * 0.028)                # 97,2 % pada H-2
+            if c["site"] == sd and c["band"] == "1800":
+                un = round(86400 * 0.02)                 # 98 % pada H-1 (data belum lengkap tetap HOLD)
             rows.append([d, c["ne"], "CELL_" + c["mode"], c["cell"], c["local_cell"], "F", "100%", un])
-    _prs_csv(t / "4G_KPI_Daily_IP69_Query_Result_20261009060000000(4G_KPI_Daily).csv", "4G_KPI_Daily_IP69",
-             ["Date", "eNodeB Name", "Cell FDD TDD Indication", "Cell Name", "LocalCell Id", "eNodeB Function Name",
-              "Integrity", "L.Cell.Unavail.Dur.Sys(s)"], rows)
+    # jalur F7-3: kolom L.Cell.Unavail.Dur.Sys(s) di CSV 4G_Workable_Daily (dibaca read_prs_csv → avail_long)
+    kep = ["Date", "eNodeB Name", "Cell FDD TDD Indication", "Cell Name", "LocalCell Id", "eNodeB Function Name",
+           "Integrity", "L.Cell.Unavail.Dur.Sys(s)"]
+    _prs_csv(t / "4G_KPI_Daily_IP69_Query_Result_20261009060000000(4G_KPI_Daily).csv", "4G_KPI_Daily_IP69", kep, rows)
     A.ingest_csv(next(t.glob("4G_KPI_Daily*.csv")), t / "kpi", log=q)
     avd = WD.avail_hari("2026-10-08", 3, kpi_root=t / "kpi")
+    src = pd.read_csv(next(t.glob("4G_KPI_Daily*.csv")), skiprows=4, dtype=str)
+    src.columns = [c.replace("(s)", "") for c in src.columns]
+    dfa = src.rename(columns={"Date": "date", "eNodeB Name": "ne", "Cell Name": "cell", "LocalCell Id": "local_cell"})
+    dfa["site"] = dfa["ne"].str.extract(WP._TAG)[0]
+    dfa["band"] = dfa["cell"].str.extract(WP._KODE)[0].map(WP.BAND_KODE)
+    dfa["jam"] = 0
+    dfa[WP.UNAVAIL] = pd.to_numeric(dfa[WP.UNAVAIL])
+    avw = WP.avail_long(dfa)
+    mm = avw.merge(avd, on=["site", "band", "date"], suffixes=("_w", "_a"))
+    if len(mm) != len(avd) or (mm.up_s_w != mm.up_s_a).any() or (mm.periode_s_w != mm.periode_s_a).any():
+        bad.append(f"avail CSV Workable ≠ arsip: {len(avw)}/{len(avd)}/{len(mm)}")
     with WD.aturan(per_band=True, profil="reviewer", avail=True, hari=3):
         h, pb, _ = WD.run(Path("kosong"), "2026-10-08", per_band=WP.per_band(df, log=q), log=q, avail=avd)
         h = h.set_index("Site")
         hk, _, _ = WD.run(Path("kosong"), "2026-10-08", per_band=WP.per_band(df, log=q), log=q, avail=None)
         hk = hk.set_index("Site")
     k92 = h.loc[sb]
-    if k92["Status"] != "Tidak stabil" or k92["Avail stable"] != "N" or "Avail L2100 97.2% H-2 (thr >=99%)" not in k92["Yang kurang"] \
-            or abs(k92["Avail L2100 H-2"] - 97.2) > 0.01:
-        bad.append(f"{sb} avail: {k92['Status']} {k92['Avail stable']} {str(k92['Yang kurang'])[-60:]}")
-    if h.at["JAW-JB-KWG-1015", "Avail stable"] != "Y" or h.at["JAW-JB-CBI-8363", "Avail stable"] != "NO DATA":
-        bad.append(f"avail Y/NO DATA: {h.at['JAW-JB-KWG-1015', 'Avail stable']} {h.at['JAW-JB-CBI-8363', 'Avail stable']}")
-    lolos_kpi = set(rev.index[rev["Status"] == "Workable"])
-    tanpa = hk.loc[sorted(lolos_kpi)]
-    if (tanpa["Status"] == "Workable").any() or not (tanpa["Status"] == "Data kurang").all() \
-            or not tanpa["Avail stable"].eq("NO DATA").all():
-        bad.append("tanpa data availability: site lolos KPI harus NO DATA (bukan PASS)")
+    if k92["Status"] != "Tidak stabil" or not str(k92["Avail"]).startswith("N")             or "Avail L2100 97.2% H-2 (thr >=99%)" not in k92["Yang kurang"] or abs(k92["Avail L2100 H-2"] - 97.2) > 0.01:
+        bad.append(f"{sb} avail: {k92['Status']} {k92['Avail']} {str(k92['Yang kurang'])[-60:]}")
+    if h.at["JAW-JB-KWG-1015", "Avail"] != "Y (3/3 hari)" or h.at["JAW-JB-CBI-8363", "Avail"] != "belum dinilai (0/3 hari)":
+        bad.append(f"avail Y/belum: {h.at['JAW-JB-KWG-1015', 'Avail']} {h.at['JAW-JB-CBI-8363', 'Avail']}")
+    if h.at[sc, "Status"] != "Workable" or h.at[sc, "Avail"] != "belum dinilai (1/3 hari)":
+        bad.append(f"{sc} data sebagian ≥99%: {h.at[sc, 'Status']} {h.at[sc, 'Avail']} (status tidak boleh turun)")
+    if h.at[sd, "Status"] != "Tidak stabil":
+        bad.append(f"{sd} data sebagian dengan hari 98%: {h.at[sd, 'Status']} (harus HOLD (Avail))")
+    # tanpa data availability: status = penilaian KPI saja (tidak diturunkan), NO DATA hanya bila KPI kosong
+    if not (hk["Status"] == rev["Status"].reindex(hk.index)).all() or not hk["Avail"].eq("belum dinilai (0/3 hari)").all():
+        bad.append("tanpa data availability: status harus sama dengan penilaian KPI, Avail 'belum dinilai (0/3 hari)'")
     for s in ("JAW-JB-KWG-1408", "JAW-JB-KWG-1114"):         # reject karena availability/NAV — arsip laptop belum punya
-        if hk.at[s, "Avail stable"] != "NO DATA" or hk.at[s, "Status"] == "Workable":
-            bad.append(f"{s}: avail {hk.at[s, 'Avail stable']}")
+        if not hk.at[s, "Avail"].startswith("belum dinilai"):
+            bad.append(f"{s}: avail {hk.at[s, 'Avail']}")
     # PMOWS NAV: store bersama = arsip lama (paritas), varian Exclude Project
     ref = t / "sr.parquet"
     siteref_tool.convert(GF / "siteref_cache_all_cluster.json", ref)
@@ -173,13 +190,43 @@ def g_band():
                         for (tgl, nm), v in dist.items() if "Avail" not in nm)
     return ("PASS", f"ambang 2 profil + Avail (PIC 13 Okt, blokir); KWG-1015/1017/1114 gagal SE L2100 (KWG-1015 versi lama "
                     f"PASS); CBI-8363 tidak PASS (L850 + QPSK; SE L2100 1,504 lolos — koreksi); kolom per band satuan; "
-                    f"pembanding {n_beda} site beda; Avail: {sb} L2100 97,2% H-2 → HOLD (Avail), tanpa data → NO DATA "
-                    f"(KWG-1408/1114 belum ada data); NAV PMOWS store = arsip lama; {ringkas}") \
+                    f"pembanding {n_beda} site beda; Avail: {sb} L2100 97,2% H-2 → HOLD (Avail), data 1/3 hari ≥99% → status "
+                    f"tetap + 'belum dinilai (1/3 hari)', 1/3 hari 98% → HOLD, tanpa data → status KPI (KWG-1408/1114 "
+                    f"belum dinilai); CSV Workable (L.Cell.Unavail.Dur.Sys) = arsip; NAV PMOWS store = arsip lama; {ringkas}") \
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G7.3", "Template 4G_Workable_Daily IP69/IP197: + L.Cell.Unavail.Dur.Sys, tetap 1 sheet DAY, nama report tetap; XML preset memuatnya")
+def g_template():
+    import re
+    import xml.etree.ElementTree as ET
+    from core.prs import presets as P, xml_builder as B
+    bad = []
+    for ip in ("69", "197"):
+        f = ROOT / "data" / "prs_templates" / f"4G_Workable_Daily_IP{ip}.xml"
+        r = ET.parse(f).getroot()
+        sh = r.findall(".//sheet")
+        cnt = {c.get("name"): c.get("counterId") for c in r.findall(".//counter")}
+        if len(sh) != 1 or sh[0].find(".//timeCondition").get("timeDimType") != "DAY" or len(cnt) != 29                 or cnt.get("L.Cell.Unavail.Dur.Sys") != "1526727209" or r.find("report").get("name") != f"4G_Workable_Daily_IP{ip}":
+            bad.append(f"IP{ip}: {len(sh)} sheet, {len(cnt)} counter, unavail {cnt.get('L.Cell.Unavail.Dur.Sys')}")
+    t = Path(tempfile.mkdtemp())
+    ex = [B.load_export(p) for p in sorted(FX.glob("*_Cell_WholeNet*.csv"))]
+    import logging
+    logging.getLogger("prs_xml").setLevel(logging.ERROR)
+    w, _ = P.run(P.DEFAULT, sorted({s for e in ex for s in e.index})[:5], ex, t, "2026-10-13 00:00", "2026-10-13 23:59")
+    if not w or not all('name="L.Cell.Unavail.Dur.Sys"' in x.read_text(encoding="utf-8") for x in w):
+        bad.append("XML preset Workable tanpa counter availability")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"IP69 & IP197: 29 system counter (+L.Cell.Unavail.Dur.Sys id 1526727209), 1 sheet DAY, nama report "
+                    f"tetap; {len(w)} XML preset memuat counter itu — IMPOR ULANG ke PRS") if not bad else ("FAIL", "; ".join(bad))
+
+
 def main():
-    gates = [g_band]
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    gates = [g_band, g_template]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

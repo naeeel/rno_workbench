@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root version="2.0">
-  <report name="4G_Workable_Daily_IP197" path="\" commonObj="false" commonTime="false" desc="Workable daily H-1 per cell: CQI (CQI.DL.0-15), SE (Thrp.bits.DL, PRB DL), Rank2 (RI.Rank1-4), QPSK (DL SCH TB per modulasi). Objek dipilih saat run / diisi RNO Workbench.">
+  <report name="4G_Workable_Daily_IP197" path="\" commonObj="false" commonTime="false" desc="Workable daily H-1 per cell: CQI (CQI.DL.0-15), SE (Thrp.bits.DL, PRB DL), Rank2 (RI.Rank1-4), QPSK (DL SCH TB per modulasi), availability (L.Cell.Unavail.Dur.Sys, Avail stable PIC 13 Okt). Objek dipilih saat run / diisi RNO Workbench.">
     <sheet name="4G_Workable" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
       <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
       <objectCondition>
@@ -67,6 +67,7 @@
         <counter counterId="1526727355" name="L.Traffic.DL.SCH.16QAM.TB" alias="" type="SYSTEM_COUNTER"/>
         <counter counterId="1526727356" name="L.Traffic.DL.SCH.64QAM.TB" alias="" type="SYSTEM_COUNTER"/>
         <counter counterId="1526739656" name="L.Traffic.DL.SCH.256QAM.TB" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526727209" name="L.Cell.Unavail.Dur.Sys" alias="" type="SYSTEM_COUNTER"/>
       </counters>
       <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
         <dateRange dateRangeEnum="WEB_YESTERDAY">

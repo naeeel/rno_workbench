@@ -67,15 +67,22 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - **Avail stable** (PIC 13 Okt, ≥99%, blokir, semua profil): availability per band H-1..H-n (setting `avail_hari`, default 3)
   dari PRS `L.Cell.Unavail.Dur.Sys` (4G_KPI_Daily), PMOWS `4G_NAV_Exclude_Project_KPI` (= Sys saja, setara PRS; ASUMSI
   varian), arsip lama. Gagal → status **HOLD (Avail)** / kelas "HOLD · Avail <99%"; alasan di Failed KPI
-  ("Avail L2100 97.2% H-2 (thr >=99%)"). Tidak ada data → Avail stable = NO DATA → site lolos KPI jadi NO DATA (bukan PASS);
-  rencana tarik memisahkan "butuh availability". **Laptop: `state\archive` & `state\kpi` belum ada → semua NO DATA sampai
-  4G_KPI_Daily / PMOWS NAV masuk.** Riwayat KPI Status H-2/H-3 = KPI saja (tanpa Avail).
+  ("Avail L2100 97.2% H-2 (thr >=99%)"). **Revisi F7-3 (user 14 Okt):** data availability < n hari → status KPI TIDAK
+  diturunkan, kolom **Avail** = "belum dinilai (k/3 hari)"; HOLD (Avail) hanya bila ada hari < 99%; "Y (3/3 hari)" bila
+  lengkap & lolos; NO DATA hanya bila KPI-nya sendiri kosong. Riwayat KPI Status H-2/H-3 = KPI saja (tanpa Avail).
 - Mode lama (`WD.VERSI_LAMA`: kelompok + spesifikasi 8 Okt + tanpa Avail) dipakai gerbang regresi G4.16–G4.20, G6.2, G6.3.
 - Temuan PRS 8 Okt: KWG-1015/1017/1114 gagal SE L2100 (KWG-1015 dulu PASS lewat MB 1,64). **Koreksi:** CBI-8363 L2100
   lolos (SE 1,504, CQI 9,9, Rank2 43, QPSK 11,8); site tetap tidak PASS karena L850 (SE 0,805, CQI 6,73, QPSK 59 → HOLD).
 - Sebaran KPI Status (G7.2, `python tests\run_gates_f7.py --detail`): 11 Okt lama PASS 70/FAIL 38/MARG 19/HOLD 20/ND 10 →
   per band reviewer 51/50/25/21/10 → spesifikasi 52/50/24/21/10. 12 Okt lama 77/35/23/16/8 → reviewer 56/49/29/19/6 →
   spesifikasi 59/46/28/19/7. Dengan Avail (arsip kosong): NO DATA 61 (11 Okt) / 62 (12 Okt).
+
+### F7-3 availability dari template Workable (14 Okt)
+- `data/prs_templates/4G_Workable_Daily_IP69/IP197.xml` + `L.Cell.Unavail.Dur.Sys` (id 1526727209 di kedua IP), tetap 1
+  sheet DAY, nama report tetap → **perlu IMPOR ULANG ke PRS** (XML preset dari tab Tarik ikut memuatnya, G7.3).
+- `workable_prs.avail_long()`: CSV Workable (semua tanggal di `prs_result`) → availability per site×band×hari; digabung
+  dengan arsip (PRS 4G 1d / PMOWS NAV / arsip lama). Sebaran 11/12 Okt dengan Avail ON (data belum ada) = sama dengan
+  per band reviewer tanpa Avail (PASS 51 / 56), kolom Avail "belum dinilai (0/3 hari)".
 
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).

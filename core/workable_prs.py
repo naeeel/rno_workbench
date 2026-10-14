@@ -38,6 +38,8 @@ RI = [f"L.ChMeas.RI.Rank{i}" for i in range(1, 5)]
 TB = [f"L.Traffic.DL.SCH.{m}.TB" for m in ("QPSK", "16QAM", "64QAM", "256QAM")]
 BITS, PRB_USED = "L.Thrp.bits.DL", "L.ChMeas.PRB.DL.Used.Avg"
 WAJIB = CQI + RI + TB + [BITS, PRB_USED]
+#: F7-3: availability per cell (detik tidak tersedia, sistem) — opsional (template sebelum 14 Okt belum memuatnya)
+UNAVAIL = "L.Cell.Unavail.Dur.Sys"
 _TAG = re.compile(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#")
 _KODE = re.compile(r"^[A-Z0-9]{2}4G(\d\d)")
 
@@ -121,7 +123,7 @@ def baca_arsip(kpi_root, tanggal: str) -> pd.DataFrame:
         hilang = [c for c in WAJIB if c not in cnt]
         if hilang:
             raise DataTidakAda(f"arsip belum memuat counter Workable ({', '.join(hilang[:3])} …)")
-        kol = ", ".join(['"' + c + '"' for c in WAJIB])
+        kol = ", ".join(['"' + c + '"' for c in WAJIB + ([UNAVAIL] if UNAVAIL in cnt else [])])
         d = con.execute(f"SELECT date, ne, cell, local_cell, mode, site, {kol} FROM prs WHERE date = DATE '{tanggal}' "
                         f"AND \"{CQI[0]}\" IS NOT NULL").df()
     finally:
@@ -134,6 +136,23 @@ def baca_arsip(kpi_root, tanggal: str) -> pd.DataFrame:
     d["band"] = d["kode_band"].map(BAND_KODE)
     d["berkas"] = "arsip KPI"
     return d
+
+
+def avail_long(df: pd.DataFrame, sumber: str = "PRS Workable") -> pd.DataFrame:
+    """Availability dari kolom L.Cell.Unavail.Dur.Sys hasil report Workable (F7-3) → bentuk workable_daily.avail_hari:
+    site, band (mentah '2100'), date, up_s, periode_s, sumber. Periode = 86400 s (DAY) atau 3600 s (HOUR) per baris."""
+    kol = ["site", "band", "date", "up_s", "periode_s", "sumber"]
+    if df is None or df.empty or UNAVAIL not in df.columns:
+        return pd.DataFrame(columns=kol)
+    d = df[df["site"].notna() & df["band"].notna() & df[UNAVAIL].notna()].copy()
+    if d.empty:
+        return pd.DataFrame(columns=kol)
+    per_hari = d.groupby(["date", "ne", "local_cell"])["jam"].transform("count")
+    d["periode_s"] = (per_hari > 1).map({True: 3600, False: 86400})
+    d["up_s"] = d["periode_s"] - d[UNAVAIL].clip(lower=0).clip(upper=d["periode_s"])
+    d["date"] = pd.to_datetime(d["date"]).dt.strftime("%Y-%m-%d")
+    g = d.groupby(["site", "band", "date"], as_index=False)[["up_s", "periode_s"]].sum()
+    return g.assign(sumber=sumber)[kol]
 
 
 def per_band(df: pd.DataFrame, tdd_faktor: float = TDD_FAKTOR, log=print) -> pd.DataFrame:

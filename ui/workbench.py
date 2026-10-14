@@ -1718,10 +1718,20 @@ class Workbench(tk.Tk):
             log.info("Workable aturan: %s", WD.aturan_teks())
             av = WD.avail_hari(v["tanggal"], n_av, kpi_root=s["kpi_archive"], archive=s["archive"], peta=cells,
                                utama="PRS" if prs else "PMOWS")
+            if prs:          # F7-3: CSV 4G_Workable_Daily (semua tanggal yang ada) memuat L.Cell.Unavail.Dur.Sys
+                import pandas as pd
+                from core import workable_prs as WP
+                fs_av = sorted(Path(s["prs_result"]).glob("*.csv")) if Path(s["prs_result"]).exists() else []
+                try:
+                    av_w = WP.avail_long(WP.baca(fs_av, None, log=lambda *a: None)) if fs_av else None
+                except (runtime.DataTidakAda, runtime.KontrakRusak):
+                    av_w = None
+                if av_w is not None and len(av_w):
+                    av = pd.concat([av_w, av], ignore_index=True).drop_duplicates(["site", "band", "date"])
             av_teks = (f"availability H-1..H-{n_av}: {av['site'].nunique()} site, sumber "
                        + ", ".join(f"{k} {v_}" for k, v_ in av["sumber"].value_counts().items())
                        if len(av) else f"availability H-1..H-{n_av} belum ada di arsip (PRS 4G_KPI_Daily "
-                                       f"L.Cell.Unavail.Dur.Sys / PMOWS {WD.NAV_PMOWS}) → Avail stable NO DATA")
+                                       f"L.Cell.Unavail.Dur.Sys / PMOWS {WD.NAV_PMOWS}) → Avail belum dinilai, status KPI tidak diturunkan")
             (log.info if len(av) else log.warning)("Workable %s", av_teks)
             df_prs = ssh_semua = None
             if prs:
@@ -1771,7 +1781,7 @@ class Workbench(tk.Tk):
                            f"'{WD.PROFIL}' ({', '.join(sorted({r['sumber'] for r in amb_akt if r.get('sumber')}))}); "
                            "Rank2 >20 semua band = ASUMSI (PIC tidak menyebut band)"),
                 ("Pembanding", hasil.attrs.get("pembanding", "-")),
-                ("Avail stable", av_teks + f"; ambang ≥99% per band H-1..H-{n_av} (PIC 13 Okt), blokir → HOLD (Avail); "
+                ("Avail stable", av_teks + f"; ambang ≥99% per band H-1..H-{n_av} (PIC 13 Okt), ada hari <99% → HOLD (Avail); data < n hari → belum dinilai (status tidak diturunkan); "
                                            f"PMOWS memakai {WD.NAV_PMOWS} (= Sys saja, setara counter PRS)")]
             if hasil.attrs.get("pembanding"):
                 log.info("Workable %s", hasil.attrs["pembanding"])

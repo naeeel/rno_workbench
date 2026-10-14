@@ -11,7 +11,8 @@ Aturan yang dikonfirmasi PIC:
   - ambang per PROFIL di data/workable_daily_ambang.csv: 'reviewer' (default, PIC 13 Okt) dan 'spesifikasi 8 Okt'
     (pembanding; tiap run dihitung juga → kolom 'Status (spesifikasi 8 Okt)')
   - Avail stable (PIC 13 Okt): availability ≥ 99% per band pada H-1..H-n (AVAIL_HARI, default 3), peran blokir →
-    status 'Tidak stabil' (HOLD (Avail)); data availability tidak ada → NO DATA untuk syarat ini (bukan lolos)
+    status 'Tidak stabil' (HOLD (Avail)) bila ADA hari < 99%; data < n hari → kolom Avail 'belum dinilai (k/n hari)',
+    status KPI tidak diturunkan (koreksi user 14 Okt); NO DATA hanya bila KPI-nya sendiri kosong
   - data daily H-1; mode lama (kelompok LB/MB/HB, 8 Okt) tetap ada untuk pembanding & regresi report cloud (G4.20)
 
 Masih asumsi (bisa disetel lewat argumen, belum dikonfirmasi):
@@ -363,8 +364,11 @@ def nilai_per_band(raw: pd.DataFrame) -> pd.DataFrame:
 def nilai_site(per_band: pd.DataFrame, ambang: dict, max_gagal=HAMPIR_MAX_GAGAL, max_gap=HAMPIR_MAX_GAP,
                tracker: pd.DataFrame | None = None) -> pd.DataFrame:
     """Kelompok + urutan prioritas per (tech, site). Bila ambang punya ('Avail', '*') dan per_band membawa kolom
-    'Avail H-1..H-n' (tambah_avail): Avail stable = semua hari ≥ ambang; gagal → 'Tidak stabil' (blokir, tidak boleh
-    PASS); kosong → masuk 'Tanpa data' (NO DATA untuk syarat ini, bukan lolos)."""
+    'Avail H-1..H-n' (tambah_avail), kolom 'Avail' (koreksi user 14 Okt):
+      ada hari dengan availability < ambang (band mana pun)  → 'Tidak stabil' = HOLD (Avail), walau data belum lengkap
+      semua n hari ada & lolos                              → 'Y (n/n hari)'
+      data < n hari (belum diarsip)                          → 'belum dinilai (k/n hari)' — status KPI TIDAK diturunkan
+    NO DATA hanya bila KPI-nya sendiri kosong."""
     out = []
     av_a = ambang.get(("Avail", "*"))
     hari_av = sorted((c for c in per_band.columns if str(c).startswith("Avail H-")), key=lambda c: int(c[8:])) \
@@ -373,7 +377,7 @@ def nilai_site(per_band: pd.DataFrame, ambang: dict, max_gagal=HAMPIR_MAX_GAGAL,
         hari_av = [f"Avail H-{h}" for h in range(1, AVAIL_HARI + 1)]
     for (t, s), part in per_band.groupby(["tech", "site"]):
         gagal, blokir, kurang, wide = [], [], [], {}
-        tak_stabil, av_kosong, av_n = [], [], 0
+        tak_stabil, hari_ada = [], {}
         for _, r in part.iterrows():
             for k in KPIS:
                 a = ambang.get((k, r["band"]))
@@ -393,14 +397,9 @@ def nilai_site(per_band: pd.DataFrame, ambang: dict, max_gagal=HAMPIR_MAX_GAGAL,
                     h = c[6:]                                       # 'H-2'
                     ok = v is not None and pd.notna(v)
                     wide[f"Avail {r['band']} {h}"] = round(float(v), 2) if ok else None
-                    av_n += 1
-                    if not ok:
-                        av_kosong.append(f"{r['band']} {h}")
-                    elif not av_a.lolos(float(v)):
+                    hari_ada[h] = hari_ada.get(h, True) and ok          # hari dinilai = semua band ada datanya
+                    if ok and not av_a.lolos(float(v)):
                         tak_stabil.append(f"Avail {r['band']} {float(v):.1f}% {h} (thr {av_a.op}{av_a.nilai:g}%)")
-        if av_kosong:
-            kurang.append("Avail (tidak ada data availability)" if len(av_kosong) == av_n
-                          else "Avail " + ", ".join(av_kosong))
         # KPI×band yang kosong TIDAK boleh dianggap lolos: tanpa data QPSK, site bisa tersubmit padahal QPSK ≥ 50.
         if blokir:
             st = "Jangan submit"
@@ -418,7 +417,9 @@ def nilai_site(per_band: pd.DataFrame, ambang: dict, max_gagal=HAMPIR_MAX_GAGAL,
                          f"{'below' if g[3].op.startswith('>') else 'above'} {g[4] * 100:.1f}%)")
         stabil = {}
         if av_a is not None:
-            stabil = {"Avail stable": "N" if tak_stabil else ("NO DATA" if av_kosong else "Y")}
+            k_ada, n_av = sum(hari_ada.values()), len(hari_av)
+            stabil = {"Avail": (f"N (<{av_a.nilai:g}%)" if tak_stabil else
+                                f"Y ({k_ada}/{n_av} hari)" if k_ada == n_av else f"belum dinilai ({k_ada}/{n_av} hari)")}
         out.append({"Status": st, "Tech": t.replace("4G_", ""), "Site": s, "Cluster": part["cluster"].iloc[0],
                     "Band": "/".join(b for b in BANDS if b in set(part["band"])), "Cell": int(part["n_cell"].sum()),
                     "Jml gagal": len(gagal), "Total selisih %": round(sum(g[4] for g in gagal) * 100, 2),
@@ -584,7 +585,8 @@ def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = Non
     """kpi_root (F6 A1): store bersama dibaca lebih dulu bila punya data PMOWS tanggal itu; arsip lama = cadangan transisi.
     per_band (opsional): nilai per site×band yang sudah dihitung dari sumber lain (core.workable_prs) — arsip
     PMOWS tidak dibaca; penilaian & urutan tetap sama.
-    avail (opsional, avail_hari()): availability H-1..H-n untuk syarat Avail stable (aktif bila AVAIL); tidak ada → NO DATA.
+    avail (opsional, avail_hari()): availability H-1..H-n untuk syarat Avail stable (aktif bila AVAIL); data kurang →
+    kolom Avail 'belum dinilai (k/n hari)', status KPI tidak diturunkan.
     Selalu dihitung juga dengan profil pembanding → kolom 'Status (<profil>)', teks di attrs['pembanding']."""
     tanggal = tanggal or (date.today() - timedelta(days=1)).isoformat()
     ambang = load_ambang(ambang_path)
@@ -594,8 +596,9 @@ def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = Non
             pb = tambah_avail(pb, avail, tanggal)
             n_av = int(pb[[c for c in pb.columns if str(c).startswith("Avail H-")]].notna().any(axis=1).sum())
             log(f"Avail stable (≥{ambang[('Avail', '*')].nilai:g}% {AVAIL_HARI} hari): data availability untuk "
-                f"{n_av}/{len(pb)} site×band" + ("" if n_av else " — belum ada di arsip (4G_KPI_Daily L.Cell.Unavail.Dur.Sys "
-                                                                 "/ PMOWS NAV) → syarat ini NO DATA"))
+                f"{n_av}/{len(pb)} site×band" + ("" if n_av else " — belum ada (4G_Workable_Daily/4G_KPI_Daily "
+                                                                 "L.Cell.Unavail.Dur.Sys / PMOWS NAV) → Avail 'belum dinilai', "
+                                                                 "status KPI tidak diturunkan"))
         h = nilai_site(pb, ambang, tracker=tracker)
         h, teks = pembanding(pb, h, ambang_path, tracker=tracker)
         log(f"Workable pembanding: {teks}")
@@ -665,7 +668,7 @@ LEGEND = [
     (LABEL_KELAS["KPI belum ada"], "No daily KPI for the date, or availability data H-1..H-3 missing (see Missing KPI) "
                                    "— pull data first"),
     (LABEL_KELAS["Jangan submit"], "QPSK ratio ≥ 50% on any band — do not submit"),
-    (LABEL_KELAS["Tidak stabil"], "Availability < 99% on any band on H-1..H-3 (Avail stable = N) — do not submit"),
+    (LABEL_KELAS["Tidak stabil"], "Availability < 99% on any band on any of H-1..H-3 (Avail = N) — do not submit"),
     (None, None),
     ("KPI Status", None),
     ("PASS", "All KPI × band meet threshold (each single band: L850, L900, L1800, L2100, L2300; PIC 13 Oct)"),
@@ -673,7 +676,9 @@ LEGEND = [
     ("FAIL", "More failures or larger gap"),
     ("HOLD (QPSK)", "QPSK ≥ 50%"),
     ("HOLD (Avail)", "Availability < 99% on a band on any of H-1..H-3"),
-    ("NO DATA", "At least one KPI × band missing, or availability data missing (Avail stable = NO DATA)"),
+    ("NO DATA", "At least one KPI × band missing"),
+    ("Avail", "Y (3/3 days) = stable ≥99% · N = a day <99% (→ HOLD (Avail)) · 'not yet evaluated (k/3 days)' = availability "
+              "data incomplete, KPI Status not downgraded"),
     (None, None),
     ("Hygiene Class", None),
     ("Admin/Doc", "00 Clear · 01.4 MR on Discovery No Data · 07 AOR No Photo (data/document)"),
@@ -869,21 +874,16 @@ def run_remaining(archive: Path, ssh: pd.DataFrame, tanggal: str | None = None, 
 
 def rencana_tarik(df: pd.DataFrame, tanggal: str, sumber: str = "PMOWS") -> list[str]:
     """Umpan balik konkret: site mana yang harus ditarik, rentang tanggal, grain, dan kolom KPI yang wajib ada."""
-    semua = df[df["Tingkat"] == "KPI belum ada"]
-    # KPI lengkap, hanya data availability (Avail stable) yang belum ada → yang ditarik 4G_KPI_Daily / NAV, bukan KPI
-    hanya_av = semua["Tanpa data"].fillna("").map(
-        lambda s: bool(s) and all(x.strip().startswith("Avail") for x in s.split(","))) if "Tanpa data" in semua else \
-        pd.Series(False, index=semua.index)
-    av = semua[hanya_av]
-    kurang = semua[~hanya_av]
+    kurang = df[df["Tingkat"] == "KPI belum ada"]
     pre = []
-    if len(av):
+    av = df[df["Avail"].astype(str).str.startswith("belum")] if "Avail" in df else df.iloc[0:0]
+    if len(av):              # Avail belum dinilai: status tidak diturunkan, tetapi data availability perlu ditarik
         t0 = date.fromisoformat(tanggal)
-        pre = [f"RENCANA TARIK AVAILABILITY — {len(av)} site KPI lengkap tetapi data availability H-1..H-{AVAIL_HARI} "
-               f"({t0 - timedelta(days=AVAIL_HARI - 1)} s/d {tanggal}) belum ada → Avail stable NO DATA",
-               "  tarikan: PRS 4G_KPI_Daily (L.Cell.Unavail.Dur.Sys, jadwal terjadwal) atau PMOWS 4G XL/SF Daily kolom "
-               f"{NAV_PMOWS}(%) → inbox → Hitung ulang",
-               f"  site: {', '.join(av['Site'].astype(str))}"]
+        pre = [f"RENCANA TARIK AVAILABILITY — {len(av)} site Avail belum dinilai (data H-1..H-{AVAIL_HARI}, "
+               f"{t0 - timedelta(days=AVAIL_HARI - 1)} s/d {tanggal}, belum lengkap)",
+               "  tarikan: PRS 4G_Workable_Daily (kini memuat L.Cell.Unavail.Dur.Sys) / 4G_KPI_Daily, atau PMOWS 4G XL/SF "
+               f"Daily kolom {NAV_PMOWS}(%) → inbox → Hitung ulang",
+               f"  site: {', '.join(av['Site'].astype(str).head(40))}{' …' if len(av) > 40 else ''}"]
     if kurang.empty:
         return pre + [f"rencana tarik KPI: tidak ada — semua site remaining punya KPI daily {tanggal}"]
     return pre + _rencana_kpi(kurang, tanggal, sumber)
