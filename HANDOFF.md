@@ -66,6 +66,17 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   dan objek tetap. `data/prs_view_groups.json` + `view_groups()` dihapus. `xml_builder.run_view` tetap ada (bukan default).
 - `data/prs_templates/terjadwal/` dibangkitkan ulang: 18 XML (9 per IP), semua BYLEVEL, lolos periksa + validate_xml.
 
+### F8-2 template harian utama: ZMG_Harian (pagi) + 4G_Workable_Daily (sore)
+- `data/prs_templates/terjadwal/ZMG_Harian_IP69.xml` / `_IP197.xml` (dari user, TIDAK dibangkitkan): satu report per IP,
+  5 sub-report by NE + Yesterday — 4G_TA DAY (L.RA.TA.UE.Index0–11) · 4G_ASM DAY (CellSEqm, RSSI Ant0–7) · 4G_RSSI DAY
+  (L.UL.Interference.Avg/Max/Min) · 5G_TA DAY (N.RA.TA.UE.Index0–15) · 5G_RSSI HOUR (N.UL.NI.Avg). User counter sengaja dibuang
+  (ID beda per IP). Workable TIDAK ikut (tugas sore = 4G_Workable_Daily dengan L.Cell.Unavail.Dur.Sys).
+- `scheduled.periksa_harian()`: syarat terjadwal + validate_xml + struktur tiap sub-report = sheet template asli yang lolos
+  impor (4G_TA "Subreport 1"/"5G", 4G_ASM_RSSI "ASM"/"RSSI", 5G_RSSI_ZMG "5G"; NE, objek, kolom tampil, grain, system counter
+  + ID). Kedua XML bersih (G8.2).
+- Tombol "Template terjadwal" (tab Tarik) = `tulis_harian()` → ZMG_Harian + 4G_Workable_Daily per IP; "+ terpisah (lama)" =
+  `tulis_semua()` (template terpisah lama tetap ada sebagai opsi).
+
 ## F7 — aturan Workable 13 Okt (14 Okt 2026)
 ### F7-1 version control — lihat "Status singkat".
 ### F7-2 Workable per BAND SATUAN (sumber: konfirmasi PIC 13 Okt; alasan reject Submission Plan 13 Okt menyebut band satuan)

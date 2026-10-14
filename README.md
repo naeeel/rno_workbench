@@ -18,7 +18,9 @@ Urutan kerja harian:
    `<cluster>_IP69_…xml` (cluster dari plan, cadangan siteref).
 5. **Data** — **Inbox harian**: taruh hasil scheduled report PRS (zip/CSV) + tarikan PMOWS di folder inbox
    (`Folder inbox…`) → **Proses inbox** → arsip KPI Parquet (`state/kpi`), berkas asli pindah ke `state/raw/<tanggal>`
-   (30 hari). Template terjadwal ada di `data/prs_templates/terjadwal/` (Yesterday + custom view; buat ulang:
+   (30 hari). Template terjadwal: `data/prs_templates/terjadwal/` — UTAMA **ZMG_Harian_IP69/197** (pagi, 5 sub-report)
+   + **4G_Workable_Daily** (sore); semua by NE (saat menjadwalkan pilih SEMUA NE; custom view OSS hanya sebagian
+   site). Tombol "Template terjadwal" menyalin & memeriksa; "+ terpisah (lama)" juga membangkitkan template lama (buat ulang:
    `python -c "from core.prs import scheduled; scheduled.tulis_semua()"`).
    Data hygiene mentah: 4G_TA_Daily (opsional — counter sama sudah di 4G_KPI_Daily), **4G_ASM_Hourly**, 5G_TA_Daily,
    5G_RSSI_Hourly; 4G RSSI dari 4G_KPI_Hourly_Core. **4G_ASM_Hourly: objek CellSectorEQUIP tidak ada di custom view —
@@ -87,6 +89,7 @@ python tests\run_gates_f4.py
 python tests\run_gates_f5.py       # arsip KPI: template terjadwal, ingest Parquet, retensi, benchmark (tambah --md → GATE_F*.md)
 python tests\run_gates_f6.py       # hygiene SSH Tracker, Workable multi-hari, Submission Plan, migrasi store, hygiene mentah, per cluster
 python tests\run_gates_f7.py       # Workable per band + Avail, template Workable, disk, proyeksi 5G, keluaran, migrasi selesai (--detail)
+python tests\run_gates_f8.py       # template by NE, ZMG_Harian, ekspor PRS zip/xlsx, Average TA, proyeksi tugas nyata
 ```
 - **Data uji besar** (Master Tracker, Hygiene, Rinjani, RAN 5G, W36): `tests/test_data_paths.json` (path atau daftar path),
   didahulukan sebelum folder `RNO_TEST_DATA`. Nama berkas toleran spasi ("Master Tracker"/"Master_Tracker").

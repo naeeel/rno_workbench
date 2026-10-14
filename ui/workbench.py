@@ -882,6 +882,7 @@ class Workbench(tk.Tk):
         ttk.Button(b2, text="Whole-network…", command=self._wholenet_pick).pack(side="left", padx=6)
         ttk.Button(b2, text="Lanjutan (pustaka/KPI manual)…", command=self._prs_lanjutan).pack(side="left")
         ttk.Button(b2, text="Template terjadwal", command=self._prs_terjadwal).pack(side="left", padx=6)
+        ttk.Button(b2, text="+ terpisah (lama)", command=lambda: self._prs_terjadwal(terpisah=True)).pack(side="left")
         self.prs_info = tk.Label(c2.body, text="", bg=S.PANEL, fg=S.SUB, font=S.F["small"], anchor="w", justify="left")
         self.prs_info.pack(fill="x", padx=12, pady=(0, 8))
         self.prs_info.bind("<Configure>", lambda e: self.prs_info.configure(wraplength=max(200, e.width - 8)))
@@ -1011,11 +1012,12 @@ class Workbench(tk.Tk):
         self.job("prs", work, lambda w: self.prs_info.configure(
             text="\n".join(self.prs_info.cget("text").split("\n")[:3]) + "\nterakhir: " + ", ".join(x.name for x in w)))
 
-    def _prs_terjadwal(self):
-        """Template Scheduled Report (Yesterday, by NE — pilih semua NE saat jadwal) per IP → buka folder."""
+    def _prs_terjadwal(self, terpisah=False):
+        """Template harian UTAMA (F8-2): ZMG_Harian pagi (5 sub-report) + 4G_Workable_Daily sore, per IP, by NE, Yesterday.
+        terpisah=True: juga template terpisah lama (4G_KPI_Daily, Hourly_Core, TA/ASM/RSSI) sebagai opsi. → buka folder."""
         def work():
             from core.prs import scheduled as SC
-            ps = SC.tulis_semua()
+            ps = SC.tulis_semua() if terpisah else SC.tulis_harian()
             log.info("template terjadwal: %d XML di %s · objek by NE: saat membuat jadwal pilih SEMUA NE · "
                      "di PRS: impor → Scheduled Report Periodic Day, start 05:00–06:00, format CSV + compress",
                      len(ps), SC.OUT, SC.GROUPS.name)

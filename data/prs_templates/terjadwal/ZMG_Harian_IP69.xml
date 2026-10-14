@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="2.0">
+  <report name="ZMG_Harian_IP69" path="\" commonObj="false" commonTime="false" desc="Tarikan harian pagi ZMG (Yesterday, by NE): 4G_TA DAY · 4G_ASM DAY · 4G_RSSI DAY · 5G_TA DAY · 5G_RSSI HOUR. Objek dipilih saat run/jadwal: pilih semua NE.">
+    <sheet name="4G_TA" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="LTECell" displayName="LTE Cell"/>
+        <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
+        <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="FddTddInd" colName="Cell FDD TDD Indication" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="CellName" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="LocalCellId" colName="LocalCell Id" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="ENodeBFunctionName" colName="eNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526728956" name="L.RA.TA.UE.Index0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728957" name="L.RA.TA.UE.Index1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728958" name="L.RA.TA.UE.Index2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728959" name="L.RA.TA.UE.Index3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728960" name="L.RA.TA.UE.Index4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728961" name="L.RA.TA.UE.Index5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728962" name="L.RA.TA.UE.Index6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728963" name="L.RA.TA.UE.Index7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728964" name="L.RA.TA.UE.Index8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728965" name="L.RA.TA.UE.Index9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728966" name="L.RA.TA.UE.Index10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728967" name="L.RA.TA.UE.Index11" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-08-28 00:00" endDate="2026-08-28 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+    <sheet name="4G_ASM" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <queryObjDimTypeId objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <objTypeForObjTree objTypeId="CellSEqm" displayName="CellSectorEQUIP"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="LocalCellId" colName="Local cell ID" dataType="0" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="SectorEqmId" colName="Sector equipment ID" dataType="0" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="CellSEqm" objectTypeName="CellSectorEQUIP" attrName="eNodeBId" colName="eNodeB ID Configured with Sector Equipment" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526737656" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737657" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737658" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737659" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737660" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737661" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737662" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526737663" name="L.CellSectorEQUIP.UL.RSSI.Avg.Ant7" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-09-19 00:00" endDate="2026-09-19 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="TOPN" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+    <sheet name="4G_RSSI" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-7" neTypeName="4GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="LTECell" displayName="LTE Cell"/>
+        <queryObjDimTypeId objTypeId="LTECell" displayName="LTE Cell"/>
+        <objTypeForObjTree objTypeId="LTECell" displayName="LTE Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="LTE" objectTypeName="eNodeB" attrName="LTE_NAME" colName="eNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="FddTddInd" colName="Cell FDD TDD Indication" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="CellName" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="LocalCellId" colName="LocalCell Id" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="LTECell" objectTypeName="LTE Cell" attrName="ENodeBFunctionName" colName="eNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1526728298" name="L.UL.Interference.Avg" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728297" name="L.UL.Interference.Max" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1526728435" name="L.UL.Interference.Min" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-09-19 00:00" endDate="2026-09-19 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="TOPN" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+    <sheet name="5G_TA" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-9" neTypeName="5GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="NRCell" displayName="NR Cell"/>
+        <queryObjDimTypeId objTypeId="NRCell" displayName="NR Cell"/>
+        <objTypeForObjTree objTypeId="NRCell" displayName="NR Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="NR" objectTypeName="gNodeB" attrName="NR_NAME" colName="gNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="CELLNAME" colName="Cell Name" dataType="1" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="NrCellIndex" colName="NR Cell ID" dataType="0" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="GNODEBFUNCTIONNAME" colName="gNodeB Function Name" dataType="1" colIndex="3" isShowTable="1" isShowGraph="1"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1911817097" name="N.RA.TA.UE.Index0" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817098" name="N.RA.TA.UE.Index1" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817099" name="N.RA.TA.UE.Index2" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817100" name="N.RA.TA.UE.Index3" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817101" name="N.RA.TA.UE.Index4" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817102" name="N.RA.TA.UE.Index5" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817103" name="N.RA.TA.UE.Index6" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817104" name="N.RA.TA.UE.Index7" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817105" name="N.RA.TA.UE.Index8" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817106" name="N.RA.TA.UE.Index9" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817107" name="N.RA.TA.UE.Index10" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817108" name="N.RA.TA.UE.Index11" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911817109" name="N.RA.TA.UE.Index12" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911833854" name="N.RA.TA.UE.Index13" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911833855" name="N.RA.TA.UE.Index14" alias="" type="SYSTEM_COUNTER"/>
+        <counter counterId="1911833856" name="N.RA.TA.UE.Index15" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="DAY" timeDimName="Day" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-08-15 00:00" endDate="2026-08-15 00:00"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="LT" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+    <sheet name="5G_RSSI" sheetType="NORMAL_TO_C" tableChartShowMode="TABLEANDCHART">
+      <neTypeInfo neTypeId="-9" neTypeName="5GBTS" vendorId="1048576" verndorName="Huawei"/>
+      <objectCondition>
+        <objType objTypeId="NRCell" displayName="NR Cell"/>
+        <queryObjDimTypeId objTypeId="NRCell" displayName="NR Cell"/>
+        <objTypeForObjTree objTypeId="NRCell" displayName="NR Cell"/>
+        <objectViewType viewType="BYLEVEL" viewName="0"/>
+        <objectInstance>
+          <objType objTypeId="PLMN">
+          </objType>
+        </objectInstance>
+        <checkedObjects>
+        </checkedObjects>
+        <showAttr>
+          <attr objectTypeId="NR" objectTypeName="gNodeB" attrName="NR_NAME" colName="gNodeB Name" dataType="1" colIndex="0" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="CELLID" colName="Cell ID" dataType="0" colIndex="1" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="CELLNAME" colName="Cell Name" dataType="1" colIndex="2" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="NrCellIndex" colName="NR Cell ID" dataType="0" colIndex="3" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="GNODEBFUNCTIONNAME" colName="gNodeB Function Name" dataType="1" colIndex="4" isShowTable="1" isShowGraph="1"/>
+          <attr objectTypeId="NRCell" objectTypeName="NR Cell" attrName="gNodeBId" colName="gNodeB ID" dataType="0" colIndex="5" isShowTable="1" isShowGraph="0"/>
+        </showAttr>
+        <objectFilter>
+        </objectFilter>
+      </objectCondition>
+      <counters>
+        <counter counterId="1911816722" name="N.UL.NI.Avg" alias="" type="SYSTEM_COUNTER"/>
+      </counters>
+      <timeCondition timeDimType="HOUR" timeDimName="Hour" queryTimeTypeEnum="SPEC_TIME_SEGMENT" showTimeSplit="false" customTimeDetail="">
+        <dateRange dateRangeEnum="WEB_YESTERDAY">
+          <date beginDate="2026-08-16 13:49" endDate="2026-08-16 13:49"/>
+          <offset offsetUnit="DAY" offsetBegin="0" offsetEnd="0"/>
+          <compareSpan span="0"/>
+        </dateRange>
+        <timeRange timeRangeTypeEnum="ALL_TIMESEG" selectedHour="0" busyRuleId="-1"/>
+      </timeCondition>
+      <charts chartColumn="2" legendWidth="0">
+      </charts>
+      <filter simple="true"/>
+      <topN counterId="-1" op="TOPN" value="0"/>
+      <benchMarkId id="-1"/>
+      <database queryMode="SQL" sqlText=""/>
+    </sheet>
+  </report>
+  <userCounters>
+  </userCounters>
+</root>

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import re
+import shutil
 from pathlib import Path
 
 from core.prs import xml_builder as B
@@ -152,11 +153,81 @@ def to_scheduled(text: str, nama: str | None = None) -> tuple[str, list[str]]:
     return xml, catatan
 
 
-def tulis_semua(out_dir: Path = OUT, ips=("69", "197")) -> list[Path]:
-    """Bangun semua template terjadwal per IP → data/prs_templates/terjadwal/<nama>_IP<ip>.xml (nama tetap)."""
+#: F8-2 — TUGAS HARIAN NYATA (14 Okt). Pagi: ZMG_Harian (satu report per IP, 5 sub-report, by NE, Yesterday; user counter
+#: sengaja dibuang karena ID beda per IP) — berkas asli di data/prs_templates/terjadwal/ZMG_Harian_IP*.xml (TIDAK dibangkitkan).
+#: Sore: 4G_Workable_Daily (data/prs_templates, + L.Cell.Unavail.Dur.Sys) — disalin ke folder terjadwal.
+HARIAN = "ZMG_Harian"
+SUB_HARIAN = {"4G_TA": ("4G", "1d"), "4G_ASM": ("4G_SEQ", "1d"), "4G_RSSI": ("4G", "1d"), "5G_TA": ("5G", "1d"),
+              "5G_RSSI": ("5G", "1h")}
+#: sub-report ZMG_Harian ← sheet template asli yang sudah lolos impor (struktur harus sama, user counter boleh hilang)
+ASAL_HARIAN = {"4G_TA": ("4G_TA", 0), "4G_ASM": ("4G_ASM_RSSI", 0), "4G_RSSI": ("4G_ASM_RSSI", 1), "5G_TA": ("4G_TA", 1),
+               "5G_RSSI": ("5G_RSSI_ZMG", 0)}
+WORKABLE_DIR = ROOT / "data" / "prs_templates"
+TUGAS = {"ZMG_Harian": "pagi", "4G_Workable_Daily": "sore"}      # dijadwalkan (dasar proyeksi disk F8-6)
+
+
+def _sheets(text: str) -> list[dict]:
+    import xml.etree.ElementTree as ET
+    out = []
+    for sh in ET.fromstring(text).iter("sheet"):
+        oc = sh.find("objectCondition")
+        out.append(dict(nama=sh.get("name"), ne=sh.find("neTypeInfo").get("neTypeName"), obj=oc.find("objType").get("objTypeId"),
+                        cols=[x.get("colName") for x in oc.find("showAttr")],
+                        grain=sh.find("timeCondition").get("timeDimType"),
+                        sys=[(c.get("name"), c.get("counterId")) for c in sh.find("counters") if c.get("type") == "SYSTEM_COUNTER"],
+                        usr=[c.get("name") for c in sh.find("counters") if c.get("type") != "SYSTEM_COUNTER"]))
+    return out
+
+
+def periksa_harian(text: str, ip: str) -> list[str]:
+    """ZMG_Harian: syarat terjadwal (Yesterday, by NE, system counter saja, ≤300) + validate_xml + 5 sub-report dengan
+    struktur sama dengan sheet template asli yang lolos impor (NE, objek, kolom tampil, grain, system counter + ID)."""
+    p = OUT / f"{HARIAN}_IP{ip}.xml"
+    masalah = periksa(text) + B.validate_xml(text, B.load_library([p]) if p.exists() else B.Library(),
+                                             B.load_catalog(CATALOG), ip)
+    import re as _re
+    if _re.search(r'<report name="([^"]*)"', text).group(1) != f"{HARIAN}_IP{ip}":
+        masalah.append("nama report harus tetap ZMG_Harian_IP<ip>")
+    sh = {s["nama"]: s for s in _sheets(text)}
+    if list(sh) != list(SUB_HARIAN):
+        masalah.append(f"sub-report {list(sh)} ≠ {list(SUB_HARIAN)}")
+    for nm, (asal, k) in ASAL_HARIAN.items():
+        if nm not in sh:
+            continue
+        a = _sheets((FIX / LAMA[asal]).read_text(encoding="utf-8"))[k]
+        s = sh[nm]
+        beda = [x for x in ("ne", "obj", "cols", "grain", "sys") if s[x] != a[x]]
+        if beda or s["usr"]:
+            masalah.append(f"{nm}: beda dengan {asal}/{a['nama']} di {beda or 'user counter'}")
+    return masalah
+
+
+def tulis_harian(out_dir: Path = OUT, ips=("69", "197")) -> list[Path]:
+    """Template harian UTAMA (tombol 'Template terjadwal'): ZMG_Harian (pagi) + 4G_Workable_Daily (sore) per IP, diperiksa
+    lalu ditaruh di out_dir. ZMG_Harian = berkas asli (tidak dibangkitkan)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     ditulis = []
+    for ip in ips:
+        for nama, src in ((HARIAN, OUT / f"{HARIAN}_IP{ip}.xml"), ("4G_Workable_Daily", WORKABLE_DIR / f"4G_Workable_Daily_IP{ip}.xml")):
+            x = src.read_text(encoding="utf-8")
+            m = periksa_harian(x, ip) if nama == HARIAN else periksa(x)
+            if m:
+                raise ValueError(f"{src.name}: {'; '.join(m)}")
+            dst = out_dir / f"{nama}_IP{ip}.xml"
+            if dst.resolve() != src.resolve():
+                shutil.copy2(src, dst)
+            log.info("harian %s (%s): %s", dst.name, TUGAS[nama], ", ".join(f"{s['nama']} {s['grain']} {len(s['sys'])}"
+                                                                          for s in _sheets(x)))
+            ditulis.append(dst)
+    return ditulis
+
+
+def tulis_semua(out_dir: Path = OUT, ips=("69", "197")) -> list[Path]:
+    """Template harian utama (tulis_harian) + template TERPISAH lama per IP (opsi) → <nama>_IP<ip>.xml (nama tetap)."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ditulis = tulis_harian(out_dir, ips)
     for ip in ips:
         for nama, names, grain in (("4G_KPI_Daily", counters_daily(), "DAY"), ("4G_KPI_Hourly_Core", HOURLY_CORE, "HOUR")):
             p = out_dir / f"{nama}_IP{ip}.xml"
