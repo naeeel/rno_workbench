@@ -150,12 +150,72 @@ def g_ekspor():
                     "tetap dikenali") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G8.4", "Average TA: 4G bobot titik tengah bin LTE (Index0–11), 5G bobot NR_Average TA (Index0–12; 13–15 apa adanya); Source mencatat")
+def g_ta():
+    import csv as _csv
+    import pandas as pd
+    from openpyxl import load_workbook
+    from core import arsip_kpi as A, hygiene_mentah as HM
+    bad = []
+    b4 = [78, 195, 390, 780, 1482, 2730, 5070, 10530, 22230, 41730, 65130, 76830]
+    b5 = [19.5, 78, 195, 390, 741, 1365, 2535, 5265, 11115, 22815, 44265, 79365, 100815]
+    if HM.TA4_BOBOT != b4 or HM.TA5_BOBOT != b5:
+        bad.append("bobot TA")
+    # hitung tangan: bin berbobot saja
+    d = pd.DataFrame({**{f"L.RA.TA.UE.Index{i}": [0] * 12 for i in range(12)}})
+    d.loc[0, "L.RA.TA.UE.Index0"], d.loc[0, "L.RA.TA.UE.Index11"] = 3, 1
+    if abs(HM.rata_ta(d.iloc[:1], "L.RA.TA.UE.Index", b4).iloc[0] - round((3 * 78 + 76830) / 4, 1)) > 1e-6:
+        bad.append("rata_ta 4G")
+    e = pd.DataFrame({f"N.RA.TA.UE.Index{i}": [1 if i in (1, 15) else 0] for i in range(16)})
+    if HM.rata_ta(e, "N.RA.TA.UE.Index", b5).iloc[0] != 78:
+        bad.append("5G: Index15 ikut dirata-rata")
+    t = Path(tempfile.mkdtemp())
+    A.ingest(next((FX / "f8").glob("ZMG_Harian_IP69_*.zip")), t / "kpi", log=q)
+    sites = {}
+    for f in (FX / "f7").glob("*(RSSI).csv"):
+        for l in f.read_text(encoding="utf-8-sig").splitlines():
+            m = re.search(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#", l)
+            if m:
+                sites[m.group(1)] = "X"
+    for l in (FX / "f7" / "RSSI_20261014_081953_5G.csv").read_text(encoding="utf-8-sig").splitlines()[1:]:
+        m = re.search(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#", l)
+        if m:
+            sites[m.group(1)] = "X"
+    fs, _ = HM.ekspor(t / "kpi", "2026-10-13", "2026-10-13", sites, t / "o", log=q)
+    wb = load_workbook(fs[0], read_only=True)
+
+    def lembar(nm):
+        r = list(wb[nm].values)
+        return pd.DataFrame(r[1:], columns=r[0])
+    t4, t5 = lembar("4G_TA"), lembar("5G_TA")
+    src = {r[0]: r[1] for r in wb["Source"].values}
+    wb.close()
+    for df, pre, b in ((t4, "L.RA.TA.UE.Index", b4), (t5, "N.RA.TA.UE.Index", b5)):
+        harap = HM.rata_ta(df, pre, b)
+        if "Average TA (m)" not in df or not (df["Average TA (m)"].astype(float).round(1) == harap.astype(float)).all() \
+                or df["Average TA (m)"].isna().all():
+            bad.append(f"kolom Average TA {pre}")
+    if "N.RA.TA.UE.Index15" not in t5 or not all(k in src for k in ("Average TA 4G", "Average TA 5G", "Catatan TA")) \
+            or "5G_TA_ZMG" not in src.get("Catatan TA", "") or "Index13–15" not in src.get("Average TA 5G", ""):
+        bad.append("Source / kolom mentah Index13–15")
+    km = {r["kpi_pmows"]: r for r in _csv.DictReader(open(ROOT / "data" / "kpi_map_pmows_prs.csv", encoding="utf-8-sig"))}
+    ex = km["Average TA (benar)"]["num_expr"]
+    if not ex.startswith("78*L.RA.TA.UE.Index0") or "76830*L.RA.TA.UE.Index11" not in ex \
+            or "156*L.RA.TA.UE.Index0" not in km["Average TA (meniru server)"]["num_expr"]:
+        bad.append("kpi_map Average TA (benar)")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"4G_TA {len(t4)} baris & 5G_TA {len(t5)} baris: kolom 'Average TA (m)' = Σ(bobot×bin)/Σbin berbobot; 5G "
+                    "Index13–15 tampil apa adanya (tidak dirata-rata); Source mencatat bobot + 5G_TA_ZMG salah (bobot LTE); "
+                    "Request 'Average TA (benar)' memakai bobot titik tengah bin LTE Index0–11 (versi server tetap pembanding)") \
+        if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_byne, g_harian, g_ekspor]
+    gates = [g_byne, g_harian, g_ekspor, g_ta]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

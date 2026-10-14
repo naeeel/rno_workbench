@@ -25,6 +25,32 @@ TA4 = [f"L.RA.TA.UE.Index{i}" for i in range(12)]
 TA5 = [f"N.RA.TA.UE.Index{i}" for i in range(16)]
 ASM = [f"L.CellSectorEQUIP.UL.RSSI.Avg.Ant{i}" for i in range(8)]
 DRV4, DRV5 = "L.Traffic.User.Avg", "N.User.RRCConn.Avg"
+#: F8-4 Average TA (m) = Σ(bobot_i × Index_i) / Σ Index_i (bin yang berbobot saja).
+#: 4G: titik tengah bin LTE Index0–11 (keputusan user 14 Okt).
+TA4_BOBOT = [78, 195, 390, 780, 1482, 2730, 5070, 10530, 22230, 41730, 65130, 76830]
+#: 5G: bobot NR dari user counter "NR_Average TA" (template 5G_TA_Dhika) Index0–12; Index13–15 tidak ada di definisi mana pun
+#: → tidak ikut dirata-rata, kolom mentahnya tetap tampil (dicatat di Source). "Average_TA (m)" di 5G_TA_ZMG memakai bobot
+#: LTE untuk counter NR → SALAH, tidak ditiru.
+TA5_BOBOT = [19.5, 78, 195, 390, 741, 1365, 2535, 5265, 11115, 22815, 44265, 79365, 100815]
+CATATAN_TA = [
+    ("Average TA 4G", "Σ(bobot×L.RA.TA.UE.Index_i)/ΣIndex_i, i = 0–11, bobot = titik tengah bin LTE (m): "
+                      + "; ".join(f"{b:g}" for b in TA4_BOBOT)),
+    ("Average TA 5G", "Σ(bobot×N.RA.TA.UE.Index_i)/ΣIndex_i, i = 0–12, bobot NR dari user counter 'NR_Average TA' "
+                      "(5G_TA_Dhika) (m): " + "; ".join(f"{b:g}" for b in TA5_BOBOT)
+                      + ". Index13–15 tidak ada di definisi mana pun → ditampilkan apa adanya, tidak ikut dirata-rata"),
+    ("Catatan TA", "'Average_TA (m)' di template 5G_TA_ZMG memakai bobot LTE untuk counter NR → salah, tidak ditiru"),
+]
+
+
+def rata_ta(df: pd.DataFrame, prefix: str, bobot: list[float]) -> pd.Series:
+    """Average TA (m) per baris dari kolom <prefix>0..n (NaN bila Σ bin berbobot = 0 / kolom tidak ada)."""
+    kol = [f"{prefix}{i}" for i in range(len(bobot)) if f"{prefix}{i}" in df]
+    if not kol:
+        return pd.Series(float("nan"), index=df.index)
+    n = df[kol].apply(pd.to_numeric, errors="coerce").fillna(0)
+    w = pd.Series({f"{prefix}{i}": b for i, b in enumerate(bobot)})[kol]
+    den = n.sum(axis=1)
+    return (n.mul(w, axis=1).sum(axis=1) / den).where(den > 0).round(1)
 
 RSSI4 = ["L.UL.Interference.Avg", "L.UL.Interference.Max", "L.UL.Interference.Min"]
 HARIAN_BH = "harian (report DAY, bukan BH)"
@@ -140,6 +166,10 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
                 if mode == RATA24:
                     df["waktu"] = pd.to_datetime(df["waktu"]).dt.normalize()
                 df = df.rename(columns={"tower": "Tower ID", "waktu": waktu, **NAMA_PRS[tech]})
+                if nama == "4G_TA":
+                    df["Average TA (m)"] = rata_ta(df, "L.RA.TA.UE.Index", TA4_BOBOT)
+                elif nama == "5G_TA":
+                    df["Average TA (m)"] = rata_ta(df, "N.RA.TA.UE.Index", TA5_BOBOT)
                 out[nama] = df
                 hilang = [c for c in cnt if c not in kol]
                 log(f"hygiene mentah {nama}: {len(df):,} baris, {df['Tower ID'].nunique()} site · {tech} {grain}"
@@ -237,7 +267,7 @@ def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, clu
                  ("Isi", "data mentah dari arsip KPI (PRS) — tanpa PASS/FAIL; bukan Hygiene Report format RNO"),
                  ("BH", "per cell per hari = jam dengan user terbanyak; kolom bh_driver = penentunya "
                         f"({DRV4} untuk 4G RSSI, {DRV4} cell 4G yang sama untuk ASM, {DRV5} untuk 5G RSSI)"),
-                 ("Site", "hanya site di Submission Plan / daftar; cluster dari plan, cadangan siteref")):
+                 ("Site", "hanya site di Submission Plan / daftar; cluster dari plan, cadangan siteref")) + tuple(CATATAN_TA):
         sm.append([a, b])
     sm.column_dimensions["A"].width, sm.column_dimensions["B"].width = 12, 120
     wb.save(path)

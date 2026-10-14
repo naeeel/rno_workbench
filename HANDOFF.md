@@ -90,6 +90,16 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - Fixture `tests/fixtures/f8/ZMG_Harian_IP69_Query_Result_*.zip|.xlsx` sintetis dari potongan berkas nyata 14 Okt (ASM, RSSI,
   5G RSSI nyata; 4G_TA/5G_TA bin buatan pada cell yang sama) — **ganti dengan tarikan ZMG_Harian asli begitu ada** (G8.3).
 
+### F8-4 Average TA (hygiene mentah & Request)
+- 4G: Σ(bobot×L.RA.TA.UE.Index_i)/ΣIndex_i, i = 0–11, bobot titik tengah bin LTE (m): 78; 195; 390; 780; 1482; 2730; 5070;
+  10530; 22230; 41730; 65130; 76830. Request "Average TA (benar)" (kpi_map) diganti ke bobot ini (dulu 156…76830 tanpa
+  Index11); "Average TA (meniru server)" tetap sebagai pembanding.
+- 5G: bobot NR dari user counter "NR_Average TA" (5G_TA_Dhika) untuk Index0–12: 19,5; 78; 195; 390; 741; 1365; 2535; 5265;
+  11115; 22815; 44265; 79365; 100815 m. Index13–15 tidak ada di definisi mana pun → kolom mentah tampil, tidak ikut
+  dirata-rata (dicatat di Source). "Average_TA (m)" di 5G_TA_ZMG memakai bobot LTE untuk counter NR → salah, tidak ditiru.
+- Hygiene mentah: kolom "Average TA (m)" di sheet 4G_TA & 5G_TA; Source memuat definisi bobot (G8.4). Request 5G belum ada
+  (Request membaca arsip 4G).
+
 ## F7 — aturan Workable 13 Okt (14 Okt 2026)
 ### F7-1 version control — lihat "Status singkat".
 ### F7-2 Workable per BAND SATUAN (sumber: konfirmasi PIC 13 Okt; alasan reject Submission Plan 13 Okt menyebut band satuan)
