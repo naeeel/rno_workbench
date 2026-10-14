@@ -126,6 +126,11 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   TQL/XML = satu berkas seperti biasa. Opsi **pecah per cluster** (checkbox di tab Tarik & samping tombol Hygiene mentah,
   setting `keluaran_per_cluster`, default OFF) → satu berkas per cluster seperti F6.
 
+### F7-8 koordinat_site & Closed_ (14 Okt)
+- `koordinat_site` = `D:/KERJA/reference/JaboSeq.xlsx;D:/KERJA/reference/Rinjani_Internal_Clean_List.rinjani_cache.csv`
+  (disetujui user; juga default di kode): 47.267 tower (JaboSeq 36.542 + Rinjani 10.725), site plan 13 Okt 20/21.
+- Closed_ = Admin/Doc tetap default ON sampai konfirmasi user.
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

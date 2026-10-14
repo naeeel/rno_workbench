@@ -50,7 +50,8 @@ DEFAULTS = {
     # F5 arsip KPI harian: inbox pagi → Parquet; mentah disimpan raw_hari, hourly dihapus setelah hourly_hari
     "inbox_dir": str(STATE / "inbox"), "kpi_archive": str(STATE / "kpi"), "raw_dir": str(STATE / "raw"),
     "hourly_penuh": "30", "hourly_hari": "90", "raw_hari": "30",   # hourly: penuh ≤30 hari, busy hour 31–90, lalu hapus
-    "koordinat_site": "",        # Request → neighbor: berkas Tower/Latitude/Longitude (mis. Complete_Site_Ref_All_Cluster.xlsx)
+    # Request → neighbor: berkas Tower/Lat/Long dipisah ';', berkas pertama didahulukan (disetujui user 14 Okt)
+    "koordinat_site": "D:/KERJA/reference/JaboSeq.xlsx;D:/KERJA/reference/Rinjani_Internal_Clean_List.rinjani_cache.csv",
     "l700_lb": "0",              # Workable: L700 (Band 28) dinilai sebagai LB — OFF sampai keputusan PIC
     "closed_admin": "1",         # Workable: SSH Tracker 'Closed_<kode>' = issue selesai → Admin/Doc (menunggu konfirmasi)
     "submission_plan": "",       # F6 D: Submission Plan harian (Site ID XL + Cluster) → Workable, hygiene mentah, TQL per cluster
