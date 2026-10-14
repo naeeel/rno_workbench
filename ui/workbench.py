@@ -2115,16 +2115,14 @@ class Workbench(tk.Tk):
         if not p:
             log.warning("pilih berkas remaining SSH dulu (tombol SSH Tracker… atau lewat tab Data)")
             return
-        arch = Path(self.s["archive"])
+        arch, kpi, cells = Path(self.s["archive"]), self.s.get("kpi_archive"), self.sr_cells
 
         def work():
             ssh, when = ST.read(p)
             rem = ST.remaining(ssh)
             sites = list(dict.fromkeys(ST.site_final(rem, snap)))
-            ada = set()
-            raw = WD.fetch(arch, tgl)
-            if not raw.empty:
-                ada = set(raw["site"])
+            ada, asal = WD.site_ber_kpi(arch, tgl, kpi, cells)      # F7-10: store bersama dulu, arsip lama cadangan
+            log.info("cek KPI %s dari %s", tgl, asal)
             perlu = [x for x in sites if x not in ada]
             zona = rem.assign(S=ST.site_final(rem, snap)).set_index("S")["Zone"].to_dict()
             hit = {}

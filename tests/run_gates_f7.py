@@ -369,12 +369,33 @@ def g_diagnosa():
                     "< 24 jam); run() jalur store kini ikut mencatat diagnosa") if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
+@gate("G7.10", "migrasi 4/…: cek site tanpa KPI (TQL remaining SSH) dari store = arsip lama")
+def g_site_kpi():
+    from core import workable_daily as WD
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    peta, _ = _arsip_ganda(t)
+    n = 0
+    for tgl in ("2026-09-27", "2026-09-28", "2026-09-29", "2026-09-30"):
+        a, sa = WD.site_ber_kpi(t / "lama", tgl)                       # kpi_root kosong → arsip lama
+        b, sb = WD.site_ber_kpi(t / "kosong", tgl, t / "kpi", peta)
+        n += len(a)
+        if a != b or (sa, sb) != ("arsip PMOWS lama", "store bersama") and tgl != "2026-09-30":
+            bad.append(f"{tgl}: lama {sorted(a)} ({sa}) ≠ store {sorted(b)} ({sb})")
+    c, sc = WD.site_ber_kpi(t / "lama", "2026-09-27", t / "kpi_kosong", peta)
+    if sc != "arsip PMOWS lama" or not c:
+        bad.append("cadangan arsip lama bila store tidak punya tanggal itu")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"{n} site×hari identik 27–30 Sep (store bila punya tanggal itu, selain itu arsip lama); UI 'TQL remaining "
+                    "SSH' memakai WD.site_ber_kpi") if not bad else ("FAIL", "; ".join(bad[:3]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

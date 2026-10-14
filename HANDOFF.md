@@ -136,6 +136,9 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   `run()` jalur store (dulu jalur store tanpa diagnosa); pesan & jumlah identik dengan arsip lama (G7.9, termasuk 29 Sep
   dipotong jam ≥ 12). Pesan "tanggal yang sudah ada" menggabungkan arsip lama + store.
 
+### F7-10 migrasi 4: cek site tanpa KPI (TQL remaining SSH) → store bersama
+- `workable_daily.site_ber_kpi()` (store bila punya tanggal itu, arsip lama cadangan); site×hari identik (G7.10).
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

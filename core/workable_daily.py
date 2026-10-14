@@ -383,6 +383,17 @@ def tanggal_tersedia_store(kpi_root, techs=("4G_XL", "4G_SF")) -> list[str]:
     return sorted({d.name[5:] for t in techs for d in r.glob(f"tech={t}/grain=*/date=*")})
 
 
+def site_ber_kpi(archive, tanggal: str, kpi_root=None, peta: pd.DataFrame | None = None) -> tuple[set, str]:
+    """[F7-10] Site yang sudah punya KPI daily 4G XL/SF pada tanggal itu → (set site, sumber). Store bersama dulu (bila
+    punya data tanggal itu), arsip PMOWS lama = cadangan transisi. Dipakai 'TQL remaining SSH' (site yang belum ada →
+    perlu ditarik)."""
+    if ada_store(kpi_root, tanggal):
+        raw = fetch_store(kpi_root, tanggal, peta)
+        return set(raw["site"].dropna()), "store bersama"
+    raw = fetch(Path(archive), tanggal)
+    return (set(raw["site"].dropna()) if not raw.empty else set()), "arsip PMOWS lama"
+
+
 def tanggal_tersedia(archive: Path, techs=("4G_XL", "4G_SF")) -> list[str]:
     """Tanggal 4G yang ada di arsip (dari nama partisi, tanpa membaca isi)."""
     if not Path(archive).exists():
