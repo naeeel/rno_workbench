@@ -59,7 +59,7 @@ RATA24 = "tanpa penentu BH (N.User.RRCConn.Avg tidak ada) - rata-rata 24 jam"
 #: sheet → percobaan berurutan (tech, grain, counter, mode). mode: None = apa adanya (TA) · nama counter = BH di view yang
 #: sama · "4G" = BH cell 4G · HARIAN_BH = cadangan nilai harian · RATA24 = cadangan rata-rata jam (tanpa counter user).
 #: Tarikan nyata 14 Okt: 4G_ASM_RSSI = DAY (ASM + RSSI harian), RSSI 5G = per jam tanpa counter user.
-SHEETS = {
+SHEETS_BH = {
     "4G_TA": [("4G", "1d", TA4, None)],
     "4G_ASM_BH": [("4G_SEQ", "1h", ASM, "4G"), ("4G_SEQ", "1d", ASM, HARIAN_BH)],
     "4G_RSSI_BH": [("4G", "1h", RSSI4, DRV4), ("4G", "1d", RSSI4, HARIAN_BH)],
@@ -67,6 +67,22 @@ SHEETS = {
     "5G_RSSI_BH": [("5G", "1h", ["N.UL.NI.Avg"], DRV5), ("5G", "1h", ["N.UL.NI.Avg"], RATA24),
                    ("5G", "1d", ["N.UL.NI.Avg"], HARIAN_BH)],
 }
+#: F8-5 (user 14 Okt): BH TIDAK diperlukan — RNO menerima data mentah sesuai grain tarikan (ZMG_Harian: 4G ASM/RSSI DAY,
+#: 5G RSSI HOUR). Logika BH tetap ada (SHEETS_BH, aktif bila BH_AKTIF = True), default mati.
+SHEETS_MENTAH = {
+    "4G_TA": [("4G", "1d", TA4, None)],
+    "4G_ASM": [("4G_SEQ", "1d", ASM, None)],
+    "4G_RSSI": [("4G", "1d", RSSI4, None)],
+    "5G_TA": [("5G", "1d", TA5, None)],
+    "5G_RSSI": [("5G", "1h", ["N.UL.NI.Avg"], None)],
+}
+BH_AKTIF = False
+SHEETS = SHEETS_MENTAH
+
+
+def lembar() -> dict:
+    """Definisi sheet aktif (mentah sesuai grain tarikan; BH hanya bila BH_AKTIF)."""
+    return SHEETS_BH if BH_AKTIF else SHEETS_MENTAH
 #: nama kolom identitas arsip → nama kolom hasil PRS
 NAMA_PRS = {
     "4G": {"ne": "eNodeB Name", "mode": "Cell FDD TDD Indication", "cell": "Cell Name", "local_cell": "LocalCell Id",
@@ -110,7 +126,7 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
 
         tgl = f"date >= DATE '{dari}' AND date <= DATE '{sampai}'"
         tgl_s = f"s.date >= DATE '{dari}' AND s.date <= DATE '{sampai}'"
-        for nama, coba in SHEETS.items():
+        for nama, coba in lembar().items():
             alasan = []
             for tech, grain, cnt, mode in coba:
                 v, kol = vw(tech, grain)
@@ -204,8 +220,8 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         df.insert(1, "Cluster", df["Tower ID"].map(cl))
     tanpa = pd.DataFrame([{"Tower ID": s, "Cluster": c,
                            **{nm: ("ada" if nm in data and (data[nm]["Tower ID"] == s).any() else "tidak ada data")
-                              for nm in SHEETS}} for s, c in cl.items()])
-    tanpa["Tanpa data"] = tanpa[list(SHEETS)].eq("tidak ada data").sum(axis=1)
+                              for nm in lembar()}} for s, c in cl.items()])
+    tanpa["Tanpa data"] = tanpa[list(lembar())].eq("tidak ada data").sum(axis=1)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     rentang = dari if dari == sampai else f"{dari}_{sampai}"
@@ -214,7 +230,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         p = out_dir / f"Hygiene_Mentah_{rentang}.xlsx"
         n_cl = len(set(cl.values()))
         _tulis(p, data, tanpa[tanpa["Tanpa data"] > 0], f"{n_cl} cluster (kolom Cluster)", dari, sampai)
-        n0 = int((tanpa["Tanpa data"] == len(SHEETS)).sum())
+        n0 = int((tanpa["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah: {len(tanpa)} site / {n_cl} cluster, {sum(len(x) for x in data.values()):,} baris → {p.name}"
             + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
         return [p], tanpa
@@ -224,7 +240,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         t = tanpa[tanpa["Cluster"] == c]
         _tulis(p, sh, t[t["Tanpa data"] > 0], c, dari, sampai)
         files.append(p)
-        n0 = int((t["Tanpa data"] == len(SHEETS)).sum())
+        n0 = int((t["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah {c}: {len(t)} site, {sum(len(x) for x in sh.values()):,} baris → {p.name}"
             + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
     return files, tanpa
@@ -237,7 +253,7 @@ def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, clu
     head_fill, head_font = PatternFill("solid", fgColor="1F3864"), Font(name="Arial", bold=True, color="FFFFFF", size=10)
     wb = Workbook()
     wb.remove(wb.active)
-    for nm in SHEETS:
+    for nm in lembar():
         df = sheets.get(nm)
         ws = wb.create_sheet(nm)
         if df is None:
@@ -265,7 +281,9 @@ def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, clu
     sm = wb.create_sheet("Source")
     for a, b in (("Cluster", cluster), ("Tanggal", f"{dari} s/d {sampai}"),
                  ("Isi", "data mentah dari arsip KPI (PRS) — tanpa PASS/FAIL; bukan Hygiene Report format RNO"),
-                 ("BH", "per cell per hari = jam dengan user terbanyak; kolom bh_driver = penentunya "
+                 ("Grain", "data mentah sesuai grain tarikan (ZMG_Harian: 4G_TA/4G_ASM/4G_RSSI/5G_TA harian, 5G_RSSI per jam)"
+                           if not BH_AKTIF else "BH aktif"),
+                 ("BH", "TIDAK aktif (F8-5)" if not BH_AKTIF else "per cell per hari = jam dengan user terbanyak; kolom bh_driver = penentunya "
                         f"({DRV4} untuk 4G RSSI, {DRV4} cell 4G yang sama untuk ASM, {DRV5} untuk 5G RSSI)"),
                  ("Site", "hanya site di Submission Plan / daftar; cluster dari plan, cadangan siteref")) + tuple(CATATAN_TA):
         sm.append([a, b])

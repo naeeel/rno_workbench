@@ -298,7 +298,7 @@ def g_keluaran():
     satu, tanpa = HM.ekspor(t / "kpi", "2026-10-13", "2026-10-13", sc, t / "a", log=q)
     pecah, _ = HM.ekspor(t / "kpi", "2026-10-13", "2026-10-13", sc, t / "b", log=q, pecah=True)
     wb = load_workbook(satu[0], read_only=True)
-    r = list(wb["4G_RSSI_BH"].values)
+    r = list(wb["4G_RSSI"].values)
     d = pd.DataFrame(r[1:], columns=r[0])
     st = list(wb["Site tanpa data"].values)
     wb.close()
@@ -309,7 +309,7 @@ def g_keluaran():
     if 'self.s.get("keluaran_per_cluster", "0") == "1"' not in src:
         bad.append("checkbox pecah per cluster default OFF tidak ditemukan")
     shutil.rmtree(t, ignore_errors=True)
-    return ("PASS", f"default 1 workbook (kolom Cluster, {d['Cluster'].nunique()} cluster di sheet 4G_RSSI_BH, site tanpa data "
+    return ("PASS", f"default 1 workbook (kolom Cluster, {d['Cluster'].nunique()} cluster di sheet 4G_RSSI, site tanpa data "
                     f"tercatat); opsi pecah → {len(pecah)} berkas untuk {n_cl} cluster; TQL/XML: checkbox 'pecah per cluster' "
                     f"default OFF (satu berkas), setting keluaran_per_cluster dipakai bersama tab Tarik & Workable")         if not bad else ("FAIL", "; ".join(bad))
 

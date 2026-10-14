@@ -32,8 +32,9 @@ Urutan kerja harian:
    centang *remaining SSH* untuk prioritas P1–P4/HOLD. Hasil xlsx: Priority · Legend · Source · Per band · Threshold.
    KPI Status H-1/H-2/H-3, PASS streak, Stabil (PASS ≥3 hari berturut; hari tanpa data = NO DATA). **Submission Plan…**
    (atau taruh di inbox) → tambahan sheet *Untuk Submission Plan* (urutan plan, siap tempel) dan *Beda plan vs app*.
-   **Hygiene mentah** → satu workbook dengan kolom Cluster (opsi *pecah per cluster*) (4G_TA · 4G_ASM_BH · 4G_RSSI_BH · 5G_TA · 5G_RSSI_BH, data
-   mentah tanpa PASS/FAIL, Tower ID + Cluster di depan, BH = jam user terbanyak per cell) untuk tanggal di kolom Tanggal,
+   **Hygiene mentah** → satu workbook dengan kolom Cluster (opsi *pecah per cluster*) (4G_TA · 4G_ASM · 4G_RSSI · 5G_TA · 5G_RSSI, data
+   mentah sesuai grain tarikan — 5G_RSSI per jam, lainnya harian — tanpa PASS/FAIL, Tower ID + Cluster di depan, kolom
+   Average TA (m) di 4G_TA/5G_TA) untuk tanggal di kolom Tanggal,
    site dari Submission Plan (cadangan daftar tab Tarik); site plan tanpa data tercatat di sheet *Site tanpa data*.
    Opsi "Closed_ = Admin/Doc" (default ON, menunggu konfirmasi): SSH Tracker `Closed_<kode>` dianggap issue selesai.
 7. **SSH** — Worklist → klik dua kali satu site → Buat draf → periksa tabel → Catat tinjauan.

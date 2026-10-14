@@ -338,6 +338,16 @@ def _prs_csv(path, report, kepala, rows):
 
 @gate("G6.4", "hygiene mentah per cluster: template terjadwal, ASM per sector equipment, BH per cell (bh_driver), satu Excel per cluster")
 def g_hygiene_mentah():
+    # F8-5: BH tidak aktif di app (data mentah sesuai grain tarikan); logikanya tetap diuji di sini dengan BH_AKTIF = True
+    from core import hygiene_mentah as _HM
+    _HM.BH_AKTIF = True
+    try:
+        return _g_hygiene_mentah()
+    finally:
+        _HM.BH_AKTIF = False
+
+
+def _g_hygiene_mentah():
     from datetime import date
     import pandas as pd
     from openpyxl import load_workbook
@@ -446,7 +456,7 @@ def g_hygiene_mentah():
             bad.append(f"{ket}: berkas {nama}")
             return
         wa = wbs[nama[0]]
-        if wa.sheetnames != list(HM.SHEETS) + ["Site tanpa data", "Source"]:
+        if wa.sheetnames != list(HM.lembar()) + ["Site tanpa data", "Source"]:
             bad.append(f"{ket}: sheet {wa.sheetnames}")
 
         def df(wb, sh):

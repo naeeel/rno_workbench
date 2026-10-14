@@ -100,6 +100,12 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - Hygiene mentah: kolom "Average TA (m)" di sheet 4G_TA & 5G_TA; Source memuat definisi bobot (G8.4). Request 5G belum ada
   (Request membaca arsip 4G).
 
+### F8-5 BH tidak aktif; hygiene mentah sesuai grain tarikan
+- RNO menerima data mentah sesuai grain tarikan (ZMG_Harian: 4G_TA/4G_ASM/4G_RSSI/5G_TA harian, 5G_RSSI per jam) → sheet
+  hygiene mentah 4G_TA · 4G_ASM · 4G_RSSI · 5G_TA · 5G_RSSI tanpa label/kolom BH. Logika BH tetap ada (`SHEETS_BH`, aktif bila
+  `hygiene_mentah.BH_AKTIF = True`; diuji G6.4), default mati (G8.5).
+- **Dihapus dari daftar tunggu: tarikan hourly untuk BH** (tidak diperlukan).
+
 ## F7 — aturan Workable 13 Okt (14 Okt 2026)
 ### F7-1 version control — lihat "Status singkat".
 ### F7-2 Workable per BAND SATUAN (sumber: konfirmasi PIC 13 Okt; alasan reject Submission Plan 13 Okt menyebut band satuan)
@@ -144,7 +150,7 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   user → PRS_QUERY, kini masuk arsip 5G 1h (inbox & tab Data); nama report cap waktu dibuang → `RSSI_5G`.
 - Hygiene mentah: cadangan bila BH per jam belum ada — ASM / 4G RSSI harian (`bh_driver` = "harian (report DAY, bukan
   BH)"), 5G RSSI rata-rata 24 jam per cell ("tanpa penentu BH"). Plan 13 Okt: ASM 20/21 site, 4G RSSI 21/21, 5G 17/21.
-  G6.4 memakai potongan berkas nyata (`tests/fixtures/f7`); bagian BH per jam tetap sintetis sampai ada tarikan hourly.
+  G6.4 memakai potongan berkas nyata (`tests/fixtures/f7`); bagian BH per jam tetap sintetis (BH tidak aktif sejak F8-5; tidak menunggu tarikan hourly).
 - Master Tracker 14 Okt dimuat (36.876 baris, 4.310 site ZMG / 141 cluster; diff vs 13 Okt: MOCN Status 8, Actual MOCN Date
   9, Cell Status 4G 482 / 5G 203). **Folder pantau (`tracker_watch`) kosong** → isi lewat tab Tracker "Folder pantau…"
   (mis. D:\KERJA\DOWNLOAD) supaya Tracker baru dikenali otomatis.
@@ -266,7 +272,7 @@ berturut; hari tanpa data = NO DATA (10 Okt kosong di fixture). Uji: 36 site ber
   akan saling menimpa), `lc_id` = join ke cell 4G, kolom cell kosong (kompaksi butuh). Kompaksi > 30 hari: ASM diringkas
   ke BH cell 4G yang sama (`bh_driver = 'L.Traffic.User.Avg (cell 4G)'`), 5G RSSI dengan N.User.RRCConn.Avg.
 - Ekspor: tombol Workable **Hygiene mentah per cluster** (tanggal = kolom Tanggal) → `<harian_out>/hygiene_mentah/<tgl>/
-  Hygiene_Mentah_<cluster>_<tgl>.xlsx`, sheet 4G_TA · 4G_ASM_BH · 4G_RSSI_BH · 5G_TA · 5G_RSSI_BH (Tower ID + Cluster di
+  Hygiene_Mentah_<cluster>_<tgl>.xlsx`, sheet (F8-5: 4G_TA · 4G_ASM · 4G_RSSI · 5G_TA · 5G_RSSI, tanpa BH; dulu …_BH) (Tower ID + Cluster di
   depan, kolom seperti hasil PRS, bh_driver) · Site tanpa data · Source. Hanya site plan/daftar.
 - Proyeksi disk: LINGKUP + ASM (163.591 objek × 24 × 8), 5G TA/RSSI (**40.000 cell 5G = DUGAAN**); sebelum ada tarikan,
   byte/counter = rata-rata yang sudah terukur (label "perkiraan"). Uji sintetis: ASM tetap ±4,4 GB (30 hari penuh + BH).

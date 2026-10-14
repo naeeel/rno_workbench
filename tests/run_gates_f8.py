@@ -210,12 +210,52 @@ def g_ta():
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G8.5", "Hygiene mentah sesuai grain tarikan: 4G_ASM/4G_RSSI harian, 5G_RSSI per jam, tanpa label/kolom BH (logika BH ada, tidak aktif)")
+def g_mentah():
+    import pandas as pd
+    from openpyxl import load_workbook
+    from core import arsip_kpi as A, hygiene_mentah as HM
+    bad = []
+    if HM.BH_AKTIF or list(HM.lembar()) != ["4G_TA", "4G_ASM", "4G_RSSI", "5G_TA", "5G_RSSI"] or not HM.SHEETS_BH:
+        bad.append(f"definisi sheet: {list(HM.lembar())}")
+    t = Path(tempfile.mkdtemp())
+    A.ingest(next((FX / "f8").glob("ZMG_Harian_IP69_*.xlsx")), t / "kpi", log=q)
+    sites = {}
+    for f in (FX / "f7").glob("*.csv"):
+        for l in f.read_text(encoding="utf-8-sig").splitlines():
+            m = re.search(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#", l)
+            if m:
+                sites[m.group(1)] = "X"
+    fs, _ = HM.ekspor(t / "kpi", "2026-10-13", "2026-10-13", sites, t / "o", log=q)
+    wb = load_workbook(fs[0], read_only=True)
+    nama = wb.sheetnames
+
+    def lembar(nm):
+        r = list(wb[nm].values)
+        return pd.DataFrame(r[1:], columns=r[0])
+    d = {nm: lembar(nm) for nm in ("4G_ASM", "4G_RSSI", "5G_RSSI")}
+    src = {r[0]: r[1] for r in wb["Source"].values}
+    wb.close()
+    if nama[:5] != ["4G_TA", "4G_ASM", "4G_RSSI", "5G_TA", "5G_RSSI"] or any("BH" in n for n in nama):
+        bad.append(f"sheet {nama}")
+    if any("bh_driver" in x.columns for x in d.values()) or "Date" not in d["4G_ASM"] or "Date" not in d["4G_RSSI"] \
+            or "Start Time" not in d["5G_RSSI"]:
+        bad.append("kolom grain / bh_driver")
+    jam = d["5G_RSSI"].groupby("Cell Name")["Start Time"].nunique()
+    if jam.empty or (jam != 24).any() or "TIDAK aktif" not in str(src.get("BH")):
+        bad.append(f"5G_RSSI per jam {jam.to_dict()} / Source BH {src.get('BH')}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"sheet {', '.join(nama[:5])}: 4G_ASM {len(d['4G_ASM'])} & 4G_RSSI {len(d['4G_RSSI'])} baris harian, 5G_RSSI "
+                    f"{len(d['5G_RSSI'])} baris = 24 jam per cell; tanpa bh_driver; Source 'BH TIDAK aktif'; logika BH tetap ada "
+                    "(SHEETS_BH, diuji G6.4 dengan BH_AKTIF)") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_byne, g_harian, g_ekspor, g_ta]
+    gates = [g_byne, g_harian, g_ekspor, g_ta, g_mentah]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
