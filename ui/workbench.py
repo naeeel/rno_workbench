@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 STATE = Path(os.environ.get("RNO_WORKBENCH_STATE", ROOT / "state"))
 os.environ.setdefault("RNO_WORKBENCH_STATE", str(STATE / "app_gui"))
 SETTINGS = STATE / "workbench_settings.json"
-APP_VERSION = "0.14-F7"
+APP_VERSION = "0.15-F8"
 FONT, MONO = ("Segoe UI", 9), ("Consolas", 9)
 
 from core import runtime  # noqa: E402
@@ -54,6 +54,7 @@ DEFAULTS = {
     "koordinat_site": "D:/KERJA/reference/JaboSeq.xlsx;D:/KERJA/reference/Rinjani_Internal_Clean_List.rinjani_cache.csv",
     "l700_lb": "0",              # Workable: L700 (Band 28) dinilai sebagai LB — OFF sampai keputusan PIC
     "closed_admin": "1",         # Workable: SSH Tracker 'Closed_<kode>' = issue selesai → Admin/Doc (menunggu konfirmasi)
+    "template_terjadwal_lain": "",  # F8-6: template lain yang memang dijadwalkan di PRS (dipisah koma) → ikut proyeksi disk
     "tulis_arsip_lama": "0",     # F7-14: penulisan ganda ke arsip PMOWS lama dihentikan ("1" = saklar rollback darurat)
     "submission_plan": "",       # F6 D: Submission Plan harian (Site ID XL + Cluster) → Workable, hygiene mentah, TQL per cluster
 }
@@ -1204,29 +1205,33 @@ class Workbench(tk.Tk):
         akhir = max((r["waktu_masuk"] for r in kat), default="")
         tot, pakai, bebas = A.disk(root)
         wn = self.s.get("wholenet") if A.nr_siap(self.s.get("wholenet")) else None   # NR dibaca di latar (start)
-        if wn is None and not getattr(self, "_nr_hangat", False):
+        _wd = Path(self.s.get("wholenet") or "")
+        if wn is None and not getattr(self, "_nr_hangat", False) and _wd.is_dir() and any(_wd.glob("NR_*.csv")):
             self._nr_hangat = True
             import threading
             threading.Thread(target=lambda: (A.hitung_nr(self.s.get("wholenet")), self.ui(self._inbox_label)),
                              daemon=True).start()
-        pj = A.proyeksi(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), wn) if kat else {}
-        d, h = pj.get(("4G", "1d"), {}), pj.get(("4G", "1h"), {})
-        d = {} if d.get("perkiraan") else d
-        h = {} if h.get("perkiraan") else h
-        # F6 E: data hygiene mentah (ASM per jam → BH, 5G TA harian, 5G RSSI per jam → BH)
-        hy = [(k, pj[k]) for k in (("4G_SEQ", "1h"), ("5G", "1d"), ("5G", "1h")) if k in pj]
-        hy_tetap = sum(v.get("gb_tetap", 0) for _, v in hy)       # hourly: keadaan tetap (penuh + BH)
-        hy_bulan = sum(v.get("gb_bulan", 0) for _, v in hy)       # daily: bertambah per bulan
-        kira = any(v.get("perkiraan") or v.get("dugaan") for _, v in hy)
-        bulan = d.get("gb_bulan", 0)
-        teks_pj = ("proyeksi (ukuran nyata × lingkup penuh): "
-                   + (f"daily all network {bulan:.1f} GB/bulan" if d else "daily belum ada data")
-                   + (f" · hourly IP197 tetap {h['gb_tetap']:.1f} GB ({self.s['hourly_penuh']} hari penuh + BH s/d "
-                      f"{self.s['hourly_hari']} hari)" if "gb_tetap" in h else " · hourly belum ada data")
-                   + (f" · hygiene mentah: ASM + 5G RSSI per jam tetap {hy_tetap:.1f} GB, 5G TA {hy_bulan:.2f} GB/bulan"
-                      + (" (perkiraan/dugaan — belum ada tarikan)" if kira else "") if hy else "")
-                   + (f" · 5G: {pj[('5G', '1h')]['sumber']}" if pj.get(("5G", "1h"), {}).get("sumber") else "")
-                   )
+        from core.prs import scheduled as SC
+        tg, _ = SC.tugas_terjadwal([x.strip() for x in self.s.get("template_terjadwal_lain", "").split(",")])
+        lte_ok = A.lte_siap(self.s.get("wholenet"))
+        if not lte_ok and not getattr(self, "_lte_hangat", False) and _wd.is_dir() and any(_wd.glob("LTE_*.csv")):
+            # LTE ±370 MB → hitung di latar sekali (hanya bila berkasnya ada)
+            self._lte_hangat = True
+            import threading
+            threading.Thread(target=lambda: (A.hitung_lte(self.s.get("wholenet")), self.ui(self._inbox_label)),
+                             daemon=True).start()
+        pj = A.proyeksi(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), wn, tugas=tg, lte=lte_ok)
+        # F8-6: proyeksi = tugas terjadwal nyata (ZMG_Harian pagi + 4G_Workable_Daily sore + template_terjadwal_lain)
+        tk = sorted((k, v) for k, v in pj.items() if v.get("tugas") and "gb_hari" in v)
+        bulan = sum(v.get("gb_bulan", 0) for _, v in tk)
+        tetap = sum(v.get("gb_tetap", 0) for _, v in tk)
+        kira = [f"{k[0]} {k[1]}" for k, v in tk if v.get("perkiraan") or v.get("dugaan")]
+        teks_pj = ("proyeksi tugas terjadwal (ZMG_Harian pagi + 4G_Workable_Daily sore): "
+                   + " · ".join(f"{k[0]} {k[1]} {v['counter']} counter × {v['lingkup']:,} obj → "
+                                + (f"{v['gb_bulan']:.2f} GB/bulan" if "gb_bulan" in v else f"tetap {v['gb_tetap']:.2f} GB")
+                                for k, v in tk)
+                   + f" · total ±{bulan:.1f} GB/bulan + {tetap:.1f} GB tetap"
+                   + (f" (perkiraan/dugaan: {', '.join(kira)})" if kira else ""))
         kd = A.ketahanan_disk(root, int(self.s["hourly_penuh"]), int(self.s["hourly_hari"]), pj=pj, wholenet=wn)
         bahaya = kd["bebas"] < A.DISK_MIN_GB or kd["bebas"] < kd["kebutuhan"]
         teks_pj += ("\n" + f"disk: kebutuhan {kd['hari']} hari ke depan {kd['kebutuhan']:.1f} GB · "
@@ -1289,7 +1294,10 @@ class Workbench(tk.Tk):
             A.kompaksi(s["kpi_archive"], penuh=int(s["hourly_penuh"]), simpan=int(s["hourly_hari"]), log=log.info, cancel=c)
             if s.get("tulis_arsip_lama", "0") != "1" and not (Path(s["archive"]) / "_READONLY.txt").exists():
                 A.kunci_arsip_lama(s["archive"], log=log.info)      # F7-14: read-only, tidak dihapus
-            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]), wholenet=s.get("wholenet"))
+            from core.prs import scheduled as SC
+            tg, _ = SC.tugas_terjadwal([x.strip() for x in s.get("template_terjadwal_lain", "").split(",")])
+            w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]), wholenet=s.get("wholenet"),
+                                  tugas=tg)
             if w:
                 log.warning(w)
             n = len(self._inbox_files(s["inbox_dir"]))

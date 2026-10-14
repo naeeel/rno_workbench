@@ -166,6 +166,28 @@ WORKABLE_DIR = ROOT / "data" / "prs_templates"
 TUGAS = {"ZMG_Harian": "pagi", "4G_Workable_Daily": "sore"}      # dijadwalkan (dasar proyeksi disk F8-6)
 
 
+_OBJ_TECH = {"LTECell": "4G", "CellSEqm": "4G_SEQ", "NRCell": "5G"}
+
+
+def tugas_terjadwal(lain=()) -> tuple[dict, list[str]]:
+    """[F8-6] Counter per (tech, grain) dari XML tugas yang BENAR-BENAR dijadwalkan: ZMG_Harian (pagi) + 4G_Workable_Daily
+    (sore) + `lain` (nama template lain yang dijadwalkan, mis. dari setting). Per IP isinya sama → IP69 dipakai sebagai acuan
+    (jumlah objek seluruh jaringan dihitung terpisah). → ({(tech, grain): counter}, ["nama: sub-report grain counter", …])."""
+    out: dict = {}
+    ket = []
+    for nama in list(TUGAS) + [x for x in lain if x and x not in TUGAS]:
+        f = next((d / f"{nama}_IP69.xml" for d in (OUT, WORKABLE_DIR) if (d / f"{nama}_IP69.xml").exists()), None)
+        if f is None:
+            ket.append(f"{nama}: XML tidak ditemukan — tidak dihitung")
+            continue
+        for s in _sheets(f.read_text(encoding="utf-8")):
+            k = (_OBJ_TECH.get(s["obj"], s["obj"]), "1h" if s["grain"] == "HOUR" else "1d")
+            n = len(s["sys"]) + len(s["usr"])
+            out[k] = out.get(k, 0) + n
+            ket.append(f"{nama}/{s['nama']}: {k[0]} {k[1]} {n} counter")
+    return out, ket
+
+
 def _sheets(text: str) -> list[dict]:
     import xml.etree.ElementTree as ET
     out = []

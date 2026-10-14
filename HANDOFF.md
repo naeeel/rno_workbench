@@ -8,7 +8,8 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 > cloud tersedia, gabungkan ke sini** (jangan dua berkas).
 
 ## Status singkat
-- Versi app: **0.14-F7** (`ui/workbench.py: APP_VERSION`), 14 Okt 2026 — F7: Workable per band satuan (PIC 13 Okt) + Avail stable, availability dari template Workable, tarikan nyata ASM/RSSI 4G/5G, peringatan disk 60 hari, proyeksi 5G dari whole-network, keluaran satu workbook, **migrasi arsip PMOWS lama selesai** (store bersama satu-satunya tujuan tulis; arsip lama read-only). Lihat bagian "F7".
+- Versi app: **0.15-F8** (`ui/workbench.py: APP_VERSION`), 14 Okt 2026 — F8: template PRS by NE (bukan custom view OSS), template harian utama ZMG_Harian (pagi) + 4G_Workable_Daily (sore), ekspor PRS zip-CSV/xlsx per sub-report, Average TA 4G/5G, hygiene mentah sesuai grain (BH tidak aktif), proyeksi disk dari tugas nyata. Lihat "F8".
+- 0.14-F7: Workable per band satuan (PIC 13 Okt) + Avail stable, availability dari template Workable, tarikan nyata ASM/RSSI 4G/5G, peringatan disk 60 hari, proyeksi 5G dari whole-network, keluaran satu workbook, **migrasi arsip PMOWS lama selesai** (store bersama satu-satunya tujuan tulis; arsip lama read-only). Lihat bagian "F7".
 - 0.13-F6: bug hygiene SSH Tracker (Open_/Closed_),
   Workable multi-hari, Submission Plan, migrasi bertahap ke store bersama (Workable + draf SSH), data hygiene mentah per
   cluster, TQL/XML per cluster. Lihat bagian "F6" di bawah.
@@ -34,6 +35,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f5.py` | 8 | G5.6 | 0 |
 | `tests/run_gates_f6.py` | 7 | – | 0 |
 | `tests/run_gates_f7.py` | 11 | – | 0 |
+| `tests/run_gates_f8.py` | 6 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -105,6 +107,22 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   hygiene mentah 4G_TA · 4G_ASM · 4G_RSSI · 5G_TA · 5G_RSSI tanpa label/kolom BH. Logika BH tetap ada (`SHEETS_BH`, aktif bila
   `hygiene_mentah.BH_AKTIF = True`; diuji G6.4), default mati (G8.5).
 - **Dihapus dari daftar tunggu: tarikan hourly untuk BH** (tidak diperlukan).
+
+### F8-6 proyeksi disk dari tugas nyata
+- `scheduled.tugas_terjadwal()`: counter per (tech, grain) dibaca dari XML tugas yang benar-benar dijadwalkan — ZMG_Harian
+  (pagi) + 4G_Workable_Daily (sore) + setting `template_terjadwal_lain` (nama template lain yang memang dijadwalkan, dipisah
+  koma; default kosong). Template yang tidak dijadwalkan (4G_KPI_Daily, Hourly_Core, ASM per jam, …) TIDAK dihitung.
+- Objek: 4G dari whole-network LTE (`arsip_kpi.hitung_lte`, ±5 s, dihitung di latar & di-cache hanya bila berkas LTE/NR ada — G2.9 sekali gagal diam-diam di bawah beban suite penuh sebelum syarat ini), 5G dari NR, ASM dari tarikan
+  diarsip. Tugas dihitung walau belum pernah diarsip (byte/counter perkiraan).
+- Laptop 14 Okt: 4G harian 44 counter (ZMG 4G_TA 12 + 4G_RSSI 3 + Workable 29) × 344.221 cell = 1,63 GB/bulan · 4G_SEQ harian
+  8 × 326.067 = 0,14 GB/bulan · 5G harian 16 × 66.543 = 0,07 GB/bulan (perkiraan) · 5G per jam 1 × 66.543 = tetap 0,07 GB →
+  **±1,8 GB/bulan + 0,07 GB tetap; sisa D: 53,3 GB, kebutuhan 60 hari 3,8 GB, cukup ±866 hari** (G8.6).
+
+### Menunggu dari user (F8)
+1. Impor ZMG_Harian_IP69/197 + 4G_Workable_Daily_IP69/197 ke PRS dan jadwalkan (pilih semua NE); kirim tarikan ZMG_Harian
+   asli (zip atau xlsx) untuk mengganti fixture sintetis G8.3.
+2. Bila ada template lain yang dijadwalkan, isi setting `template_terjadwal_lain`.
+3. Konfirmasi Closed_ = Admin/Doc; keputusan PIC L700; G5.6. (Grup view per IP dan tarikan hourly untuk BH: dihapus.)
 
 ## F7 — aturan Workable 13 Okt (14 Okt 2026)
 ### F7-1 version control — lihat "Status singkat".

@@ -250,12 +250,45 @@ def g_mentah():
                     "(SHEETS_BH, diuji G6.4 dengan BH_AKTIF)") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G8.6", "Proyeksi disk dari tugas nyata (ZMG_Harian pagi + 4G_Workable_Daily sore + template lain yang dijadwalkan)")
+def g_proyeksi():
+    from core import arsip_kpi as A
+    from core.prs import scheduled as S
+    bad = []
+    tg, ket = S.tugas_terjadwal()
+    harap = {("4G", "1d"): 12 + 3 + 29, ("4G_SEQ", "1d"): 8, ("5G", "1d"): 16, ("5G", "1h"): 1}
+    if tg != harap:
+        bad.append(f"counter tugas {tg}")
+    tg2, _ = S.tugas_terjadwal(["4G_KPI_Hourly_Core"])
+    if tg2.get(("4G", "1h")) != 31:
+        bad.append("template lain yang dijadwalkan tidak ikut")
+    t = Path(tempfile.mkdtemp())
+    wn = t / "wn"
+    wn.mkdir()
+    for f in FX.glob("*_Cell_WholeNet*.csv"):
+        shutil.copy(f, wn / f.name)
+    pj = A.proyeksi(t / "kpi", 30, 90, wn, tugas=tg)
+    kunci = {k for k, v in pj.items() if v.get("tugas")}
+    l4, l5 = A.hitung_lte(wn), A.hitung_nr(wn)
+    if kunci != set(harap) or ("4G", "1h") in kunci or pj[("4G", "1d")]["counter"] != 44 \
+            or pj[("4G", "1d")]["lingkup"] != l4["cell"] or pj[("5G", "1h")]["lingkup"] != l5["cell"]:
+        bad.append(f"proyeksi: {sorted(kunci)} {pj.get(('4G', '1d'))}")
+    k1 = A.ketahanan_disk(t / "kpi", pj=pj)
+    if not k1["n_sumber"] or k1["kebutuhan"] <= 0:
+        bad.append("ketahanan disk tidak memakai tugas terjadwal (belum diarsip)")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"tugas: 4G harian 44 counter (ZMG 4G_TA 12 + 4G_RSSI 3 + Workable 29), 4G_SEQ harian 8, 5G harian 16, 5G per "
+                    f"jam 1; objek dari whole-network (LTE {l4['cell']:,} / NR {l5['cell']:,} cell di fixture); template tidak "
+                    "terjadwal (4G_KPI_Hourly_Core, ASM per jam, …) tidak dihitung kecuali didaftarkan") \
+        if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_byne, g_harian, g_ekspor, g_ta, g_mentah]
+    gates = [g_byne, g_harian, g_ekspor, g_ta, g_mentah, g_proyeksi]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

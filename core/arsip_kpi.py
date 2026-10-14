@@ -970,16 +970,18 @@ DISK_HARI, DISK_MIN_GB = 60, 10.0
 
 
 def ketahanan_disk(root, penuh: int = 30, simpan: int = 90, hari: int = DISK_HARI, pj: dict | None = None,
-                   wholenet=None) -> dict:
+                   wholenet=None, tugas: dict | None = None) -> dict:
     """Kebutuhan GB untuk `hari` ke depan dan perkiraan berapa hari sisa disk cukup. Hanya tech/grain yang benar-benar
     diarsip (proyeksi bukan 'perkiraan'): daily bertambah gb_hari per hari; hourly bertambah gb_hari per hari sampai
     keadaan tetap gb_tetap (dikurangi ukuran sekarang), lalu berhenti tumbuh (retensi)."""
     tot, pakai, bebas = disk(root)
-    pj = proyeksi(root, penuh, simpan, wholenet) if pj is None else pj
+    pj = proyeksi(root, penuh, simpan, wholenet, tugas) if pj is None else pj
     uk = ukuran(root) if Path(root).exists() else {}
     laju = []                                            # (GB per hari, sisa kapasitas sampai keadaan tetap | None)
     for k, v in pj.items():
-        if v.get("perkiraan") or "gb_hari" not in v:
+        # F8-6: tugas terjadwal nyata dihitung walau belum pernah diarsip (perkiraan byte/counter); tanpa daftar tugas:
+        # hanya yang sudah diarsip (F7)
+        if "gb_hari" not in v or (v.get("perkiraan") and not v.get("tugas")):
             continue
         if "gb_bulan" in v:
             laju.append((v["gb_hari"], None))
@@ -999,8 +1001,9 @@ def ketahanan_disk(root, penuh: int = 30, simpan: int = 90, hari: int = DISK_HAR
                 laju_hari=sum(r for r, cap in laju if cap is None or cap > 0), n_sumber=len(laju))
 
 
-def peringatan_disk(root, penuh: int = 30, simpan: int = 90, hari: int = DISK_HARI, wholenet=None) -> str | None:
-    k = ketahanan_disk(root, penuh, simpan, hari, wholenet=wholenet)
+def peringatan_disk(root, penuh: int = 30, simpan: int = 90, hari: int = DISK_HARI, wholenet=None,
+                    tugas: dict | None = None) -> str | None:
+    k = ketahanan_disk(root, penuh, simpan, hari, wholenet=wholenet, tugas=tugas)
     if k["bebas"] < DISK_MIN_GB or k["bebas"] < k["kebutuhan"]:
         return (f"WARNING disk arsip {Path(root).anchor or root}: sisa {k['bebas']:.1f} GB < "
                 + (f"{DISK_MIN_GB:g} GB" if k["bebas"] < DISK_MIN_GB else
@@ -1045,6 +1048,40 @@ def hitung_nr(wholenet_dir) -> dict | None:
     return dict(cell=sum(c for c, _ in per.values()), gnodeb=sum(g for _, g in per.values()), per_ip=per) if per else None
 
 
+_LTE_CACHE: dict = {}
+
+
+def hitung_lte(wholenet_dir) -> dict | None:
+    """[F8-6] Cell 4G dari LTE_Cell_WholeNet*.csv (per IP) — di-cache per (berkas, mtime); berkas ±190 MB → panggil di latar."""
+    if not wholenet_dir or not Path(wholenet_dir).is_dir():
+        return None
+    fs = sorted(f for f in Path(wholenet_dir).glob("*.csv") if re.match(r"LTE_", f.name, re.I))
+    if not fs:
+        return None
+    key = tuple((str(f), f.stat().st_mtime) for f in fs)
+    if key not in _LTE_CACHE:
+        from core.prs import xml_builder as B
+        per = {}
+        for f in fs:
+            try:
+                e = B.load_export(f)
+            except (ValueError, OSError):
+                continue
+            if e.tech == "4G":
+                per[e.ip or f.stem] = (len(e.rows), len({r[0] for r in e.rows}))
+        _LTE_CACHE.clear()
+        _LTE_CACHE[key] = per
+    per = _LTE_CACHE[key]
+    return dict(cell=sum(c for c, _ in per.values()), enodeb=sum(g for _, g in per.values()), per_ip=per) if per else None
+
+
+def lte_siap(wholenet_dir) -> bool:
+    if not wholenet_dir or not Path(wholenet_dir).is_dir():
+        return False
+    fs = sorted(f for f in Path(wholenet_dir).glob("*.csv") if re.match(r"LTE_", f.name, re.I))
+    return bool(fs) and tuple((str(f), f.stat().st_mtime) for f in fs) in _LTE_CACHE
+
+
 def nr_siap(wholenet_dir) -> bool:
     """hitung_nr sudah di-cache untuk berkas NR yang ada (aman dipanggil di thread UI)."""
     if not wholenet_dir or not Path(wholenet_dir).is_dir():
@@ -1053,9 +1090,20 @@ def nr_siap(wholenet_dir) -> bool:
     return bool(fs) and tuple((str(f), f.stat().st_mtime) for f in fs) in _NR_CACHE
 
 
-def lingkup(root, wholenet_dir=None) -> tuple[dict, set, dict]:
-    """(lingkup proyeksi {(tech, grain): (objek, baris/hari, counter)}, kunci yang masih dugaan, keterangan sumber)."""
+def lingkup(root, wholenet_dir=None, tugas: dict | None = None, lte: bool = True) -> tuple[dict, set, dict]:
+    """(lingkup proyeksi {(tech, grain): (objek, baris/hari, counter)}, kunci yang masih dugaan, keterangan sumber).
+    F8-6: tugas = {(tech, grain): counter} dari XML yang benar-benar dijadwalkan (scheduled.tugas_terjadwal) → HANYA kunci itu
+    yang diproyeksikan, counter dari template; objek: 4G dari whole-network LTE (lte=True & sudah/boleh dihitung), 5G dari
+    NR, ASM dari tarikan yang diarsip; selain itu cadangan LINGKUP (dugaan). tugas=None → semua kunci LINGKUP (perilaku F7)."""
     lk, dug, ket = dict(LINGKUP), set(LINGKUP_DUGAAN), {}
+    if lte:
+        l4 = hitung_lte(wholenet_dir)
+        if l4:
+            for g in ("1d", "1h"):
+                _, j, n = LINGKUP[("4G", g)]
+                lk[("4G", g)] = (l4["cell"], j, n)
+            ket[("4G", "1d")] = ket[("4G", "1h")] = (f"{l4['cell']:,} cell / {l4['enodeb']:,} eNodeB dari whole-network LTE ("
+                    + ", ".join(f"IP{ip} {c:,}" for ip, (c, _) in sorted(l4["per_ip"].items())) + ")")
     nr = hitung_nr(wholenet_dir)
     if nr:
         for g in ("1d", "1h"):
@@ -1072,14 +1120,18 @@ def lingkup(root, wholenet_dir=None) -> tuple[dict, set, dict]:
             lk[("4G_SEQ", "1d")] = (n, 1, 8)
             dug.discard(("4G_SEQ", "1d"))
             ket[("4G_SEQ", "1d")] = f"{n:,} objek ASM (sector equipment) dari tarikan {akhir}"
+    if tugas is not None:
+        lk = {k: (lk.get(k, (LINGKUP.get(("4G", k[1]), (0, 1, 0))[0], 24 if k[1] == "1h" else 1, 0))[0],
+                  24 if k[1] == "1h" else 1, n) for k, n in tugas.items()}
+        dug = {k for k in dug if k in lk}
     return lk, dug, ket
 
 
-def proyeksi(root, penuh: int = 30, simpan: int = 90, wholenet=None) -> dict:
+def proyeksi(root, penuh: int = 30, simpan: int = 90, wholenet=None, tugas: dict | None = None, lte: bool = True) -> dict:
     """Byte per counter per baris dari batch yang benar-benar diarsip (per tech, grain) × lingkup penuh (lingkup(): 5G dari
     whole-network). → {(tech, grain): dict(b_counter, gb_hari, gb_bulan | gb_tetap, perkiraan, dugaan, lingkup, sumber)}.
     Hourly = keadaan tetap 'penuh' hari utuh + sisa hari busy hour (≈ 1/24 baris)."""
-    lk, dug, ket = lingkup(root, wholenet)
+    lk, dug, ket = lingkup(root, wholenet, tugas, lte)
     out = {}
     agg: dict = {}
     for r in katalog(root):
@@ -1104,7 +1156,7 @@ def proyeksi(root, penuh: int = 30, simpan: int = 90, wholenet=None) -> dict:
             cell, jam, cnt = lk[k]
             gb_hari = cell * jam * cnt * b / 1e9
             d = dict(b_counter=b, gb_hari=gb_hari, perkiraan=not v, dugaan=k in dug, lingkup=cell,
-                     sumber=ket.get(k, ""))
+                     sumber=ket.get(k, ""), tugas=tugas is not None, counter=cnt)
             if k[1] == "1d":
                 d["gb_bulan"] = gb_hari * 30
             else:
