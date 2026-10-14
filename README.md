@@ -43,8 +43,11 @@ Urutan kerja harian:
 
 Arsip KPI (`kpi_archive`, default `state/kpi`): PRS dan PMOWS (source=PRS|PMOWS, format lebar, satu katalog); hourly
 penuh 30 hari, busy hour per cell s/d 90 hari, daily permanen; kompaksi otomatis saat start. Lokasi & retensi diatur di
-Pengaturan; pemakaian disk dan proyeksi tampil di tab Data. Tarikan PMOWS juga masih ditulis ke arsip lama (`archive`)
-selama masa transisi; arsip lama dipindah sekali lewat tab Data → "Migrasi PMOWS lama…" (dry-run dulu).
+Pengaturan; pemakaian disk, proyeksi, dan "cukup untuk ±N hari" tampil di tab Data (WARNING bila sisa < kebutuhan 60
+hari atau < 10 GB). Sejak 0.14 tarikan PMOWS hanya ke arsip KPI; arsip PMOWS lama (`archive`) read-only, dipindah
+sekali lewat tab Data → "Migrasi PMOWS lama…" (dry-run dulu). Workable dinilai per band satuan (profil reviewer;
+pembanding spesifikasi 8 Okt) + Avail stable ≥99% H-1..H-3 (template 4G_Workable_Daily memuat L.Cell.Unavail.Dur.Sys —
+impor ulang ke PRS).
 Workable: opsi "L700 = LB (menunggu PIC)" default OFF — tiap Hitung mencatat site yang berubah bila opsi dibalik.
 Neighbor di Request: `koordinat_site` boleh beberapa berkas dipisah `;` (mis. JaboSeq.xlsx;Rinjani cache CSV).
 
@@ -83,6 +86,7 @@ python tests\run_gates_f3.py
 python tests\run_gates_f4.py
 python tests\run_gates_f5.py       # arsip KPI: template terjadwal, ingest Parquet, retensi, benchmark (tambah --md → GATE_F*.md)
 python tests\run_gates_f6.py       # hygiene SSH Tracker, Workable multi-hari, Submission Plan, migrasi store, hygiene mentah, per cluster
+python tests\run_gates_f7.py       # Workable per band + Avail, template Workable, disk, proyeksi 5G, keluaran, migrasi selesai (--detail)
 ```
 - **Data uji besar** (Master Tracker, Hygiene, Rinjani, RAN 5G, W36): `tests/test_data_paths.json` (path atau daftar path),
   didahulukan sebelum folder `RNO_TEST_DATA`. Nama berkas toleran spasi ("Master Tracker"/"Master_Tracker").

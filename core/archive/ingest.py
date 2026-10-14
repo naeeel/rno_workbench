@@ -814,6 +814,9 @@ def ingest_one(
     source_tag: str, dry_run: bool, force: bool, grain_override: str | None = None,
 ) -> bool:
     print(f"\n=== {path.name}")
+    if (Path(archive) / "_READONLY.txt").exists() and not dry_run:
+        # F7-14: arsip PMOWS lama read-only sejak semua pembaca pindah ke store bersama (state/kpi)
+        raise PermissionError(f"arsip lama {archive} read-only (F7-14) — tarikan masuk ke store bersama (arsip_kpi.ingest)")
     fingerprint = file_fingerprint(path)
 
     seen = already_ingested(archive, fingerprint)

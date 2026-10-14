@@ -504,12 +504,71 @@ def g_bh():
                     f"(arsip lama vs store, termasuk {n_kpi} baris KPI BH: RRC User / User Throughput, versi penuh & SSV)")         if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
+@gate("G7.14", "migrasi selesai: penulisan ganda dihentikan, arsip lama read-only (tidak dihapus), batal batch di store")
+def g_tutup():
+    import os
+    import stat
+    from datetime import date
+    import duckdb
+    import pandas as pd
+    from core import arsip_kpi as A
+    from core.archive import ingest as I
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    _arsip_ganda(t)
+    n_lama = sum(1 for f in (t / "lama").rglob("*") if f.is_file())
+    n = A.kunci_arsip_lama(t / "lama", log=q)
+    ro = all(not os.access(f, os.W_OK) for f in (t / "lama").rglob("*.parquet"))
+    if n != n_lama or not ro or not (t / "lama" / "_READONLY.txt").exists():
+        bad.append(f"kunci: {n}/{n_lama} berkas, read-only {ro}")
+    cat = pd.read_parquet(ROOT / "data" / "indicator_catalog.parquet")
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            I.ingest_one(GF / "input_kwg1082" / "20261002_4G_Hourly.csv", cat, t / "lama", None, "x", False, True)
+        bad.append("ingest ke arsip lama read-only tidak ditolak")
+    except PermissionError:
+        pass
+    if not A.migrasi_pmows(t / "lama", t / "mig", dry_run=True, log=q):
+        bad.append("arsip lama read-only tidak terbaca (dry-run migrasi)")
+    # batal batch di store: berkas harian + berkas kompak
+    kat = [r for r in A.katalog(t / "kpi") if r["status"] == "aktif"]
+    sf = next(r["batch"] for r in kat if r["tech"] == "4G_SF")
+    with contextlib.redirect_stdout(io.StringIO()):
+        A.kompaksi(t / "kpi", hari_ini=date(2026, 10, 14), log=q)           # 1h ≤ 30 hari → satu berkas part-c per hari
+    con = duckdb.connect()
+    A.view(con, t / "kpi", "4G_SF", "1h", "s", "PMOWS")
+    sebelum = con.execute("SELECT COUNT(*) FROM s").fetchone()[0]
+    r = A.batal_batch(t / "kpi", sf, log=q)
+    try:
+        A.view(con, t / "kpi", "4G_SF", "1h", "s", "PMOWS")
+        sesudah = con.execute("SELECT COUNT(*) FROM s").fetchone()[0]
+    except FileNotFoundError:
+        sesudah = 0
+    A.view(con, t / "kpi", "4G_XL", "1h", "x", "PMOWS")
+    xl = con.execute("SELECT COUNT(*) FROM x").fetchone()[0]
+    con.close()
+    st = {x["batch"]: x["status"] for x in A.katalog(t / "kpi")}
+    if sesudah != 0 or r["rows_removed"] != sebelum or st.get(sf) != "batal" or not xl:
+        bad.append(f"batal batch: sebelum {sebelum}, sesudah {sesudah}, dihapus {r['rows_removed']}, status {st.get(sf)}, XL {xl}")
+    src = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    jaga = src.count('if s.get("tulis_arsip_lama", "0") == "1":')
+    if src.count("pm.ingest_one(") != 2 or jaga != 2 or '"tulis_arsip_lama": "0"' not in src:
+        bad.append(f"UI: ingest_one {src.count('pm.ingest_one(')}×, dijaga saklar {jaga}×")
+    for f in (t / "lama").rglob("*"):
+        if f.is_file():
+            os.chmod(f, stat.S_IWRITE | stat.S_IREAD)
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"arsip lama {n} berkas read-only + _READONLY.txt (tidak dihapus; tetap terbaca, ingest lama ditolak); "
+                    f"tarikan baru hanya ke store (saklar rollback tulis_arsip_lama = '0'); batal batch store: {sebelum:,} baris "
+                    "SF dari berkas kompak hilang, katalog 'batal', XL utuh") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain, g_kalender, g_bh]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain, g_kalender, g_bh, g_tutup]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

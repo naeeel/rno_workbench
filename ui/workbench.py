@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 STATE = Path(os.environ.get("RNO_WORKBENCH_STATE", ROOT / "state"))
 os.environ.setdefault("RNO_WORKBENCH_STATE", str(STATE / "app_gui"))
 SETTINGS = STATE / "workbench_settings.json"
-APP_VERSION = "0.13-F6"
+APP_VERSION = "0.14-F7"
 FONT, MONO = ("Segoe UI", 9), ("Consolas", 9)
 
 from core import runtime  # noqa: E402
@@ -54,6 +54,7 @@ DEFAULTS = {
     "koordinat_site": "D:/KERJA/reference/JaboSeq.xlsx;D:/KERJA/reference/Rinjani_Internal_Clean_List.rinjani_cache.csv",
     "l700_lb": "0",              # Workable: L700 (Band 28) dinilai sebagai LB — OFF sampai keputusan PIC
     "closed_admin": "1",         # Workable: SSH Tracker 'Closed_<kode>' = issue selesai → Admin/Doc (menunggu konfirmasi)
+    "tulis_arsip_lama": "0",     # F7-14: penulisan ganda ke arsip PMOWS lama dihentikan ("1" = saklar rollback darurat)
     "submission_plan": "",       # F6 D: Submission Plan harian (Site ID XL + Cluster) → Workable, hygiene mentah, TQL per cluster
 }
 
@@ -1283,6 +1284,8 @@ class Workbench(tk.Tk):
             A.retensi_hourly(s["kpi_archive"], int(s["hourly_hari"]), log=log.info)
             A.bersihkan_raw(s["raw_dir"], int(s["raw_hari"]), log=log.info)
             A.kompaksi(s["kpi_archive"], penuh=int(s["hourly_penuh"]), simpan=int(s["hourly_hari"]), log=log.info, cancel=c)
+            if s.get("tulis_arsip_lama", "0") != "1" and not (Path(s["archive"]) / "_READONLY.txt").exists():
+                A.kunci_arsip_lama(s["archive"], log=log.info)      # F7-14: read-only, tidak dihapus
             w = A.peringatan_disk(s["kpi_archive"], int(s["hourly_penuh"]), int(s["hourly_hari"]), wholenet=s.get("wholenet"))
             if w:
                 log.warning(w)
@@ -1326,9 +1329,11 @@ class Workbench(tk.Tk):
                         n_ok += sum(x["status"] == "masuk" for x in r)
                         n_lewat += sum(x["status"] == "lewat" for x in r)
                     elif jenis.startswith("PMOWS_") and jenis != "PMOWS_MAPPING":
-                        # store bersama (utama, format lebar) + arsip PMOWS lama (transisi: dibaca Workable/SSH/laporan)
-                        cat = pd.read_parquet(s["catalog"])
-                        pm.ingest_one(f, cat, Path(s["archive"]), self._siteref_for_ingest(s), "inbox", False, False)
+                        # store bersama (format lebar). F7-14: arsip PMOWS lama read-only — ditulis hanya bila saklar
+                        # rollback 'tulis_arsip_lama' = "1"
+                        if s.get("tulis_arsip_lama", "0") == "1":
+                            cat = pd.read_parquet(s["catalog"])
+                            pm.ingest_one(f, cat, Path(s["archive"]), self._siteref_for_ingest(s), "inbox", False, False)
                         r = A.ingest(f, s["kpi_archive"], s["raw_dir"], log.info, c, pindahkan=True,
                                      tech_pmows=inbox.detect(f).tech)
                         n_ok += sum(x["status"] == "masuk" for x in r)
@@ -1359,9 +1364,17 @@ class Workbench(tk.Tk):
         s = dict(self.s)
 
         def work():
+            from core import arsip_kpi as A
             from core.archive import ingest as pm, prs_ingest
             rows = []
-            for r in pm.list_batches(Path(s["archive"])):
+            for r in A.katalog(s["kpi_archive"]):                # F7-14: store bersama (PRS + PMOWS) = sumber utama
+                if r.get("status") != "aktif":
+                    continue
+                tg = r["tgl_min"] if r["tgl_min"] == r["tgl_max"] else f"{r['tgl_min']}..{r['tgl_max']}"
+                rows.append((f"store {r['sumber']}", r["batch"], r["berkas"], r["tech"], r["grain"], tg,
+                             f"{int(r['baris']):,}" if str(r.get("baris", "")).isdigit() else "", r["waktu_masuk"][:16]))
+            lama = [] if (Path(s["archive"]) / "_READONLY.txt").exists() else pm.list_batches(Path(s["archive"]))
+            for r in lama:
                 d = r.get("dates") or r.get("tanggal") or []
                 d = [str(x)[:10] for x in d] if isinstance(d, list) else d
                 d = (d[0] if len(d) == 1 else f"{d[0]}..{d[-1]}") if isinstance(d, list) and d else str(d or "")
@@ -1392,8 +1405,16 @@ class Workbench(tk.Tk):
         s = dict(self.s)
 
         def work():
+            from core import arsip_kpi as A
             from core.archive import ingest as pm, prs_ingest
-            r = (pm.undo_batch(Path(s["archive"]), bid) if arsip == "PMOWS" else prs_ingest.undo(s["archive_prs"], bid))
+            if arsip.startswith("store"):                          # F7-14: batal batch di store bersama
+                r = A.batal_batch(s["kpi_archive"], bid, log=log.info)
+            elif arsip == "PMOWS":
+                if (Path(s["archive"]) / "_READONLY.txt").exists():
+                    raise runtime.KontrakRusak("arsip PMOWS lama read-only (F7-14) — batalkan batch di store bersama")
+                r = pm.undo_batch(Path(s["archive"]), bid)
+            else:
+                r = prs_ingest.undo(s["archive_prs"], bid)
             log.info("batch %s dibatalkan: %s baris dihapus dari %s partisi", bid, f"{r['rows_removed']:,}",
                      len(r["partitions"]) if isinstance(r["partitions"], list) else r["partitions"])
             return r
@@ -1467,6 +1488,25 @@ class Workbench(tk.Tk):
                  r["entity"], r["pola"], r["tidak"])
         return f"{r['persen']}% ({r['indeks']}/{r['entity']})"
 
+    def _peta_store(self, s, cells):
+        """[F7-14] Peta cell → tower untuk store bersama: siteref F3 (sr_cells) bila dimuat; selain itu tabel siteref yang
+        sama dengan ingest arsip lama (cache JSON). Dulu arsip lama mengisi site_id dari tabel ini saat ingest; tanpa
+        penulisan ganda, store memakainya saat baca. Dipanggil di thread kerja."""
+        if cells is not None:
+            return cells
+        src = self._siteref_for_ingest(s)
+        if src is None:
+            return None
+        from core.ssh import siteref_tool
+        fr = siteref_tool.read_siteref(Path(src))
+        kol = {"entity": "cell", "site_id": "tower"}
+        if not set(kol) <= set(fr.columns):
+            return None
+        fr = fr.rename(columns=kol)
+        if "cluster" not in fr:
+            fr["cluster"] = None
+        return fr[["cell", "tower", "cluster"]].dropna(subset=["cell"]).drop_duplicates("cell")
+
     def _siteref_for_ingest(self, s) -> Path | None:
         """Ingest arsip butuh siteref tabel. Urutan: siteref F3 (cells.parquet, W36 > RAN 5G > cache)
         → cache JSON (dikonversi sekali) → tanpa siteref."""
@@ -1515,9 +1555,10 @@ class Workbench(tk.Tk):
                 self.ui(self._inbox_mark, it, "proses…")
                 try:
                     if d.sumber == "PMOWS" and d.jenis.startswith("PMOWS_") and d.jenis != "PMOWS_MAPPING":
-                        cat = pd.read_parquet(s["catalog"])
-                        pm.ingest_one(d.path, cat, Path(s["archive"]), self._siteref_for_ingest(s),
-                                      "workbench", False, False)
+                        if s.get("tulis_arsip_lama", "0") == "1":          # F7-14: saklar rollback; default store saja
+                            cat = pd.read_parquet(s["catalog"])
+                            pm.ingest_one(d.path, cat, Path(s["archive"]), self._siteref_for_ingest(s),
+                                          "workbench", False, False)
                         from core import arsip_kpi as A
                         A.ingest(d.path, s["kpi_archive"], log=log.info, cancel=c, tech_pmows=d.tech)   # store bersama
                     elif d.jenis in ("PRS_EXPORT", "PRS_QUERY"):
@@ -1737,6 +1778,8 @@ class Workbench(tk.Tk):
                 return _work()
 
         def _work():
+            nonlocal cells
+            cells = self._peta_store(s, cells)           # F7-14: store bersama tanpa siteref F3 → siteref ingest
             WD.HAMPIR_MAX_GAGAL, WD.HAMPIR_MAX_GAP = mg, mp
             log.info("Workable aturan: %s", WD.aturan_teks())
             av = WD.avail_hari(v["tanggal"], n_av, kpi_root=s["kpi_archive"], archive=s["archive"], peta=cells,
@@ -2467,7 +2510,8 @@ class Workbench(tk.Tk):
             return
         cells = self.sr_cells
         def work():
-            nonlocal v
+            nonlocal v, cells
+            cells = self._peta_store(s, cells)           # F7-14: store bersama tanpa siteref F3 → siteref ingest
             v = self._ssh_auto(v, s)           # baca Tracker/arsip: di thread pekerja, bukan di thread UI
             here = Path(draft.__file__).parent
             mp = here / ("kpi_mapping_4g_sf.csv" if v["tech"].upper() == "4G_SF" else "kpi_mapping_4g.csv")

@@ -8,7 +8,8 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 > cloud tersedia, gabungkan ke sini** (jangan dua berkas).
 
 ## Status singkat
-- Versi app: **0.13-F6** (`ui/workbench.py: APP_VERSION`), 13 Okt 2026 — F6: bug hygiene SSH Tracker (Open_/Closed_),
+- Versi app: **0.14-F7** (`ui/workbench.py: APP_VERSION`), 14 Okt 2026 — F7: Workable per band satuan (PIC 13 Okt) + Avail stable, availability dari template Workable, tarikan nyata ASM/RSSI 4G/5G, peringatan disk 60 hari, proyeksi 5G dari whole-network, keluaran satu workbook, **migrasi arsip PMOWS lama selesai** (store bersama satu-satunya tujuan tulis; arsip lama read-only). Lihat bagian "F7".
+- 0.13-F6: bug hygiene SSH Tracker (Open_/Closed_),
   Workable multi-hari, Submission Plan, migrasi bertahap ke store bersama (Workable + draf SSH), data hygiene mentah per
   cluster, TQL/XML per cluster. Lihat bagian "F6" di bawah.
 - 0.12-F5: PMOWS di store bersama (format lebar, tulis ganda ke arsip lama selama transisi), Request ambil PMOWS, opsi
@@ -22,7 +23,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
   `_backup\`, `__pycache__\`, `*.parquet` kecuali parquet acuan kecil (`data/indicator_catalog.parquet`, salinan legacy &
   golden, `tests/fixtures/**`) yang dibutuhkan app/gerbang. Backup `_backup\` tetap dibuat sebelum perubahan besar.
 
-## Gerbang (laptop Windows, 13 Okt 2026)
+## Gerbang (laptop Windows, 14 Okt 2026)
 | Suite | PASS | PENDING | FAIL |
 |---|---|---|---|
 | `tests/run_gates.py` (F0) | 8 | – | 0 |
@@ -32,6 +33,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f4.py` | 19 | G4.5, G4.21 | 0 |
 | `tests/run_gates_f5.py` | 8 | G5.6 | 0 |
 | `tests/run_gates_f6.py` | 7 | – | 0 |
+| `tests/run_gates_f7.py` | 11 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -156,6 +158,18 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - Draf SSH: BH dari store bila kedua jendela lengkap di sana, selain itu arsip lama. Paritas: tarikan BH SSV CL43 (856
   baris) langsung = migrasi; draf 15 site identik termasuk 105 baris KPI BH (versi penuh & SSV) (G7.13).
 
+### F7-14 migrasi selesai: penulisan ganda dihentikan, arsip lama read-only
+- Semua pembaca arsip PMOWS lama sudah pindah ke store bersama (Workable A1, draf SSH A2, diagnosa F7-9, cek site tanpa KPI
+  F7-10, grain otomatis F7-11, kalender F7-12, BH F7-13; Request sudah sejak F5). Tarikan PMOWS kini HANYA ke store
+  (`kpi_archive`). Saklar rollback darurat: setting `tulis_arsip_lama` = "1" (default "0").
+- Arsip lama (`archive`) dikunci saat start: atribut read-only per berkas + `_READONLY.txt`; **tidak dihapus**; tetap dibaca
+  sebagai cadangan untuk tanggal yang belum ada di store (jalankan "Migrasi PMOWS lama…" bila masih ada isinya). Ingest
+  lama menolak menulis (PermissionError).
+- Riwayat ingest & "Batalkan batch" memakai katalog store (`arsip_kpi.batal_batch`: hapus berkas batch + tulis ulang berkas
+  kompak tanpa baris batch, katalog → 'batal'). Arsip PRS lama (`archive_prs`, HO Rank4 draf SSH) di luar lingkup ini.
+- Tanpa siteref F3, peta cell → tower store diambil dari tabel siteref ingest (cache JSON) — sama dengan cara arsip lama
+  mengisi site_id (`_peta_store`). Laptop 14 Okt: `state\archive` tidak ada → tidak ada yang perlu dikunci/dimigrasi.
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master
@@ -196,7 +210,7 @@ berturut; hari tanpa data = NO DATA (10 Okt kosong di fixture). Uji: 36 site ber
   cell×indikator (termasuk potongan SSV), draf XL & SF identik (G6.A2). Cadangan arsip lama: jendela belum lengkap di store,
   atau store tidak punya baris untuk site (siteref belum dimuat — temuan G2.9). BH draf tetap dari arsip lama (grain BH
   PMOWS tidak dimigrasi).
-- **Masih membaca arsip lama** (langkah berikutnya, satu per langkah + gerbang paritas): cek site tanpa KPI di "TQL
+- ~~Masih membaca arsip lama~~ → selesai di F7-9 … F7-14 (lihat F7). Dulu: cek site tanpa KPI di "TQL
   remaining SSH" (`_workable_tql` → `WD.fetch`), auto tech/grain draf SSH (`_ssh_auto`), BH draf SSH, `WD.diagnosa`,
   cadangan Request + kolom "PMOWS-lama" kalender cakupan, `core/ssh/batch.py`/`workable_status.py` (CLI lama).
 

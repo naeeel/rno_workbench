@@ -655,6 +655,71 @@ def ukuran(root) -> dict:
 _GRAIN_LAMA = {"1H": "1h", "1h": "1h", "1d": "1d", "1D": "1d", "BH": "bh"}   # F7-13: BH ikut dimigrasi
 
 
+def batal_batch(root, batch: str, log=print) -> dict:
+    """[F7-14] Batalkan satu batch di store bersama: berkas part-<batch>*.parquet dihapus; berkas kompak (bulan / hari /
+    BH) yang memuat baris batch itu ditulis ulang tanpa baris tersebut; katalog → status 'batal'. Tidak bisa dikembalikan."""
+    import duckdb
+    root = Path(root)
+    hapus, tulis, baris = [], [], 0
+    con = duckdb.connect()
+    try:
+        for f in sorted(root.glob("source=*/tech=*/grain=*/*=*/*.parquet")):
+            if f.name.startswith(f"part-{batch}"):
+                baris += con.execute(f"SELECT COUNT(*) FROM read_parquet({_lit(f.as_posix())})").fetchone()[0]
+                f.unlink()
+                hapus.append(f)
+                continue
+            if f.name.startswith(("part-c-", "part-bh-")):
+                n = con.execute(f"SELECT COUNT(*) FILTER (WHERE batch = {_lit(batch)}) FROM read_parquet({_lit(f.as_posix())})"
+                                ).fetchone()[0]
+                if n:
+                    baris += n
+                    awal = "part-c-" if f.name.startswith("part-c-") else "part-bh-"
+                    dst = f.with_name(f"{awal}{time.time_ns()}.parquet")
+                    _tulis_aman(con, f"SELECT * FROM read_parquet({_lit(f.as_posix())}) WHERE batch <> {_lit(batch)}",
+                                dst, [f], lambda *_: None, "")
+                    tulis.append(dst)
+        for d in {f.parent for f in hapus}:
+            if d.exists() and not any(d.iterdir()):
+                d.rmdir()
+    finally:
+        con.close()
+    kat = katalog(root)
+    if any(r["batch"] == batch for r in kat):
+        for r in kat:
+            if r["batch"] == batch:
+                r["status"] = "batal"
+        with (root / KATALOG).open("w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=KOLOM_KATALOG)
+            w.writeheader()
+            w.writerows({k: r.get(k, "") for k in KOLOM_KATALOG} for r in kat)
+    log(f"batch {batch} dibatalkan: {baris:,} baris, {len(hapus)} berkas dihapus, {len(tulis)} berkas kompak ditulis ulang")
+    return dict(rows_removed=baris, partitions=len(hapus) + len(tulis))
+
+
+def kunci_arsip_lama(arsip_lama, log=print) -> int:
+    """[F7-14] Arsip PMOWS lama → read-only (TIDAK dihapus): atribut read-only per berkas + penanda _READONLY.txt; ingest
+    lama menolak menulis. → jumlah berkas yang dikunci (0 bila arsip tidak ada)."""
+    import os
+    import stat
+    lama = Path(arsip_lama)
+    if not lama.exists():
+        return 0
+    n = 0
+    for f in lama.rglob("*"):
+        if f.is_file():
+            os.chmod(f, stat.S_IREAD | stat.S_IRGRP | stat.S_IROTH)
+            n += 1
+    m = lama / "_READONLY.txt"
+    if not m.exists():
+        m.write_text(f"Arsip PMOWS lama read-only sejak {datetime.now():%Y-%m-%d %H:%M} (F7-14). Semua pembaca memakai store "
+                     "bersama (kpi_archive); tarikan baru hanya ke sana. Jangan dihapus - riwayat & cadangan." + chr(10),
+                     encoding="utf-8")
+        os.chmod(m, stat.S_IREAD)
+    log(f"arsip PMOWS lama {lama}: {n} berkas read-only (tidak dihapus)")
+    return n
+
+
 def migrasi_pmows(arsip_lama, root, dry_run: bool = True, log=print) -> list[dict]:
     """Sekali jalan. Arsip lama: <arsip>/tech=…/grain=1H|1d|…/date=…/*.parquet, satu baris per (waktu, entity, indikator).
     → source=PMOWS/tech/grain=1h|1d/date/part-migrasi-….parquet, satu baris per (waktu, cell), satu kolom per indikator.
