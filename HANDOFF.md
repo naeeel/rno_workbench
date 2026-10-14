@@ -121,6 +121,11 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   diarsip) 7,0 GB, cukup ±477 hari. Bila semua template terjadwal berjalan: ±11,4 GB tetap + 3,5 GB/bulan → sisa D: habis
   ±12 bulan.
 
+### F7-7 mode keluaran per cluster (14 Okt)
+- DEFAULT satu berkas: hygiene mentah = `Hygiene_Mentah_<tgl>.xlsx` (kolom Cluster di tiap sheet, sheet "Site tanpa data"),
+  TQL/XML = satu berkas seperti biasa. Opsi **pecah per cluster** (checkbox di tab Tarik & samping tombol Hygiene mentah,
+  setting `keluaran_per_cluster`, default OFF) → satu berkas per cluster seperti F6.
+
 ## F6 — hygiene SSH Tracker, Workable multi-hari, Submission Plan, hygiene mentah (13 Okt 2026, app 0.13-F6)
 Urutan dikerjakan: B → C → A1 → D → A2 → E → F. Gerbang: `tests/run_gates_f6.py` (G6.1–G6.5, G6.A1, G6.A2).
 Fixture: `tests/fixtures/f6/` (remaining SSH 12 & 13 Okt, Submission Plan 13 Okt, 6 CSV PRS Workable, subset Master

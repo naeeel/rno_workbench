@@ -842,8 +842,11 @@ class Workbench(tk.Tk):
         bp = tk.Frame(c.body, bg=S.PANEL)
         bp.pack(fill="x", padx=10, pady=(0, 8))
         ttk.Button(bp, text="Dari Submission Plan", command=self._plan_ke_tarik).pack(side="left")
-        self.tarik_per_cluster = tk.BooleanVar(value=False)
-        ttk.Checkbutton(bp, text="per cluster (1 berkas/cluster)", variable=self.tarik_per_cluster).pack(side="left", padx=8)
+        # F7-7: default satu berkas (kolom Cluster bila ada); dipakai bersama tab Workable (hygiene mentah)
+        self.tarik_per_cluster = tk.BooleanVar(value=self.s.get("keluaran_per_cluster", "0") == "1")
+        self.tarik_per_cluster.trace_add("write", lambda *a: self.s.__setitem__(
+            "keluaran_per_cluster", "1" if self.tarik_per_cluster.get() else "0"))
+        ttk.Checkbutton(bp, text="pecah per cluster (1 berkas/cluster)", variable=self.tarik_per_cluster).pack(side="left", padx=8)
         self.tarik_txt.bind("<<Modified>>", self._tarik_count)
         self.tql_sites = tk.StringVar(value="")          # disimpan/diingat; disinkronkan dengan kotak teks
         right = tk.Frame(top, bg=S.BG)
@@ -1684,7 +1687,8 @@ class Workbench(tk.Tk):
         ttk.Button(row3, text="Buka Excel", command=self._workable_open).pack(side="left")
         ttk.Button(row3, text="Simpan sebagai…", command=self._workable_save_as).pack(side="left", padx=6)
         ttk.Button(row3, text="Buka folder", command=lambda: self._open_path(Path(self.s["harian_out"]))).pack(side="left")
-        ttk.Button(row3, text="Hygiene mentah per cluster", command=self._hygiene_mentah).pack(side="left", padx=(12, 0))
+        ttk.Button(row3, text="Hygiene mentah", command=self._hygiene_mentah).pack(side="left", padx=(12, 0))
+        ttk.Checkbutton(row3, text="pecah per cluster", variable=self.tarik_per_cluster).pack(side="left", padx=(6, 0))
         self.wd_file_lbl = tk.Label(row3, text="", bg=S.BG, fg=S.SUB, font=S.F["small"])
         self.wd_file_lbl.pack(side="left", padx=10)
         self.wd_file = None
@@ -2032,12 +2036,13 @@ class Workbench(tk.Tk):
             return
         s, cells = dict(self.s), self.sr_cells
         self._tarik_text = self.tarik_txt.get("1.0", "end")
+        pecah = bool(self.tarik_per_cluster.get())
 
         def work():
             sc, ket = self._sites_plan_atau_tarik()
             log.info("hygiene mentah %s: site dari %s", tgl, ket)
             files, tanpa = HM.ekspor(s["kpi_archive"], tgl, tgl, sc, Path(s["harian_out"]) / "hygiene_mentah" / tgl,
-                                     peta=cells, log=log.info)
+                                     peta=cells, log=log.info, pecah=pecah)
             n0 = tanpa[tanpa["Tanpa data"] > 0]
             if len(n0):
                 log.warning("hygiene mentah: %d site plan tanpa sebagian/semua data (%s) — lihat sheet 'Site tanpa data'",

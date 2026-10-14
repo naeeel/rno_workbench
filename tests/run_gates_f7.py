@@ -283,12 +283,43 @@ def g_lingkup():
                     f"diarsip (34); proyeksi 5G RSSI per jam/TA harian memakai lingkup itu") if not bad else ("FAIL", "; ".join(bad))
 
 
+@gate("G7.7", "Keluaran per cluster: DEFAULT satu workbook (kolom Cluster), opsi pecah per cluster; TQL/XML default satu berkas")
+def g_keluaran():
+    import pandas as pd
+    from openpyxl import load_workbook
+    from core import arsip_kpi as A, hygiene_mentah as HM, submission_plan as SP
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    with contextlib.redirect_stdout(io.StringIO()):
+        for f in sorted((FX / "f7").glob("*.csv")):
+            A.ingest_csv(f, t / "kpi", log=q)
+    plan, _ = SP.baca(F6 / "Submission_Plan_13-Oct_ZMG_Compile.xlsx")
+    sc = SP.site_cluster(plan)
+    satu, tanpa = HM.ekspor(t / "kpi", "2026-10-13", "2026-10-13", sc, t / "a", log=q)
+    pecah, _ = HM.ekspor(t / "kpi", "2026-10-13", "2026-10-13", sc, t / "b", log=q, pecah=True)
+    wb = load_workbook(satu[0], read_only=True)
+    r = list(wb["4G_RSSI_BH"].values)
+    d = pd.DataFrame(r[1:], columns=r[0])
+    st = list(wb["Site tanpa data"].values)
+    wb.close()
+    n_cl = len(set(sc.values()))
+    if len(satu) != 1 or satu[0].name != "Hygiene_Mentah_2026-10-13.xlsx" or len(pecah) != n_cl             or list(d.columns[:2]) != ["Tower ID", "Cluster"] or d["Cluster"].nunique() < 2             or len(st) - 1 != int((tanpa["Tanpa data"] > 0).sum()):
+        bad.append(f"satu workbook: {len(satu)} berkas, per cluster {len(pecah)}/{n_cl}, cluster di sheet {d['Cluster'].nunique()}")
+    src = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if 'self.s.get("keluaran_per_cluster", "0") == "1"' not in src:
+        bad.append("checkbox pecah per cluster default OFF tidak ditemukan")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"default 1 workbook (kolom Cluster, {d['Cluster'].nunique()} cluster di sheet 4G_RSSI_BH, site tanpa data "
+                    f"tercatat); opsi pecah → {len(pecah)} berkas untuk {n_cl} cluster; TQL/XML: checkbox 'pecah per cluster' "
+                    f"default OFF (satu berkas), setting keluaran_per_cluster dipakai bersama tab Tarik & Workable")         if not bad else ("FAIL", "; ".join(bad))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

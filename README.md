@@ -14,7 +14,7 @@ Urutan kerja harian:
 3. **Siteref** — Bangun siteref → QC. (Sesudahnya ingest, TQL, dan Harian memakai siteref ini.)
 4. **Tarik** — daftar site/cluster → **Buat TQL** (PMOWS, per 64 kriteria) atau **Buat XML PRS** (preset default
    *4G Workable Daily*; nama report unik per pembuatan, langsung bisa diimpor ke PRS). **Dari Submission Plan** mengisi
-   daftar dari plan (urutan plan); centang **per cluster** → satu berkas per cluster: TQL `<cluster>.txt`, XML
+   daftar dari plan (urutan plan). Default satu berkas; centang **pecah per cluster** → TQL `<cluster>.txt`, XML
    `<cluster>_IP69_…xml` (cluster dari plan, cadangan siteref).
 5. **Data** — **Inbox harian**: taruh hasil scheduled report PRS (zip/CSV) + tarikan PMOWS di folder inbox
    (`Folder inbox…`) → **Proses inbox** → arsip KPI Parquet (`state/kpi`), berkas asli pindah ke `state/raw/<tanggal>`
@@ -30,7 +30,7 @@ Urutan kerja harian:
    centang *remaining SSH* untuk prioritas P1–P4/HOLD. Hasil xlsx: Priority · Legend · Source · Per band · Threshold.
    KPI Status H-1/H-2/H-3, PASS streak, Stabil (PASS ≥3 hari berturut; hari tanpa data = NO DATA). **Submission Plan…**
    (atau taruh di inbox) → tambahan sheet *Untuk Submission Plan* (urutan plan, siap tempel) dan *Beda plan vs app*.
-   **Hygiene mentah per cluster** → satu Excel per cluster (4G_TA · 4G_ASM_BH · 4G_RSSI_BH · 5G_TA · 5G_RSSI_BH, data
+   **Hygiene mentah** → satu workbook dengan kolom Cluster (opsi *pecah per cluster*) (4G_TA · 4G_ASM_BH · 4G_RSSI_BH · 5G_TA · 5G_RSSI_BH, data
    mentah tanpa PASS/FAIL, Tower ID + Cluster di depan, BH = jam user terbanyak per cell) untuk tanggal di kolom Tanggal,
    site dari Submission Plan (cadangan daftar tab Tarik); site plan tanpa data tercatat di sheet *Site tanpa data*.
    Opsi "Closed_ = Admin/Doc" (default ON, menunggu konfirmasi): SSH Tracker `Closed_<kode>` dianggap issue selesai.

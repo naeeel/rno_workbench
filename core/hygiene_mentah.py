@@ -3,7 +3,7 @@ core/hygiene_mentah.py — data hygiene MENTAH per cluster dari arsip KPI (state
 
 BUKAN Hygiene Report Excel format RNO: tanpa PASS/FAIL, tanpa ringkasan — kolom seperti hasil report PRS, ditambah
 'Tower ID' dan 'Cluster' di depan. Satu Excel per cluster (cluster dari Submission Plan, cadangan siteref), hanya site
-di plan/daftar. Sumber (template terjadwal, core/prs/scheduled.py HYGIENE + 4G_KPI_Hourly_Core):
+di plan/daftar (default satu workbook dengan kolom Cluster; opsi pecah per cluster). Sumber (template terjadwal, core/prs/scheduled.py HYGIENE + 4G_KPI_Hourly_Core):
     4G_TA       4G harian      L.RA.TA.UE.Index0–11      (4G_TA_Daily atau 4G_KPI_Daily — counter sama)
     4G_ASM_BH   4G_SEQ per jam L.CellSectorEQUIP.UL.RSSI.Avg.Ant0–7, jam = BH cell 4G yang sama (L.Traffic.User.Avg)
     4G_RSSI_BH  4G per jam     L.UL.Interference.Avg pada BH (L.Traffic.User.Avg, 4G_KPI_Hourly_Core)
@@ -155,9 +155,10 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
 
 
 def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_dir, peta: pd.DataFrame | None = None,
-           log=print) -> tuple[list[Path], pd.DataFrame]:
-    """Satu Excel per cluster. site_cluster = {Tower ID: cluster} (Submission Plan; '' → cluster siteref).
-    → (berkas, tabel site tanpa data per sheet)."""
+           log=print, pecah: bool = False) -> tuple[list[Path], pd.DataFrame]:
+    """site_cluster = {Tower ID: cluster} (Submission Plan; '' → cluster siteref). F7-7 (user 14 Okt): DEFAULT satu
+    workbook untuk semua site (kolom Cluster di tiap sheet); pecah=True → satu Excel per cluster (plan 13 Okt = 17 cluster
+    untuk 21 site). → (berkas, tabel site tanpa data per sheet)."""
     if not site_cluster:
         raise DataTidakAda("daftar site kosong — muat Submission Plan atau isi daftar site di tab Tarik")
     cl_ref = {}
@@ -179,6 +180,14 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
     out_dir.mkdir(parents=True, exist_ok=True)
     rentang = dari if dari == sampai else f"{dari}_{sampai}"
     files = []
+    if not pecah:
+        p = out_dir / f"Hygiene_Mentah_{rentang}.xlsx"
+        n_cl = len(set(cl.values()))
+        _tulis(p, data, tanpa[tanpa["Tanpa data"] > 0], f"{n_cl} cluster (kolom Cluster)", dari, sampai)
+        n0 = int((tanpa["Tanpa data"] == len(SHEETS)).sum())
+        log(f"hygiene mentah: {len(tanpa)} site / {n_cl} cluster, {sum(len(x) for x in data.values()):,} baris → {p.name}"
+            + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
+        return [p], tanpa
     for c in sorted(set(cl.values())):
         p = out_dir / f"Hygiene_Mentah_{nama_berkas(c)}_{rentang}.xlsx"
         sh = {nm: df[df["Cluster"] == c] for nm, df in data.items()}

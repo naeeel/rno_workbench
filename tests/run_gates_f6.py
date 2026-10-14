@@ -472,7 +472,7 @@ def g_hygiene_mentah():
             bad.append(f"{ket}: site di luar plan ikut")
         for w in wbs.values():
             w.close()
-    files, tanpa = HM.ekspor(kpi, "2026-10-11", "2026-10-11", plan, t / "out", log=q)
+    files, tanpa = HM.ekspor(kpi, "2026-10-11", "2026-10-11", plan, t / "out", log=q, pecah=True)
     cek_bh(files, "ekspor")
     # 4. kompaksi umur > 30 hari: hourly diringkas ke BH (ASM ikut BH cell 4G) → ekspor tetap sama
     with _io_silent():
@@ -481,7 +481,7 @@ def g_hygiene_mentah():
     n_bh = pd.read_parquet(bhf[0]) if bhf else pd.DataFrame()
     if len(n_bh) != 12 or set(n_bh.get("bh_driver", [])) != {"L.Traffic.User.Avg (cell 4G)"}:
         bad.append(f"kompaksi ASM: {len(n_bh)} baris (harus 12 = 6 cell × 2 sector equipment)")
-    files, _ = HM.ekspor(kpi, "2026-10-11", "2026-10-11", plan, t / "out2", log=q)
+    files, _ = HM.ekspor(kpi, "2026-10-11", "2026-10-11", plan, t / "out2", log=q, pecah=True)
     cek_bh(files, "sesudah kompaksi")
     pj = A.proyeksi(kpi)
     if not {("4G_SEQ", "1h"), ("5G", "1d"), ("5G", "1h")} <= set(pj) or not pj[("5G", "1d")].get("dugaan"):
