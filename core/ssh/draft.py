@@ -185,6 +185,31 @@ def fetch(archive: Path, tech: str, grain: str, window: tuple[str, str],
 GRAIN_STORE = {"1H": "1h", "1h": "1h", "1d": "1d", "1D": "1d"}
 
 
+def grain_tersedia(archive, kpi_root, tech: str) -> tuple[set, str]:
+    """[F7-11] Grain draf yang tersedia untuk tech ini → ({'1d', '1H', 'BH'…}, sumber). Store bersama dulu (1h → '1H'),
+    arsip PMOWS lama cadangan transisi (grain BH hanya ada di sana sampai grain BH dimigrasi)."""
+    ada, sumber = set(), []
+    if kpi_root:
+        r = Path(kpi_root) / "source=PMOWS" / f"tech={tech}"
+        s = {p.name.split("=")[1] for p in r.glob("grain=*") if any(p.rglob("*.parquet"))}
+        if s:
+            ada |= {"1H" if g == "1h" else g for g in s}
+            sumber.append("store bersama")
+    if archive:
+        lama = {p.name.split("=")[1] for p in Path(archive).glob(f"tech={tech}/grain=*")}
+        if lama - ada:
+            sumber.append("arsip PMOWS lama")
+        ada |= lama
+    return ada, " + ".join(sumber) or "-"
+
+
+def pilih_grain(archive, kpi_root, tech: str) -> tuple[str, list, str]:
+    """grain otomatis draf: 1d bila ada, lalu 1H, lalu grain lain selain BH; default 1d."""
+    ada, sumber = grain_tersedia(archive, kpi_root, tech)
+    g = "1d" if "1d" in ada else ("1H" if "1H" in ada else next(iter(sorted(ada - {"BH"})), "1d"))
+    return g, sorted(ada), sumber
+
+
 def ada_store(kpi_root, tech: str, grain: str, window: tuple[str, str]) -> bool:
     """[F6 A2] Store bersama (source=PMOWS) punya data tech/grain ini untuk SEMUA tanggal di jendela?"""
     g = GRAIN_STORE.get(grain)

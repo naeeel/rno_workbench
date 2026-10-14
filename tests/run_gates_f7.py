@@ -390,12 +390,35 @@ def g_site_kpi():
                     "SSH' memakai WD.site_ber_kpi") if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
+@gate("G7.11", "migrasi 5/…: grain otomatis draf SSH dari store = arsip lama (1h store = 1H draf; BH masih arsip lama)")
+def g_grain():
+    from core.ssh import draft
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    _arsip_ganda(t)
+    hasil = {}
+    for tech in ("4G_XL", "4G_SF"):
+        a = draft.pilih_grain(t / "lama", None, tech)
+        b = draft.pilih_grain(None, t / "kpi", tech)
+        c = draft.pilih_grain(t / "lama", t / "kpi", tech)
+        hasil[tech] = (a[0], b[0])
+        if a[0] != b[0] or a[1] != b[1] or b[2] != "store bersama" or c[2] != "store bersama":
+            bad.append(f"{tech}: lama {a} ≠ store {b} / gabung {c}")
+    (t / "lama" / "tech=4G_XL" / "grain=BH").mkdir(parents=True)
+    d = draft.pilih_grain(t / "lama", t / "kpi", "4G_XL")
+    if "BH" not in d[1] or "arsip PMOWS lama" not in d[2] or d[0] != "1H":
+        bad.append(f"BH dari arsip lama: {d}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"grain otomatis identik {hasil} (store 1h → 1H); BH (belum dimigrasi) tetap terlihat dari arsip lama, "
+                    "tidak dipilih otomatis") if not bad else ("FAIL", "; ".join(bad))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi]
+    gates = [g_band, g_template, g_disk, g_lingkup, g_keluaran, g_diagnosa, g_site_kpi, g_grain]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

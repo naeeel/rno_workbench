@@ -2437,10 +2437,10 @@ class Workbench(tk.Tk):
                 op = str(snap.set_index("Site ID Final").at[site, "Operator"])
             v["tech"] = "4G_SF" if op == "SF" else "4G_XL"
             log.info("tech otomatis: %s (operator Tracker: %s)", v["tech"], op or "tidak diketahui")
-        if v["grain"].lower() in ("", "auto"):
-            ada = {p.name.split("=")[1] for p in arch.glob(f"tech={v['tech']}/grain=*")}
-            v["grain"] = "1d" if "1d" in ada else ("1H" if "1H" in ada else next(iter(ada - {"BH"}), "1d"))
-            log.info("grain otomatis: %s (tersedia di arsip %s: %s)", v["grain"], v["tech"], sorted(ada) or "-")
+        if v["grain"].lower() in ("", "auto"):          # F7-11: store bersama dulu, arsip lama cadangan
+            from core.ssh import draft as _D
+            v["grain"], ada, asal = _D.pilih_grain(arch, s.get("kpi_archive"), v["tech"])
+            log.info("grain otomatis: %s (tersedia %s, %s: %s)", v["grain"], v["tech"], asal, ada or "-")
         if snap is not None and site in set(snap["Site ID Final"]):
             t = snap.set_index("Site ID Final")
             pair = str(t.at[site, "Pair Site ID"]).strip()
