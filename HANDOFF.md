@@ -78,6 +78,16 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
   22.5% (acuan, dari SE dibulatkan 1,163).
 - Priority 13 Okt sebelum → sesudah: P1 10 → 10 · P2 31 → 27 · P3 83 → 80 · HOLD QPSK 20 → 20 · HOLD Avail 0 → 14 · P4 8 → 1.
 
+### F9-2 Avail dari CSV 4G_Workable_Daily + ke arsip
+- CSV Workable yang memuat L.Cell.Unavail.Dur.Sys: Avail per band per hari dihitung langsung dari CSV (1 − ΣUnavail/(n_cell ×
+  86400); `workable_prs.avail_long`, sejak F7-3) dan kini juga DISIMPAN ke arsip KPI (source=PRS, 4G 1d): saat Hitung (CSV di
+  prs_result, sha256 sama → lewat) dan saat "Proses semua" tab Data (dulu hanya disalin ke prs_result). Arsip = cadangan bila
+  kolom tidak ada. Ambang ≥99% H-1..H-3 tetap.
+- Deteksi cell down (F9-1) tetap jalan walau kolom Unavail ada: counter Sys tidak menangkap lock manual (Unavail = 0 tetapi
+  semua counter 0). Dengan Unavail nyata, cell yang mati karena sistem di H-2/H-3 juga menjadi HOLD (Avail) lewat aturan Avail.
+- CSV 11–13 Okt yang ada belum memuat kolom itu (template lama) → G9.2 memakai salinan sintetis + kolom Unavail: Avail
+  "Y (3/3 hari)" 132/137 site lengkap tanpa cell down; arsip = CSV untuk 1.539 site×band×hari.
+
 ## F8 — template harian PRS by NE, ZMG_Harian, ekspor PRS zip/xlsx (14 Okt 2026)
 ### F8-1 KOREKSI objek template: by NE, bukan custom view OSS
 - **Custom view OSS (Taishan01/02, Rule sView_OSS) ≠ seluruh jaringan** — view itu hanya berisi sebagian site. Semua

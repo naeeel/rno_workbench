@@ -119,12 +119,88 @@ def g_cell_down():
         ("FAIL", "; ".join(bad[:4]) or f"HOLD (Avail) {n_hold}, NO DATA {n_nd}")
 
 
+def _csv_unavail(dst_dir, ubah=None):
+    """Salinan CSV fixture 11–13 Okt + kolom L.Cell.Unavail.Dur.Sys(s): 0 untuk cell hidup, 86400 untuk cell down (sistem);
+    ubah = {(site, band kode, tanggal): detik} untuk cell hidup tertentu."""
+    import csv as _csv
+    import re as _re
+    ubah = ubah or {}
+    out = []
+    for f in sorted(F9.glob("4G_Workable_Daily_IP*.csv")):
+        lines = f.read_text(encoding="utf-8-sig").splitlines()
+        i = next(k for k, l in enumerate(lines) if l.startswith("Date,"))
+        kep = next(_csv.reader([lines[i]]))
+        ip = kep.index("L.ChMeas.PRB.DL.Avail")
+        baru = lines[:i] + [lines[i] + ",L.Cell.Unavail.Dur.Sys(s)"]
+        for l in lines[i + 1:]:
+            r = next(_csv.reader([l])) if l else []
+            if not r or not _re.match(r"\d{4}-", r[0]):
+                baru.append(l)
+                continue
+            m = _re.search(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#", r[1])
+            kode = (_re.match(r"^[A-Z0-9]{2}4G(\d\d)", r[3]) or [None, None])[1]
+            nol = all(x.strip() in ("0", "0.0") for x in r[7:]) and r[ip].strip() in ("0", "0.0")
+            u = 86400 if nol else ubah.get((m.group(1) if m else "", kode, r[0][:10]), 0)
+            baru.append(l + f",{u}")
+        dst = Path(dst_dir) / f.name
+        dst.write_text(chr(10).join(baru) + chr(10), encoding="utf-8")
+        out.append(dst)
+    return out
+
+
+@gate("G9.2", "Avail dari CSV 4G_Workable_Daily (L.Cell.Unavail.Dur.Sys) per band per hari + ke arsip; cell down tetap terdeteksi")
+def g_avail_csv():
+    import duckdb
+    import pandas as pd
+    from core import arsip_kpi as A, workable_daily as WD, workable_prs as WP
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    e0, _, _ = workable(sorted(F9.glob("4G_Workable_Daily_IP*.csv")), pengecualian={})
+    site_uji = next(s for s in e0.index if e0.at[s, "KPI Status"] == "PASS" and pd.notna(e0.at[s, "SE L1800"])
+                    and pd.isna(e0.at[s, "Cell down H-1"]))
+    fs = _csv_unavail(t, {(site_uji, "18", "2026-10-12"): 3600})          # L1800 95,8% di H-2
+    e, cd, h = workable(fs, pengecualian={})
+    lengkap = e[e["Cell down H-1"].isna() & e["KPI Status"].ne("NO DATA")]
+    n_y = int(lengkap["Avail"].eq("Y (3/3 hari)").sum())
+    if site_uji in e.index:
+        if e.at[site_uji, "KPI Status"] != "HOLD (Avail)" or not str(e.at[site_uji, "Avail"]).startswith("N") \
+                or "Avail L1800 95.8% H-2" not in str(e.at[site_uji, "Failed KPI (value vs threshold)"]):
+            bad.append(f"{site_uji}: {e.at[site_uji, 'KPI Status']} {e.at[site_uji, 'Avail']}")
+    else:
+        bad.append(f"{site_uji} tidak ada di hasil")
+    n_cd = int(e["Avail"].eq(WD.CELL_DOWN_AVAIL).sum())
+    if n_y < 0.8 * len(lengkap) or n_cd != 14:
+        bad.append(f"Avail Y 3/3 {n_y}/{len(lengkap)} site lengkap, cell down {n_cd} (harus 14 — Unavail tidak menggantikan deteksi)")
+    # arsip: ingest CSV ber-Unavail → avail_hari dari arsip = avail_long dari CSV
+    for f in fs:
+        A.ingest_csv(f, t / "kpi", log=q)
+    a_csv = WP.avail_long(WP.baca(fs, None, log=q)).set_index(["site", "band", "date"])
+    a_ars = WD.avail_hari(TGL, 3, kpi_root=t / "kpi").set_index(["site", "band", "date"])
+    j = a_csv.join(a_ars, lsuffix="_c", rsuffix="_a", how="outer")
+    if j.isna().any().any() or (j["up_s_c"] != j["up_s_a"]).any() or (j["periode_s_c"] != j["periode_s_a"]).any():
+        bad.append(f"arsip ≠ CSV ({len(a_csv)} vs {len(a_ars)} site×band×hari)")
+    con = duckdb.connect()
+    cnt = A.view(con, t / "kpi", "4G", "1d", "v", "PRS")
+    con.close()
+    if WP.UNAVAIL not in cnt:
+        bad.append("kolom Unavail tidak masuk arsip")
+    # CSV tanpa kolom Unavail → arsip jadi cadangan (Avail tetap terisi)
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if "F9-2: simpan ke arsip" not in ui or "F9-2: juga ke arsip KPI" not in ui:
+        bad.append("UI tidak menyimpan CSV Workable ke arsip")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"CSV 3 hari + L.Cell.Unavail.Dur.Sys: Avail 'Y (3/3 hari)' untuk {n_y}/{len(lengkap)} site lengkap tanpa cell "
+                    f"down; {site_uji} L1800 95,8% H-2 → HOLD (Avail); cell down tetap 14 site (Unavail tidak menangkap lock "
+                    f"manual); arsip (source=PRS, 4G 1d) = CSV untuk {len(a_csv)} site×band×hari; UI menyimpan CSV ke arsip") \
+        if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_cell_down]
+    gates = [g_cell_down, g_avail_csv]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

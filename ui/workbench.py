@@ -1594,6 +1594,8 @@ class Workbench(tk.Tk):
                             shutil.copy(d.path, Path(s["prs_result"]) / d.path.name)
                             log.info("hasil PRS Workable IP%s %s → %s (tab Workable, sumber PRS)", d.ip or "?", d.tanggal,
                                      Path(s["prs_result"]).name)
+                            from core import arsip_kpi as A          # F9-2: juga ke arsip KPI (source=PRS, 4G 1d)
+                            A.ingest(d.path, s["kpi_archive"], log=log.info, cancel=c)
                     elif d.jenis == "PRS_TEMPLATE":
                         Path(s["library"]).mkdir(parents=True, exist_ok=True)
                         shutil.copy(d.path, Path(s["library"]) / d.path.name)
@@ -1831,6 +1833,15 @@ class Workbench(tk.Tk):
                 df_semua = WP.baca(fs, None, log=lambda *a: None)
                 t_1 = pd.Timestamp(v["tanggal"])
                 jendela = df_semua[(df_semua["date"] > t_1 - pd.Timedelta(days=n_av)) & (df_semua["date"] <= t_1)]
+                from core import arsip_kpi as A                       # F9-2: simpan ke arsip (source=PRS, grain 1d)
+                n_baru = 0
+                for f in fs:
+                    try:
+                        n_baru += A.ingest_csv(f, s["kpi_archive"], log=lambda *a: None).get("status") == "masuk"
+                    except runtime.KontrakRusak as e:
+                        log.info("arsip KPI: %s dilewati — %s", f.name, str(e).split(": ", 1)[-1])
+                if n_baru:
+                    log.info("arsip KPI: %d CSV Workable baru disimpan (source=PRS, 4G 1d)", n_baru)
                 kecuali = WP.pengecualian_band()
                 cd = WP.ringkas_cell_down(df_prs, jendela, v["tanggal"], kecuali)
                 cd["pengecualian"] = kecuali
