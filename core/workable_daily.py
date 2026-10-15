@@ -177,6 +177,55 @@ def band_group(b) -> str | None:
     return "LB" if t == "700" else BAND_GROUP.get(t)
 
 
+CELL_DOWN_AVAIL = "N · cell down H-1 (PRB.Avail=0)"
+
+
+def terapkan_cell_down(hasil: pd.DataFrame, pb: pd.DataFrame, cd: dict, ambang: dict, tracker=None, log=print) -> pd.DataFrame:
+    """[F9-1] Site dengan ≥1 cell down di H-1 (workable_prs.ringkas_cell_down) → Status 'Tidak stabil' (HOLD (Avail)),
+    Avail 'N · cell down H-1 (PRB.Avail=0)', kolom Cell down H-1 / Cell down hari / Status band aktif. Band mati sebagian
+    dulu tersembunyi (rasio hanya dari cell hidup → bisa PASS), band mati penuh dulu NO DATA. Status band aktif = penilaian
+    KPI hanya dari band yang hidup ('— (site down)' bila semua band mati); Failed/Missing KPI ikut penilaian band aktif."""
+    per = cd.get("site", {})
+    out = hasil.copy()
+    for c in ("Cell down H-1", "Cell down hari", "Status band aktif"):
+        out[c] = None
+    if not per or out.empty:
+        return out
+    amb_kpi = {k: v for k, v in ambang.items() if k[0] != "Avail"}
+    asli = {}
+    n = 0
+    for i, r in out.iterrows():
+        info = per.get(r["Site"])
+        if not info:
+            continue
+        n += 1
+        sub = pb[(pb["site"] == r["Site"]) & ~pb["band"].isin(info["penuh"])]
+        # Failed KPI / QPSK / jumlah gagal tetap dari penilaian asli (band mati penuh tidak menghasilkan 'gagal', hanya
+        # 'tanpa data'); Missing KPI dibersihkan dari band yang mati penuh (bukan data hilang)
+        if "Tanpa data" in out and isinstance(r.get("Tanpa data"), str):
+            out.at[i, "Tanpa data"] = ", ".join(x.strip() for x in r["Tanpa data"].split(",")
+                                                if x.strip() and x.strip().split(" ")[-1] not in info["penuh"])
+        if sub.empty:
+            ba = "— (site down)"
+        else:
+            hb = nilai_site(sub, amb_kpi, tracker=tracker)
+            hb = hb[hb["Tech"] == r["Tech"]] if "Tech" in hb and len(hb) else hb
+            ba = hb["Status"].iloc[0] if len(hb) else "Data kurang"
+        out.at[i, "Status band aktif"] = ba
+        asli[r["Site"]] = r["Status"]           # status sebelum override (pembanding @TDD; kolom 'Status (profil)' tetap)
+        out.at[i, "Status"] = "Tidak stabil"
+        out.at[i, "Avail"] = CELL_DOWN_AVAIL
+        out.at[i, "Cell down H-1"] = info["h1"]
+        out.at[i, "Cell down hari"] = info["hari"]
+    d0, d1, nh = cd.get("rentang", (None, None, 0))
+    log(f"cell down (semua counter 0 & PRB.DL.Avail = 0, Integrity terisi): {n} site dengan ≥1 cell down H-1 → HOLD (Avail); "
+        f"rentang CSV {d0} s/d {d1} ({nh} hari)")
+    out.attrs.update(hasil.attrs)
+    out.attrs["cell_down_rentang"] = (d0, d1, nh)
+    out.attrs["status_asli"] = asli
+    return out
+
+
 def riwayat_status(hasil: pd.DataFrame, tanggal: str, status_hari, n_tampil: int = 3, n_streak: int = 7) -> pd.DataFrame:
     """Tambah 'KPI Status H-1…H-n' (H-1 = tanggal dinilai), 'PASS streak' (hari PASS berturut-turut mundur dari H-1, s/d
     n_streak hari) dan 'Stabil' (PASS ≥ 3 hari berturut-turut). status_hari(tgl) → {site: Status internal} atau None bila
@@ -186,6 +235,9 @@ def riwayat_status(hasil: pd.DataFrame, tanggal: str, status_hari, n_tampil: int
     out = hasil.copy()
     sites = out["Site"].astype(str)
     hari = [hasil.set_index("Site")[kol].astype(str).to_dict()]
+    # F9-1: PASS streak memakai status KPI sebelum override cell down (KPI Status H-1 tetap HOLD (Avail))
+    h1_streak = dict(hari[0])
+    h1_streak.update({str(s): v for s, v in hasil.attrs.get("status_asli", {}).items()})
     t0 = _d.fromisoformat(tanggal)
     for k in range(1, max(n_tampil, n_streak)):
         m = status_hari(f"{t0 - timedelta(days=k)}")
@@ -194,7 +246,7 @@ def riwayat_status(hasil: pd.DataFrame, tanggal: str, status_hari, n_tampil: int
         out[f"KPI Status H-{k + 1}"] = sites.map(hari[k]).fillna("Data kurang")
     def streak(s):
         n = 0
-        for h in hari:
+        for h in [h1_streak] + hari[1:]:
             if h.get(s) != "Workable":
                 break
             n += 1
@@ -643,7 +695,7 @@ def pembanding(pb: pd.DataFrame, hasil: pd.DataFrame, ambang_path: Path = AMBANG
 def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = None, cluster: str | None = None,
         tracker: pd.DataFrame | None = None, ambang_path: Path = AMBANG_CSV, log=print,
         per_band: pd.DataFrame | None = None, kpi_root=None, peta: pd.DataFrame | None = None,
-        avail: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+        avail: pd.DataFrame | None = None, cell_down: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, str]:
     """kpi_root (F6 A1): store bersama dibaca lebih dulu bila punya data PMOWS tanggal itu; arsip lama = cadangan transisi.
     per_band (opsional): nilai per site×band yang sudah dihitung dari sumber lain (core.workable_prs) — arsip
     PMOWS tidak dibaca; penilaian & urutan tetap sama.
@@ -661,9 +713,17 @@ def run(archive: Path, tanggal: str | None = None, sites: list[str] | None = Non
                 f"{n_av}/{len(pb)} site×band" + ("" if n_av else " — belum ada (4G_Workable_Daily/4G_KPI_Daily "
                                                                  "L.Cell.Unavail.Dur.Sys / PMOWS NAV) → Avail 'belum dinilai', "
                                                                  "status KPI tidak diturunkan"))
+        if cell_down and cell_down.get("pengecualian"):          # band yang sengaja dimatikan: tidak dinilai
+            kecuali = cell_down["pengecualian"]
+            buang = [(s, b) in kecuali for s, b in zip(pb["site"], pb["band"])]
+            if any(buang):
+                log(f"band dikecualikan (data/workable_band_pengecualian.csv): {sum(buang)} site×band tidak dinilai")
+                pb = pb[[not x for x in buang]]
         h = nilai_site(pb, ambang, tracker=tracker)
         h, teks = pembanding(pb, h, ambang_path, tracker=tracker)
         log(f"Workable pembanding: {teks}")
+        if cell_down:
+            h = terapkan_cell_down(h, pb, cell_down, ambang, tracker, log)
         return h, pb
 
     if per_band is not None:
@@ -723,7 +783,7 @@ LABEL_HYG = {"Mudah": "Admin/Doc", "Sedang": "Remote (OSS)", "Sulit": "Site visi
 KOLOM_EN = {"Prioritas": "Rank", "Tingkat": "Priority Class", "Hygiene": "Hygiene Class", "Status KPI": "KPI Status",
             "Status": "KPI Status", "Jml gagal": "# KPI Fail", "Total selisih %": "Total Gap %",
             "Yang kurang": "Failed KPI (value vs threshold)", "QPSK blokir": "QPSK Hold", "Tanpa data": "Missing KPI",
-            "Hygiene dasar": "Hygiene Basis", "Sumber": "KPI Source"}
+            "Hygiene dasar": "Hygiene Basis", "Sumber": "KPI Source", "Status band aktif": "KPI Status band aktif"}
 LEGEND = [
     ("Priority Class", "Definition"),
     (LABEL_KELAS["Mudah"], "KPI PASS and hygiene issue is document/admin only — submit after paperwork"),
@@ -732,15 +792,17 @@ LEGEND = [
     (LABEL_KELAS["KPI belum ada"], "No daily KPI for the date, or availability data H-1..H-3 missing (see Missing KPI) "
                                    "— pull data first"),
     (LABEL_KELAS["Jangan submit"], "QPSK ratio ≥ 50% on any band — do not submit"),
-    (LABEL_KELAS["Tidak stabil"], "Availability < 99% on any band on any of H-1..H-3 (Avail = N) — do not submit"),
+    (LABEL_KELAS["Tidak stabil"], "Availability < 99% on any band on any of H-1..H-3, or ≥1 cell down on H-1 (all counters 0, "
+                                  "PRB.DL.Avail = 0) — do not submit"),
     (None, None),
     ("KPI Status", None),
     ("PASS", "All KPI × band meet threshold (each single band: L850, L900, L1800, L2100, L2300; PIC 13 Oct)"),
     ("MARGINAL", f"≤{HAMPIR_MAX_GAGAL} KPI × band fail, each gap ≤{HAMPIR_MAX_GAP:.0%} from threshold"),
     ("FAIL", "More failures or larger gap"),
     ("HOLD (QPSK)", "QPSK ≥ 50%"),
-    ("HOLD (Avail)", "Availability < 99% on a band on any of H-1..H-3"),
-    ("NO DATA", "At least one KPI × band missing"),
+    ("HOLD (Avail)", "Availability < 99% on a band on any of H-1..H-3, or ≥1 cell down on H-1 (see 'Cell down H-1' and sheet "
+                     "'Cell down'; 'KPI Status band aktif' = KPI of the live bands only)"),
+    ("NO DATA", "Site/cell not in the PRS result (check NE objects), or at least one KPI × band missing"),
     ("Avail", "Y (3/3 days) = stable ≥99% · N = a day <99% (→ HOLD (Avail)) · 'not yet evaluated (k/3 days)' = availability "
               "data incomplete, KPI Status not downgraded"),
     (None, None),
@@ -762,7 +824,7 @@ def engineering(df: pd.DataFrame) -> pd.DataFrame:
     for c in d.columns:
         if c == "Tingkat":
             d[c] = d[c].map(lambda x: LABEL_KELAS.get(x, x))
-        elif c in ("Status", "Status KPI") or c.startswith(_TDD_KOL) or c.startswith("KPI Status H-") \
+        elif c in ("Status", "Status KPI", "Status band aktif") or c.startswith(_TDD_KOL) or c.startswith("KPI Status H-") \
                 or c.startswith("Status ("):
             d[c] = d[c].map(lambda x: LABEL_KPI.get(x, x))
         elif c == "Hygiene":
@@ -858,14 +920,15 @@ def write(hasil: pd.DataFrame, per_band: pd.DataFrame, tanggal: str, out: Path, 
 
 # ── remaining SSH (SSH Tracker V2) ──────────────────────────────────────────
 TINGKAT_ORDER = {"Mudah": 1, "Sedang": 2, "Sulit": 3, "KPI belum ada": 4, "Jangan submit": 5, "Tidak stabil": 5}
+
 KPI_LEVEL = {"Workable": 1, "Hampir": 2, "Sulit": 3}
 
 
 def run_remaining(archive: Path, ssh: pd.DataFrame, tanggal: str | None = None, tracker: pd.DataFrame | None = None,
                   ambang_path: Path = AMBANG_CSV, log=print,
                   per_band: pd.DataFrame | None = None, kpi_root=None,
-                  peta: pd.DataFrame | None = None, avail: pd.DataFrame | None = None
-                  ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+                  peta: pd.DataFrame | None = None, avail: pd.DataFrame | None = None,
+                  cell_down: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, str]:
     """Prioritas untuk site remaining SSH: tingkat = yang terberat dari (KPI, hygiene); QPSK blokir → Jangan submit;
     site tanpa data KPI H-1 → 'KPI belum ada' (tetap tampil dengan info hygiene supaya bisa ditarik datanya)."""
     from core import ssh_tracker as ST
@@ -897,7 +960,7 @@ def run_remaining(archive: Path, ssh: pd.DataFrame, tanggal: str | None = None, 
     sites = list(rem["Site"])
     try:
         kpi, pb, tanggal = run(archive, tanggal, sites, None, tracker, ambang_path, log, per_band=per_band,
-                               kpi_root=kpi_root, peta=peta, avail=avail)
+                               kpi_root=kpi_root, peta=peta, avail=avail, cell_down=cell_down)
     except DataTidakAda as e:
         log(f"KPI: {e}")
         kpi = pd.DataFrame(columns=["Status", "Tech", "Site", "Band", "Cell", "Jml gagal", "Total selisih %",
@@ -909,7 +972,13 @@ def run_remaining(archive: Path, ssh: pd.DataFrame, tanggal: str | None = None, 
                 "Hygiene Status", "Hygiene Detail", "OWS Remark L1", "MOCN Date"]].rename(
         columns={"ID": "ID SSH", "Cluster Name": "Cluster", "Simple PLO": "PLO"})
     df = info.merge(kpi, on="Site", how="left")
+    df.attrs.update(kpi.attrs)             # F9-1: pembanding / status_asli / rentang cell down ikut (dulu hilang saat merge)
+    tanpa_kpi = df["Status KPI"].isna()
     df["Status KPI"] = df["Status KPI"].fillna("Data kurang")
+    # F9-1: NO DATA hanya bila site tidak ada di hasil PRS / arsip sama sekali → kolom Catatan (Missing KPI tetap arti lamanya)
+    df["Catatan"] = None
+    df.loc[tanpa_kpi, "Catatan"] = ("tidak ada di CSV PRS — cek objek NE" if per_band is not None
+                                    else "tidak ada di arsip PMOWS tanggal ini")
 
     def tingkat(r):
         if r["Status KPI"] in ("Jangan submit", "Tidak stabil"):

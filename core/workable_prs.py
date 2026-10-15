@@ -83,6 +83,9 @@ def read_prs_csv(path) -> pd.DataFrame:
         "date": df["date"].dt.normalize(), "jam": df["date"].dt.hour, "ne": df["eNodeB Name"].astype(str),
         "cell": df["Cell Name"].astype(str), "local_cell": df["LocalCell Id"].astype(str),
         "mode": df["Cell FDD TDD Indication"].astype(str).str.replace("CELL_", "", regex=False),
+        # F9-1: Integrity terisi + semua counter 0 = cell down (bukan data hilang)
+        "integrity": df["Integrity"].astype(str).str.replace("%", "", regex=False).pipe(pd.to_numeric, errors="coerce") / 100
+        if "Integrity" in df else None,
     })
     out["site"] = out["ne"].str.extract(_TAG)[0]
     out["kode_band"] = out["cell"].str.extract(_KODE)[0]
@@ -124,8 +127,9 @@ def baca_arsip(kpi_root, tanggal: str) -> pd.DataFrame:
         if hilang:
             raise DataTidakAda(f"arsip belum memuat counter Workable ({', '.join(hilang[:3])} …)")
         kol = ", ".join(['"' + c + '"' for c in WAJIB + ([UNAVAIL] if UNAVAIL in cnt else [])])
-        d = con.execute(f"SELECT date, ne, cell, local_cell, mode, site, {kol} FROM prs WHERE date = DATE '{tanggal}' "
-                        f"AND \"{CQI[0]}\" IS NOT NULL").df()
+        pa = ', "L.ChMeas.PRB.DL.Avail"' if "L.ChMeas.PRB.DL.Avail" in cnt else ""
+        d = con.execute(f"SELECT date, ne, cell, local_cell, mode, site, integrity, {kol}{pa} FROM prs "
+                        f"WHERE date = DATE '{tanggal}' AND \"{CQI[0]}\" IS NOT NULL").df()
     finally:
         con.close()
     if d.empty:
@@ -136,6 +140,76 @@ def baca_arsip(kpi_root, tanggal: str) -> pd.DataFrame:
     d["band"] = d["kode_band"].map(BAND_KODE)
     d["berkas"] = "arsip KPI"
     return d
+
+
+PRB_AVAIL = "L.ChMeas.PRB.DL.Avail"
+PENGECUALIAN_CSV = Path(__file__).resolve().parent.parent / "data" / "workable_band_pengecualian.csv"
+
+
+def pengecualian_band(path=PENGECUALIAN_CSV) -> dict[tuple[str, str], str]:
+    """{(site, band 'L2300'): alasan} — band yang SENGAJA dimatikan: tidak dihitung cell down & tidak dinilai."""
+    try:
+        d = pd.read_csv(path, dtype=str).fillna("")
+    except (OSError, pd.errors.EmptyDataError):
+        return {}
+    return {(r["site"].strip(), "L" + r["band"].strip().upper().lstrip("L")): r.get("alasan", "")
+            for _, r in d.iterrows() if r.get("site", "").strip() and r.get("band", "").strip()}
+
+
+def cell_down(df: pd.DataFrame) -> pd.DataFrame:
+    """[F9-1] Cell down per cell per hari (temuan 14 Okt): Integrity terisi, L.ChMeas.PRB.DL.Avail = 0 dan SEMUA counter = 0
+    → cell tidak melayani sepanjang hari (bukan data hilang; NO DATA hanya bila cell tidak ada di CSV). L.Cell.Unavail.Dur.Sys
+    tidak ikut syarat (counter Sys tidak menangkap lock manual). → date, site, ne, cell, band (mentah), lab ('L2300')."""
+    kol = ["date", "site", "ne", "cell", "band", "lab"]
+    if df is None or df.empty:
+        return pd.DataFrame(columns=kol)
+    cnt = [c for c in df.columns if c.startswith("L.") and c != UNAVAIL]
+    d = df[df["site"].notna() & df["band"].notna()]
+    if "integrity" in d:
+        d = d[d["integrity"].notna()]
+    nol = d[cnt].fillna(-1).eq(0).all(axis=1)
+    if PRB_AVAIL in d:
+        nol &= d[PRB_AVAIL].eq(0)
+    out = d[nol].copy()
+    out["date"] = pd.to_datetime(out["date"]).dt.strftime("%Y-%m-%d")
+    out["lab"] = "L" + out["band"].astype(str)
+    return out[kol].drop_duplicates(["date", "ne", "cell"])
+
+
+def ringkas_cell_down(df_h1: pd.DataFrame, df_semua: pd.DataFrame, tanggal: str,
+                      pengecualian: dict | None = None) -> dict:
+    """Ringkasan per site untuk Workable: {'site': {...}, 'sheet': DataFrame, 'rentang': (d0, d1, n_hari)}.
+    per site (hanya site dengan ≥1 cell down di H-1): h1 'L850 2/3, …' (k cell mati / n cell band itu di H-1), hari 'L850 1/3
+    hari, …' (hari dengan ≥1 cell mati di rentang CSV), penuh {band mati semua di H-1}. Band di tabel pengecualian dilewati."""
+    from core.workable_daily import band_group
+    pengecualian = pengecualian or {}
+    semua = df_semua if df_semua is not None and len(df_semua) else df_h1
+    cd = cell_down(semua)
+    cd = cd[cd["lab"].map(band_group).notna()] if len(cd) else cd
+    cd = cd[[(s, b) not in pengecualian for s, b in zip(cd["site"], cd["lab"])]] if len(cd) else cd
+    hari = sorted(pd.to_datetime(semua["date"]).dt.strftime("%Y-%m-%d").unique()) if len(semua) else [tanggal]
+    n_hari = len(hari)
+    h1 = df_h1[df_h1["site"].notna() & df_h1["band"].notna()].copy()
+    h1["lab"] = "L" + h1["band"].astype(str)
+    n_cell = h1.groupby(["site", "lab"])["cell"].nunique()
+    per = {}
+    c1 = cd[cd["date"] == tanggal]
+    for s, part in c1.groupby("site"):
+        k = part.groupby("lab")["cell"].nunique()
+        hr = cd[cd["site"] == s].groupby("lab")["date"].nunique()
+        per[s] = dict(h1=", ".join(f"{b} {k[b]}/{int(n_cell.get((s, b), k[b]))}" for b in sorted(k.index)),
+                      hari=", ".join(f"{b} {hr[b]}/{n_hari} hari" for b in sorted(hr.index)),
+                      penuh={b for b in k.index if k[b] >= int(n_cell.get((s, b), k[b]))},
+                      bands=set(n_cell.loc[s].index) if s in n_cell.index.get_level_values(0) else set())
+    sheet = pd.DataFrame(columns=["Site", "Band", "Cell Name", "Tanggal semua counter = 0", f"Jumlah hari (dari {n_hari})",
+                                  "eNodeB Name"])
+    if len(cd):
+        g = cd.groupby(["site", "lab", "cell"]).agg(tgl=("date", lambda x: ", ".join(sorted(set(x)))),
+                                                    n=("date", "nunique"), ne=("ne", "first")).reset_index()
+        sheet = pd.DataFrame({"Site": g["site"], "Band": g["lab"], "Cell Name": g["cell"], "Tanggal semua counter = 0": g["tgl"],
+                              f"Jumlah hari (dari {n_hari})": g["n"], "eNodeB Name": g["ne"]}) \
+            .sort_values(["Site", "Band", "Cell Name"]).reset_index(drop=True)
+    return dict(site=per, sheet=sheet, rentang=(hari[0], hari[-1], n_hari))
 
 
 def avail_long(df: pd.DataFrame, sumber: str = "PRS Workable") -> pd.DataFrame:
@@ -211,6 +285,9 @@ def tdd_sensitif(df: pd.DataFrame, hasil: pd.DataFrame, faktor=(0.60, 0.75), amb
     amb = WD.load_ambang(ambang_path or WD.AMBANG_CSV)
     kol = "Status KPI" if "Status KPI" in hasil.columns else "Status"
     out = hasil.copy()
+    # F9-1: site HOLD karena cell down → bandingkan dengan status sebelum override (penilaian KPI yang sama dengan @TDD)
+    asli = hasil.attrs.get("status_asli", {})
+    dasar = pd.Series([asli.get(s, v) for s, v in zip(out["Site"], out[kol])], index=out.index)
     alt = []
     for f in faktor:
         pbf = per_band(df, f, log=lambda *_: None)
@@ -218,9 +295,9 @@ def tdd_sensitif(df: pd.DataFrame, hasil: pd.DataFrame, faktor=(0.60, 0.75), amb
             pbf = WD.tambah_avail(pbf, avail, tanggal)
         st = WD.nilai_site(pbf, amb).set_index("Site")["Status"]
         c = f"KPI Status @TDD {f:.2f}"
-        out[c] = out["Site"].map(st).fillna(out[kol])
+        out[c] = out["Site"].map(st).fillna(dasar)
         alt.append(c)
-    beda = (out[alt].ne(out[kol], axis=0)).any(axis=1)
+    beda = (out[alt].ne(dasar, axis=0)).any(axis=1)
     out["SE HB TDD-sensitive"] = beda.map({True: "ya", False: None})
     return out
 

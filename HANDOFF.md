@@ -58,6 +58,26 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 6. F5 — lihat bagian "F5 — arsip KPI harian" di bawah (yang menunggu dari user).
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
 
+## F9 — Workable: cell down, Avail dari CSV, Source (15 Okt 2026)
+### F9-1 cell down = HOLD (Avail), bukan NO DATA (temuan user 14 Okt)
+- Cell dengan Integrity terisi, `L.ChMeas.PRB.DL.Avail` = 0 dan SEMUA counter = 0 = cell down (tidak melayani sepanjang hari),
+  dideteksi per cell per hari (`workable_prs.cell_down`). ≥1 cell down di H-1 → KPI Status HOLD (Avail), Priority "HOLD · Avail
+  <99%", Avail "N · cell down H-1 (PRB.Avail=0)". Dulu: band mati penuh → NO DATA; band mati sebagian → tersembunyi (rasio hanya
+  dari cell hidup → bisa PASS; mis. KWG-1082 L850 2/3, TGR-8667 L2300 1/3, CKR-1313 L850 2/3, CKR-1646 L1800/L2100 1/3).
+- Kolom baru: "Cell down H-1" (band k/n), "Cell down hari" (hari dengan ≥1 cell mati di jendela H-1..H-n, n = hari Avail),
+  "KPI Status band aktif" (penilaian KPI band hidup saja; "— (site down)" bila semua band mati); sheet "Cell down" (site, band,
+  cell, tanggal, jumlah hari, eNodeB). PASS streak & pembanding @TDD memakai status KPI sebelum override (= acuan user);
+  kolom "Status (profil pembanding)" tidak di-override. Missing KPI band yang mati penuh dibersihkan.
+- NO DATA hanya bila site tidak ada di hasil PRS — kolom **Catatan** "tidak ada di CSV PRS — cek objek NE" (mis. KWG-0065).
+- `data/workable_band_pengecualian.csv` (site, band, alasan; default kosong): band yang sengaja dimatikan tidak dihitung cell down
+  dan tidak dinilai.
+- Ikut diperbaiki: attrs hasil (teks pembanding, status asli) hilang di `run_remaining` (merge) → sheet Source "Pembanding: -".
+- Gate G9.1 (CSV nyata 11–13 Okt IP69+IP197, remaining SSH 14 Okt, Tracker 14 Okt): 14 HOLD (Avail), 1 NO DATA, per site =
+  `Workable_Remaining_SSH_2026-10-13_PRS_fixCellDown.xlsx` (KPI Status, Priority, Avail, Cell down, band aktif, TDD-sensitive,
+  PASS streak, sheet Cell down 77 cell). Selisih yang diketahui: Failed KPI KWG-2080 "below 22.4%" (app, dari SE 1,1634) vs
+  22.5% (acuan, dari SE dibulatkan 1,163).
+- Priority 13 Okt sebelum → sesudah: P1 10 → 10 · P2 31 → 27 · P3 83 → 80 · HOLD QPSK 20 → 20 · HOLD Avail 0 → 14 · P4 8 → 1.
+
 ## F8 — template harian PRS by NE, ZMG_Harian, ekspor PRS zip/xlsx (14 Okt 2026)
 ### F8-1 KOREKSI objek template: by NE, bukan custom view OSS
 - **Custom view OSS (Taishan01/02, Rule sView_OSS) ≠ seluruh jaringan** — view itu hanya berisi sebagian site. Semua

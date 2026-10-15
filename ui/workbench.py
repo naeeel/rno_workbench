@@ -1826,6 +1826,17 @@ class Workbench(tk.Tk):
                 df_prs = WP.baca(fs, v["tanggal"], log=log.info)
                 log.info("PRS %s: %d cell, %d site dari %d berkas · faktor TDD %g", v["tanggal"], df_prs["cell"].nunique(),
                          df_prs["site"].nunique(), len(fs), tdd)
+                # F9-1: cell down (semua counter 0 & PRB.DL.Avail = 0) per cell per hari, jendela H-1..H-n (n = hari Avail)
+                import pandas as pd
+                df_semua = WP.baca(fs, None, log=lambda *a: None)
+                t_1 = pd.Timestamp(v["tanggal"])
+                jendela = df_semua[(df_semua["date"] > t_1 - pd.Timedelta(days=n_av)) & (df_semua["date"] <= t_1)]
+                kecuali = WP.pengecualian_band()
+                cd = WP.ringkas_cell_down(df_prs, jendela, v["tanggal"], kecuali)
+                cd["pengecualian"] = kecuali
+                tg_csv = sorted(df_semua["date"].dt.strftime("%Y-%m-%d").unique())
+            else:
+                cd, tg_csv = None, []
             ssh = None
             if remaining:
                 from core import ssh_tracker as ST
@@ -1849,10 +1860,10 @@ class Workbench(tk.Tk):
                         sumber = WP.ringkas(df_prs, pb_prs, v["tanggal"], tdd)
                     if remaining:      # PMOWS: store bersama dulu (F6 A1), arsip lama cadangan selama transisi
                         h, pb, tgl = WD.run_remaining(Path(s["archive"]), ssh, v["tanggal"], snap, log=lg, per_band=pb_prs,
-                                                      kpi_root=s["kpi_archive"], peta=cells, avail=av)
+                                                      kpi_root=s["kpi_archive"], peta=cells, avail=av, cell_down=cd)
                     else:
                         h, pb, tgl = WD.run(Path(s["archive"]), v["tanggal"], ss, v["cluster"] or None, snap, log=lg,
-                                            per_band=pb_prs, kpi_root=s["kpi_archive"], peta=cells, avail=av)
+                                            per_band=pb_prs, kpi_root=s["kpi_archive"], peta=cells, avail=av, cell_down=cd)
                     return h, pb, tgl, sumber
                 finally:
                     WD.L700_LB = False
@@ -1927,6 +1938,19 @@ class Workbench(tk.Tk):
                                 "%g masih perkiraan sampai uji kesetaraan PMOWS (G4.21)", n_s, tdd)
             hasil["Sumber"] = "PRS" if prs else "PMOWS"
             ekstra = None
+            if cd is not None:                                       # F9-1: sheet Cell down (site, band, cell, tanggal)
+                lembar_cd = cd["sheet"][cd["sheet"]["Site"].isin(set(hasil["Site"].astype(str)))]
+                ekstra = [("Cell down", lembar_cd)]
+                d0, d1, nh = cd["rentang"]
+                n_cd = int(hasil["Cell down H-1"].notna().sum()) if "Cell down H-1" in hasil else 0
+                sumber = (sumber or []) + [
+                    ("Cell down", f"cell dengan Integrity terisi, L.ChMeas.PRB.DL.Avail = 0 dan SEMUA counter = 0 = cell tidak "
+                                  f"melayani sepanjang hari (bukan data hilang) → ≥1 cell down di H-1 = HOLD (Avail), Avail "
+                                  f"'{WD.CELL_DOWN_AVAIL}'. {n_cd} site; {len(lembar_cd)} cell di sheet 'Cell down' "
+                                  f"(jendela {d0} s/d {d1}, {nh} hari). 'KPI Status band aktif' = penilaian KPI dari band hidup "
+                                  "saja. L.Cell.Unavail.Dur.Sys tidak menangkap lock manual, jadi deteksi ini tetap jalan. "
+                                  "Band yang sengaja dimatikan: data/workable_band_pengecualian.csv"),
+                    ("NO DATA", "hanya bila site/cell tidak ada di CSV PRS (catatan 'tidak ada di CSV PRS — cek objek NE')")]
             if s.get("submission_plan") and Path(s["submission_plan"]).exists():   # F6 D: sheet untuk plan + beda plan vs app
                 from core import ssh_tracker as ST, submission_plan as SP
                 try:
@@ -1938,7 +1962,7 @@ class Workbench(tk.Tk):
                         rem = rem.assign(Site=ST.site_final(rem, snap))
                     b = SP.bandingkan(plan, rem, snap, eng)
                     u = SP.untuk_plan(plan, eng)
-                    ekstra = [("Untuk Submission Plan", u), ("Beda plan vs app", b)]
+                    ekstra = (ekstra or []) + [("Untuk Submission Plan", u), ("Beda plan vs app", b)]
                     nb = int(b["Beda"].ne("").sum())
                     teks = (f"{pinfo['berkas']}: {len(plan)} site; di remaining SSH "
                             f"{(b['Di remaining SSH'] == 'ya').sum()}/{len(plan)}, di Master Tracker "
