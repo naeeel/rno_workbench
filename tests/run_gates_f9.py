@@ -195,12 +195,36 @@ def g_avail_csv():
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G9.3", "Sheet Source: rentang tanggal di CSV (11–13 Okt) dan tanggal yang dinilai (13 Okt), per berkas")
+def g_source():
+    from core import workable_prs as WP
+    bad = []
+    fs = sorted(F9.glob("4G_Workable_Daily_IP*.csv"))
+    semua = WP.baca(fs, None, log=q)
+    h1 = WP.baca(fs, TGL, log=q)
+    src = dict(WP.ringkas(h1, WP.per_band(h1, log=q), TGL, 0.66, semua=semua))
+    s = src.get("Source", "")
+    if "rentang CSV 2026-10-11 s/d 2026-10-13" not in s or "dinilai H-1 = 2026-10-13" not in s or "tanggal 2026-10-13 (Day)" in s:
+        bad.append(f"Source: {s[:120]}")
+    dc = src.get("Data CSV", "")
+    if dc.count("2026-10-11 s/d 2026-10-13 (3 hari)") != 2 or "IP69" not in dc or "IP197" not in dc:
+        bad.append(f"Data CSV: {dc[:160]}")
+    src1 = dict(WP.ringkas(h1, WP.per_band(h1, log=q), TGL, 0.66))
+    if "rentang CSV 2026-10-13 · dinilai H-1 = 2026-10-13" not in src1.get("Source", ""):
+        bad.append(f"tanpa semua: {src1.get('Source', '')[:100]}")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if 'WP.ringkas(df_prs, pb_prs, v["tanggal"], tdd, semua=df_semua)' not in ui:
+        bad.append("UI tidak meneruskan semua tanggal CSV ke Source")
+    return ("PASS", f"Source: '{s[:95]}…'; Data CSV per berkas: 2 berkas × 2026-10-11 s/d 2026-10-13 (3 hari)") \
+        if not bad else ("FAIL", "; ".join(bad))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_cell_down, g_avail_csv]
+    gates = [g_cell_down, g_avail_csv, g_source]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

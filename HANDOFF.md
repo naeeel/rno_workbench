@@ -88,6 +88,16 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 - CSV 11–13 Okt yang ada belum memuat kolom itu (template lama) → G9.2 memakai salinan sintetis + kolom Unavail: Avail
   "Y (3/3 hari)" 132/137 site lengkap tanpa cell down; arsip = CSV untuk 1.539 site×band×hari.
 
+### F9-3 sheet Source: rentang CSV & tanggal dinilai
+- Baris "Source" kini "PRS 4G_Workable_Daily (Day) · rentang CSV 2026-10-11 s/d 2026-10-13 · dinilai H-1 = 2026-10-13 · …" dan
+  baris baru "Data CSV" = rentang tanggal per berkas yang dipakai (dulu hanya "tanggal 2026-10-13 (Day)") (G9.3).
+
+### Catatan gerbang G2.9 (15 Okt)
+- G2.9 (jendela: Masuk → arsip → draf SSH) dua kali gagal diam-diam saat suite penuh (stdout & stderr kosong, ±8 s), tidak bisa
+  direproduksi sendirian (13× lolos, termasuk di bawah beban F3). Diduga proses uji jatuh saat `destroy()` sehingga baris hasil
+  yang masih di buffer hilang. Gerbang kini mem-flush hasil sebelum menutup, menilai dari baris itu, dan mencatat
+  "PERHATIAN: proses keluar rc=…" bila keluar tidak bersih; FAIL kini memuat rc. Bila muncul lagi, rc itu petunjuk berikutnya.
+
 ## F8 — template harian PRS by NE, ZMG_Harian, ekspor PRS zip/xlsx (14 Okt 2026)
 ### F8-1 KOREKSI objek template: by NE, bukan custom view OSS
 - **Custom view OSS (Taishan01/02, Rule sView_OSS) ≠ seluruh jaringan** — view itu hanya berisi sebagian site. Semua

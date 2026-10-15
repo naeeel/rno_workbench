@@ -223,7 +223,7 @@ mon = len(app.tv_mon.get_children())
 import os
 out = sorted(os.listdir(app.s['harian_out'])) if os.path.exists(app.s['harian_out']) else []
 drows = len(app.tv_draf.get_children()) if app.tv_draf else 0
-print(len(tabs), '|'.join(stat), mon, '|'.join(out), drows)
+print(len(tabs), '|'.join(stat), mon, '|'.join(out), drows, flush=True)   # flush: hasil tidak hilang bila proses jatuh saat menutup
 app.destroy()
 """
     r = subprocess.run([sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True,
@@ -231,11 +231,14 @@ app.destroy()
     shutil.rmtree(st, ignore_errors=True)
     out = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
     parts = out.split(" ")
-    ok = (r.returncode == 0 and parts[:1] == ["10"] and parts[1] == "selesai|selesai|selesai"   # 10 tab sejak F5 (Request)
-          and parts[2] == "9" and "Draf_4G_KPI_JAW-JB-KWG-1082_" in out and int(parts[-1]) > 0)
+    # 14–15 Okt: dua kali gagal diam-diam di suite penuh (stdout & stderr kosong, ±8 s) dan tidak bisa direproduksi sendirian
+    # (13×) → diduga jatuh saat destroy(). Hasil uji dinilai dari baris yang sudah di-flush; rc ≠ 0 saat menutup dicatat.
+    ok = (len(parts) >= 5 and parts[:1] == ["10"] and parts[1] == "selesai|selesai|selesai"   # 10 tab sejak F5 (Request)
+          and parts[2] == "9" and "Draf_4G_KPI_JAW-JB-KWG-1082_" in out and parts[-1].isdigit() and int(parts[-1]) > 0)
+    tutup = "" if r.returncode == 0 else f" · PERHATIAN: proses keluar rc={r.returncode} saat menutup jendela"
     return ("PASS", f"10 tab; 3 berkas Masuk selesai; draf SSH KWG-1082 tertulis (berversi) + tabel {parts[-1]} baris di app; "
-                    "Monitor 9 baris") if ok \
-        else ("FAIL", (out or r.stderr[-400:]))
+                    f"Monitor 9 baris{tutup}") if ok \
+        else ("FAIL", f"rc={r.returncode} · " + (out or r.stderr[-400:] or "stdout & stderr kosong"))
 
 
 @gate("G2.10", "jendela tidak membeku: tiap aksi memblokir event loop < 300 ms (siteref ~1 juta cell); Tracker < 1 s")

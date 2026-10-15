@@ -1868,7 +1868,7 @@ class Workbench(tk.Tk):
                     pb_prs = sumber = None
                     if prs:
                         pb_prs = WP.per_band(df_prs, tdd, log=lg)
-                        sumber = WP.ringkas(df_prs, pb_prs, v["tanggal"], tdd)
+                        sumber = WP.ringkas(df_prs, pb_prs, v["tanggal"], tdd, semua=df_semua)
                     if remaining:      # PMOWS: store bersama dulu (F6 A1), arsip lama cadangan selama transisi
                         h, pb, tgl = WD.run_remaining(Path(s["archive"]), ssh, v["tanggal"], snap, log=lg, per_band=pb_prs,
                                                       kpi_root=s["kpi_archive"], peta=cells, avail=av, cell_down=cd)

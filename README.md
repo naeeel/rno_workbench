@@ -37,6 +37,8 @@ Urutan kerja harian:
    Average TA (m) di 4G_TA/5G_TA) untuk tanggal di kolom Tanggal,
    site dari Submission Plan (cadangan daftar tab Tarik); site plan tanpa data tercatat di sheet *Site tanpa data*.
    Opsi "Closed_ = Admin/Doc" (default ON, menunggu konfirmasi): SSH Tracker `Closed_<kode>` dianggap issue selesai.
+   Cell down (Integrity terisi, semua counter 0, PRB.DL.Avail 0) di H-1 → HOLD (Avail) + kolom Cell down H-1/hari,
+   KPI Status band aktif, sheet *Cell down*; band yang sengaja dimatikan: `data/workable_band_pengecualian.csv`.
 7. **SSH** — Worklist → klik dua kali satu site → Buat draf → periksa tabel → Catat tinjauan.
 8. **Request** — tempel site/cluster, pilih preset KPI (Workable / Trend Macro / TA / ASM-RSSI / kustom), rentang, grain
    (daily/hourly), level (cell/site/cluster), opsional neighbor (km; isi `koordinat_site` di Pengaturan) → **Buat Excel**

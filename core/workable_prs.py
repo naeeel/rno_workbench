@@ -302,10 +302,27 @@ def tdd_sensitif(df: pd.DataFrame, hasil: pd.DataFrame, faktor=(0.60, 0.75), amb
     return out
 
 
-def ringkas(df: pd.DataFrame, pb: pd.DataFrame, tanggal: str, tdd_faktor: float) -> list[tuple[str, str]]:
-    """Baris sheet 'Source' xlsx: asal data dan rumus (dibaca orang yang memeriksa angka)."""
+def rentang_csv(df_h1: pd.DataFrame, semua: pd.DataFrame | None = None) -> tuple[str, str, list[str]]:
+    """[F9-3] Rentang tanggal di CSV yang dipakai (berkas yang menyumbang baris H-1) → (awal, akhir, ['berkas: a s/d b', …])."""
+    semua = semua if semua is not None and len(semua) else df_h1
+    rows = []
+    awal, akhir = None, None
+    for b in sorted(df_h1["berkas"].unique()):
+        d = pd.to_datetime(semua.loc[semua["berkas"] == b, "date"])
+        if d.empty:
+            continue
+        a_, z_ = d.min().strftime("%Y-%m-%d"), d.max().strftime("%Y-%m-%d")
+        rows.append(f"{b}: {a_}" + ("" if a_ == z_ else f" s/d {z_}") + f" ({d.dt.normalize().nunique()} hari)")
+        awal, akhir = min(awal or a_, a_), max(akhir or z_, z_)
+    return awal or "", akhir or "", rows
+
+
+def ringkas(df: pd.DataFrame, pb: pd.DataFrame, tanggal: str, tdd_faktor: float,
+            semua: pd.DataFrame | None = None) -> list[tuple[str, str]]:
+    """Baris sheet 'Source' xlsx: asal data dan rumus (dibaca orang yang memeriksa angka). semua = semua baris CSV (semua
+    tanggal) → rentang tanggal di CSV ditulis terpisah dari tanggal yang dinilai (F9-3)."""
     from core import workable_daily as _WD
-    berkas = ", ".join(sorted(df["berkas"].unique()))
+    awal, akhir, per_berkas = rentang_csv(df, semua)
     lain = df[df["site"].notna() & df["band"].isna()]
     l7 = df[df["site"].notna() & (df["band"] == "700")]
     tidak = []
@@ -316,8 +333,9 @@ def ringkas(df: pd.DataFrame, pb: pd.DataFrame, tanggal: str, tdd_faktor: float)
         tidak.append(f"{l7['cell'].nunique()} cell L700 (Band 28, kode 07; menunggu keputusan PIC): "
                      + ", ".join(sorted(l7["site"].unique())))
     return [
-        ("Source", f"PRS 4G_Workable_Daily, tanggal {tanggal} (Day) · {df['cell'].nunique()} cell, "
-                   f"{df['site'].nunique()} site · {berkas}"),
+        ("Source", f"PRS 4G_Workable_Daily (Day) · rentang CSV {awal}" + ("" if awal == akhir else f" s/d {akhir}")
+                   + f" · dinilai H-1 = {tanggal} · {df['cell'].nunique()} cell, {df['site'].nunique()} site"),
+        ("Data CSV", "; ".join(per_berkas) or "-"),
         ("CQI", "Σ(i·CQI.DL.i)/ΣCQI.DL.i — setara 4G_Cell_CQI PMOWS (uji kesetaraan G4.21)"),
         ("Rank2 %", "RI.Rank2/Σ RI.Rank1..4 ×100 — identik dengan PMOWS (gate G0.7)"),
         ("QPSK %", "DL.SCH.QPSK.TB/Σ TB (QPSK+16QAM+64QAM+256QAM) ×100 — identik dengan PMOWS (gate G0.7)"),
