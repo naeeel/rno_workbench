@@ -223,6 +223,68 @@ def ringkas_cell_down(df_h1: pd.DataFrame, df_semua: pd.DataFrame, tanggal: str,
     return dict(site=per, sheet=sheet, rentang=(hari[0], hari[-1], n_hari))
 
 
+KOL_BANDING = ["Site", "Status Avail (Unavail.Dur.Sys)", "Status cell down", "Avail < ambang (band hari)",
+               "Cell down (band k/n @H-x)", "Unavail.Dur.Sys cell down (s)", "Integrity min", "Sebab"]
+
+
+def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pengecualian: dict | None = None) -> dict:
+    """[F9-5] Bandingkan per site: Avail dari L.Cell.Unavail.Dur.Sys (ada hari×band < ambang di jendela H-1..H-n) vs deteksi
+    cell down (semua counter 0 & PRB.DL.Avail 0). Hanya bila CSV memuat kolom Unavail (template 4G_Workable_Daily baru).
+    → dict(ada, sheet (hanya site yang statusnya beda), n_site, n_sama, sebab {sebab: n}). Sebab:
+      - 'lock manual': cell down tetapi Unavail.Dur.Sys ≈ 0 s → cell dimatikan/di-lock operator, counter Sys tidak menghitung;
+      - 'sistem (gangguan sebagian hari)': Avail < ambang tanpa cell down → cell mati sebagian hari, counter tidak nol;
+      - 'sistem (cell down, Avail band tetap ≥ ambang)': jarang — Unavail tercatat tapi band banyak cell;
+      - '+ integrity < 100%': ada baris site di jendela dengan Integrity < 100% (jam hilang; counter/Unavail parsial)."""
+    kosong = dict(ada=False, sheet=pd.DataFrame(columns=KOL_BANDING), n_site=0, n_sama=0, sebab={})
+    if jendela is None or jendela.empty or UNAVAIL not in jendela or jendela[UNAVAIL].notna().sum() == 0:
+        return kosong
+    from core.workable_daily import band_group
+    pengecualian = pengecualian or {}
+    d = jendela[jendela["site"].notna() & jendela["band"].notna() & jendela[UNAVAIL].notna()].copy()
+    lab = "L" + d["band"].astype(str)
+    d = d[lab.map(band_group).notna() & pd.Series([(s, b) not in pengecualian for s, b in zip(d["site"], lab)], index=d.index)]
+    if d.empty:
+        return kosong
+    t0 = pd.Timestamp(tanggal)
+    hx = lambda x: f"H-{(t0 - pd.Timestamp(x)).days + 1}"  # noqa: E731
+    av = avail_long(d)
+    av["pct"] = av["up_s"] / av["periode_s"] * 100
+    rendah = av[av["pct"] < ambang].sort_values(["site", "date"], ascending=[True, False])
+    t_av = rendah.groupby("site").apply(lambda g: ", ".join(f"L{b} {p:.1f}% {hx(x)}" for b, p, x in
+                                                             zip(g["band"], g["pct"], g["date"])), include_groups=False)
+    cdd = cell_down(d)
+    d["d"] = pd.to_datetime(d["date"]).dt.strftime("%Y-%m-%d")
+    un = cdd.merge(d[["d", "ne", "cell", UNAVAIL]], left_on=["date", "ne", "cell"], right_on=["d", "ne", "cell"], how="left")
+    n_cell = d.groupby(["site", "band", "d"])["cell"].nunique()
+    t_cd = {}
+    for s, g in cdd.groupby("site"):
+        k = g.groupby(["date", "band"])["cell"].nunique()
+        t_cd[s] = ", ".join(f"L{b} {k[(x, b)]}/{n_cell.get((s, b, x), k[(x, b)])} @{hx(x)}"
+                            for x in sorted(k.index.get_level_values(0).unique(), reverse=True)
+                            for b in sorted(k.loc[x].index, key=lambda v: int(v)))
+    integ = d.groupby("site")["integrity"].min() if "integrity" in d else pd.Series(dtype=float)
+    s_av, s_cd = set(t_av.index), set(t_cd)
+    baris, sebab = [], {}
+    for s in sorted(s_av ^ s_cd):
+        u = un.loc[un["site"] == s, UNAVAIL]
+        if s in s_cd:
+            sb = "lock manual" if u.fillna(0).max() < 3600 else "sistem (cell down, Avail band tetap ≥ ambang)"
+        else:
+            sb = "sistem (gangguan sebagian hari)"
+        im = integ.get(s)
+        if pd.notna(im) and im < 1:
+            sb += " + integrity < 100%"
+        sebab[sb] = sebab.get(sb, 0) + 1
+        baris.append({"Site": s, "Status Avail (Unavail.Dur.Sys)": "N" if s in s_av else "Y",
+                      "Status cell down": "ya" if s in s_cd else "tidak", "Avail < ambang (band hari)": t_av.get(s),
+                      "Cell down (band k/n @H-x)": t_cd.get(s),
+                      "Unavail.Dur.Sys cell down (s)": ", ".join(f"{v:g}" for v in sorted(set(u.dropna()))) if len(u) else None,
+                      "Integrity min": None if pd.isna(im) else f"{im * 100:.0f}%", "Sebab": sb})
+    n_site = d["site"].nunique()
+    return dict(ada=True, sheet=pd.DataFrame(baris, columns=KOL_BANDING), n_site=n_site, n_sama=n_site - len(baris),
+                sebab=sebab)
+
+
 def avail_long(df: pd.DataFrame, sumber: str = "PRS Workable") -> pd.DataFrame:
     """Availability dari kolom L.Cell.Unavail.Dur.Sys hasil report Workable (F7-3) → bentuk workable_daily.avail_hari:
     site, band (mentah '2100'), date, up_s, periode_s, sumber. Periode = 86400 s (DAY) atau 3600 s (HOUR) per baris."""

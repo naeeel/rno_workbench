@@ -1845,6 +1845,19 @@ class Workbench(tk.Tk):
                 kecuali = WP.pengecualian_band()
                 cd = WP.ringkas_cell_down(df_prs, jendela, v["tanggal"], kecuali)
                 cd["pengecualian"] = kecuali
+                try:                                                 # F9-5: Avail dari Unavail vs deteksi cell down
+                    amb_av = WD.load_ambang(avail=True)[("Avail", "*")].nilai
+                except Exception:  # noqa: BLE001 — ambang tidak terbaca → 99% (aturan PIC)
+                    amb_av = 99.0
+                cd["banding"] = WP.banding_avail(jendela, v["tanggal"], amb_av, kecuali)
+                bd = cd["banding"]
+                if bd["ada"]:
+                    (log.warning if len(bd["sheet"]) else log.info)(
+                        "Avail (Unavail.Dur.Sys) vs cell down: %d/%d site sama, %d beda — %s", bd["n_sama"], bd["n_site"],
+                        len(bd["sheet"]), ", ".join(f"{k} {n}" for k, n in bd["sebab"].items()) or "-")
+                else:
+                    log.info("Avail vs cell down: CSV tanpa kolom L.Cell.Unavail.Dur.Sys (template lama) — banding dilewati; "
+                             "impor ulang template 4G_Workable_Daily baru di PRS")
                 tg_csv = sorted(df_semua["date"].dt.strftime("%Y-%m-%d").unique())
             else:
                 cd, tg_csv = None, []
@@ -1952,6 +1965,13 @@ class Workbench(tk.Tk):
             if cd is not None:                                       # F9-1: sheet Cell down (site, band, cell, tanggal)
                 lembar_cd = cd["sheet"][cd["sheet"]["Site"].isin(set(hasil["Site"].astype(str)))]
                 ekstra = [("Cell down", lembar_cd)]
+                bd = cd.get("banding") or {}
+                if bd.get("ada"):
+                    ekstra.append(("Avail vs cell down", bd["sheet"][bd["sheet"]["Site"].isin(set(hasil["Site"].astype(str)))]))
+                    sumber = (sumber or []) + [("Avail vs cell down", f"{bd['n_sama']}/{bd['n_site']} site status sama; beda: "
+                                                + (", ".join(f"{k} {n}" for k, n in bd["sebab"].items()) or "-")
+                                                + ". lock manual = cell down tapi Unavail.Dur.Sys ≈ 0 s (Sys tidak menghitung lock); "
+                                                "sistem = Avail < ambang tanpa cell down (mati sebagian hari)")]
                 d0, d1, nh = cd["rentang"]
                 kcd = WD.kol_cell_down(cd["rentang"][2])
                 n_cd = int(hasil[kcd].notna().sum()) if kcd in hasil else 0

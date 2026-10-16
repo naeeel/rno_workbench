@@ -158,9 +158,10 @@ def g_cell_down():
         ("FAIL", "; ".join(bad[:4]) or f"HOLD (Avail) {n_hold}, NO DATA {n_nd}")
 
 
-def _csv_unavail(dst_dir, ubah=None):
+def _csv_unavail(dst_dir, ubah=None, lock=(), integ=None):
     """Salinan CSV fixture 11–13 Okt + kolom L.Cell.Unavail.Dur.Sys(s): 0 untuk cell hidup, 86400 untuk cell down (sistem);
-    ubah = {(site, band kode, tanggal): detik} untuk cell hidup tertentu."""
+    ubah = {(site, band kode, tanggal): detik} untuk cell hidup tertentu; lock = site yang cell down-nya Unavail 0 (lock
+    manual); integ = {site: '95'} → kolom Integrity baris site itu."""
     import csv as _csv
     import re as _re
     ubah = ubah or {}
@@ -170,6 +171,7 @@ def _csv_unavail(dst_dir, ubah=None):
         i = next(k for k, l in enumerate(lines) if l.startswith("Date,"))
         kep = next(_csv.reader([lines[i]]))
         ip = kep.index("L.ChMeas.PRB.DL.Avail")
+        ii = kep.index("Integrity") if "Integrity" in kep else None
         baru = lines[:i] + [lines[i] + ",L.Cell.Unavail.Dur.Sys(s)"]
         for l in lines[i + 1:]:
             r = next(_csv.reader([l])) if l else []
@@ -179,7 +181,11 @@ def _csv_unavail(dst_dir, ubah=None):
             m = _re.search(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#", r[1])
             kode = (_re.match(r"^[A-Z0-9]{2}4G(\d\d)", r[3]) or [None, None])[1]
             nol = all(x.strip() in ("0", "0.0") for x in r[7:]) and r[ip].strip() in ("0", "0.0")
-            u = 86400 if nol else ubah.get((m.group(1) if m else "", kode, r[0][:10]), 0)
+            st = m.group(1) if m else ""
+            u = (0 if st in lock else 86400) if nol else ubah.get((st, kode, r[0][:10]), 0)
+            if integ and st in integ and ii is not None:
+                r[ii] = str(integ[st]) + ("%" if r[ii].strip().endswith("%") else "")
+                l = ",".join(f'"{x}"' if "," in x else x for x in r)
             baru.append(l + f",{u}")
         dst = Path(dst_dir) / f.name
         dst.write_text(chr(10).join(baru) + chr(10), encoding="utf-8")
@@ -234,6 +240,47 @@ def g_avail_csv():
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G9.4", "Avail dari Unavail.Dur.Sys vs deteksi cell down per site: beda status + sebab (lock manual / sistem / integrity < 100%)")
+def g_banding():
+    import pandas as pd
+    from core import workable_prs as WP
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    e0, _, _ = workable(sorted(F9.glob("4G_Workable_Daily_IP*.csv")), pengecualian={})
+    k = "Cell down H-1..H-3"
+    pas = [s for s in e0.index if e0.at[s, "KPI Status"] == "PASS" and pd.notna(e0.at[s, "SE L1800"]) and pd.isna(e0.at[s, k])]
+    s_sys, s_int, s_lock = pas[0], pas[1], "JAW-JB-KWG-1082"
+    # template lama (tanpa Unavail) → banding dilewati
+    lama = WP.banding_avail(WP.baca(sorted(F9.glob("4G_Workable_Daily_IP*.csv")), None, log=q), TGL)
+    if lama["ada"]:
+        bad.append("CSV tanpa Unavail tetap dibanding")
+    fs = _csv_unavail(t, {(s_sys, "18", "2026-10-12"): 3600, (s_int, "18", "2026-10-13"): 7200}, lock={s_lock},
+                      integ={s_int: "95"})
+    bd = WP.banding_avail(WP.baca(fs, None, log=q), TGL, 99.0, {})
+    sh = bd["sheet"].set_index("Site")
+    harap = {s_lock: "lock manual", s_sys: "sistem (gangguan sebagian hari)",
+             s_int: "sistem (gangguan sebagian hari) + integrity < 100%"}
+    if not bd["ada"] or set(sh.index) != set(harap):
+        bad.append(f"site beda {sorted(sh.index)} (harap {sorted(harap)})")
+    else:
+        for s, sb in harap.items():
+            if sh.at[s, "Sebab"] != sb:
+                bad.append(f"{s}: {sh.at[s, 'Sebab']}")
+        if sh.at[s_lock, "Status Avail (Unavail.Dur.Sys)"] != "Y" or sh.at[s_lock, "Status cell down"] != "ya" \
+                or sh.at[s_lock, "Unavail.Dur.Sys cell down (s)"] != "0" or "L850 2/3 @H-1" not in str(sh.at[s_lock, "Cell down (band k/n @H-x)"]):
+            bad.append(f"lock {s_lock}: {sh.loc[s_lock].to_dict()}")
+        if "L1800 95.8% H-2" not in str(sh.at[s_sys, "Avail < ambang (band hari)"]) or sh.at[s_int, "Integrity min"] != "95%":
+            bad.append(f"sistem/integrity: {sh.at[s_sys, 'Avail < ambang (band hari)']} {sh.at[s_int, 'Integrity min']}")
+    n_cd_sama = bd["n_sama"]
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if "WP.banding_avail(jendela" not in ui or '"Avail vs cell down"' not in ui:
+        bad.append("UI tidak memanggil banding_avail / sheet 'Avail vs cell down'")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"template lama → dilewati; sintetis 11–13 Okt: {n_cd_sama}/{bd['n_site']} site sama, beda {bd['sebab']} "
+                    f"({s_lock} cell down + Unavail 0 → lock manual; {s_sys} L1800 95,8% H-2 tanpa cell down → sistem; {s_int} "
+                    "+ Integrity 95%); UI: log + sheet 'Avail vs cell down'") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 @gate("G9.3", "Sheet Source: rentang tanggal di CSV (11–13 Okt) dan tanggal yang dinilai (13 Okt), per berkas")
 def g_source():
     from core import workable_prs as WP
@@ -263,7 +310,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_cell_down, g_avail_csv, g_source]
+    gates = [g_cell_down, g_avail_csv, g_source, g_banding]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
