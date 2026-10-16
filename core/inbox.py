@@ -272,3 +272,19 @@ def detect_many(paths) -> tuple[list[Deteksi], list[tuple[Path, str]]]:
         except (Ambigu, DataTidakAda) as e:
             bad.append((Path(p), str(e)))
     return ok, bad
+
+
+def entitas_cell(d: Deteksi):
+    """[F10-1] Nama cell untuk % ter-resolve, dibaca longgar (tanpa kontrak Workable). None bila objek bukan cell (ASM =
+    sector equipment, tanpa Cell Name) atau berkas zip/xlsx — % ter-resolve hanya informasi, bukan syarat masuk."""
+    import pandas as pd
+    if d.info.get("asm") or d.info.get("zip") or d.info.get("xlsx"):
+        return None
+    lines = _head_text(d.path, 30)
+    for i, l in enumerate(lines):
+        h = next(csv.reader([l.lstrip("﻿")])) if l else []
+        kol = next((c for c in ("Cell Name", "MOEntity") if c in h), None)
+        if kol:
+            s = pd.read_csv(d.path, usecols=[kol], skiprows=i, dtype=str, encoding="utf-8-sig")[kol]
+            return s[s.notna() & ~s.str.startswith("Total", na=False)].drop_duplicates()
+    return None

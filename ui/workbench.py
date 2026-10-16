@@ -1494,9 +1494,11 @@ class Workbench(tk.Tk):
             return "siteref?"
         if d.sumber == "PMOWS":
             ents = pd.read_csv(d.path, usecols=["MOEntity"], dtype=str)["MOEntity"]
-        elif d.jenis == "PRS_RESULT":
-            from core import workable_prs as WP
-            ents = WP.read_prs_csv(d.path)["cell"].drop_duplicates()
+        elif d.jenis == "PRS_RESULT":                  # F10-1: baca longgar — ASM/TA/RSSI bukan Workable, bukan galat
+            from core import inbox as IB
+            ents = IB.entitas_cell(d)
+            if ents is None:
+                return "– (objek bukan cell)" if d.info.get("asm") else "–"
         else:
             from core.kpi_derive import read_prs_csv
             ents = read_prs_csv(d.path)["Cell Name"]
@@ -1616,7 +1618,11 @@ class Workbench(tk.Tk):
                         else:
                             log.info("%s (%s): disimpan sebagai referensi", d.path.name, d.jenis)
                     if d.jenis.startswith(("PMOWS_4G", "PMOWS_2G", "PMOWS_5G", "PRS_")):
-                        d.resolve = self._resolve_rate(d, cells)
+                        try:                                 # F10-1: % ter-resolve = informasi; arsip sudah tertulis
+                            d.resolve = self._resolve_rate(d, cells)
+                        except Exception as e:  # noqa: BLE001
+                            d.resolve = "?"
+                            log.info("%s: %% ter-resolve tidak dihitung — %s", d.path.name, str(e).split(": ", 1)[-1][:160])
                     done.append((it, "selesai"))
                 except (Exception, SystemExit) as e:  # noqa: BLE001 — modul lama memakai SystemExit
                     log.error("%s: %s", d.path.name, e)
