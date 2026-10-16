@@ -503,12 +503,38 @@ def g_vonis_pic():
                     "workable_daily_ambang.csv; SEMB.csv → kolom Vonis SEMB") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G10.10", "CSV terpisah ASM 'temuan baru' (site, cell, LC, imbalance dB, tanggal) dari sheet ASM vs tracker")
+def g_temuan_csv():
+    import pandas as pd
+    from core import arsip_kpi as A, hygiene_mentah as HM, kpi_trend as K, ssh_tracker as ST
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    for f in sorted(FX.glob("ZMG_Harian_*.csv")):
+        A.ingest(f, t / "kpi", log=q)
+    ssh = ST.read(ROOT / "tests" / "fixtures" / "f9" / "remaining_SSH_14oct_update2.xlsx")[0]
+    sites = ["JAW-JB-CKR-1403", "JAW-JB-KWG-2022", "JAW-JB-KWG-1082", "JAW-JK-CKG-0379", "JAW-JK-CKG-0081"]
+    fs, _ = HM.ekspor(t / "kpi", "2026-10-15", "2026-10-15", {s: "" for s in sites}, t / "o", log=q, cfg=K.Cfg(), ssh=ssh)
+    csvs = [f for f in fs if f.suffix == ".csv"]
+    if not csvs or csvs[0].name != "ASM_temuan_baru_2026-10-15.csv":
+        bad.append(f"berkas: {[f.name for f in fs]}")
+        d = pd.DataFrame()
+    else:
+        d = pd.read_csv(csvs[0], dtype=str, encoding="utf-8-sig")
+        if list(d.columns) != HM.KOL_TEMUAN or set(d["Site"]) != {"JAW-JB-KWG-1082"} or len(d) != 1 \
+                or d.iloc[0]["Local cell ID"] != "5" or abs(float(d.iloc[0]["ASM imbalance (dB)"]) - 7.0) > 0.05 \
+                or d.iloc[0]["Tanggal"] != "2026-10-15" or "/LC" in d.iloc[0]["Cell Name"]:
+            bad.append(f"isi: {d.to_dict('records')}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"ASM_temuan_baru_2026-10-15.csv: {d.to_dict('records')} (CKR-1403/CKG-0379 = 06.x masih > 6, KWG-2022 = ASM "
+                    "di detail → tidak ikut)") if not bad else ("FAIL", "; ".join(bad[:3]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn, g_asm_tracker, g_vonis_pic]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn, g_asm_tracker, g_vonis_pic, g_temuan_csv]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

@@ -422,6 +422,28 @@ def asm_vs_tracker(asm: pd.DataFrame, ssh: pd.DataFrame | None, sites: list[str]
     return pd.DataFrame(rows, columns=KOL_ASM_TRACKER)
 
 
+KOL_TEMUAN = ["Site", "Cell Name", "Local cell ID", "ASM imbalance (dB)", "Tanggal"]
+
+
+def temuan_baru(at: pd.DataFrame, asm: pd.DataFrame | None, ambang: float = 6.0) -> pd.DataFrame:
+    """[F10-12] Daftar 'temuan baru' sheet ASM vs tracker per cell (site, cell, LC, imbalance dB, tanggal) — untuk tim
+    hygiene. Satu baris per (site, LC, tanggal), nilai imbalance terbesar antar sector equipment."""
+    if at is None or not len(at) or asm is None or not len(asm):
+        return pd.DataFrame(columns=KOL_TEMUAN)
+    situs = set(at.loc[at["Status"].astype(str).str.contains("temuan baru"), "Tower ID"].astype(str))
+    v = asm[asm["Tower ID"].astype(str).isin(situs)].copy()
+    v["_v"] = pd.to_numeric(v["ASM imbalance (dB)"], errors="coerce")
+    v = v[v["_v"] > ambang]
+    if v.empty:
+        return pd.DataFrame(columns=KOL_TEMUAN)
+    v["_d"] = pd.to_datetime(v["Date"]).dt.strftime("%Y-%m-%d")
+    v["_lc"] = [str(int(float(x))) if str(x).replace(".", "", 1).isdigit() else str(x) for x in v["Local cell ID"]]
+    v = v.sort_values("_v", ascending=False).drop_duplicates(["Tower ID", "_lc", "_d"])
+    out = pd.DataFrame({"Site": v["Tower ID"], "Cell Name": v["Cell Name"], "Local cell ID": v["_lc"],
+                        "ASM imbalance (dB)": v["_v"].round(2), "Tanggal": v["_d"]})
+    return out.sort_values(["Site", "ASM imbalance (dB)"], ascending=[True, False]).reset_index(drop=True)
+
+
 def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_dir, peta: pd.DataFrame | None = None,
            log=print, pecah: bool = False, cfg=None, konteks: pd.DataFrame | None = None, wholenet=None,
            ssh: pd.DataFrame | None = None) -> tuple[list[Path], pd.DataFrame]:
@@ -489,6 +511,13 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
     out_dir.mkdir(parents=True, exist_ok=True)
     rentang = dari if dari == sampai else f"{dari}_{sampai}"
     files = []
+    files_tb = []
+    if "ASM vs tracker" in data:                      # F10-12: CSV terpisah 'temuan baru' (siap diteruskan ke tim hygiene)
+        tb = temuan_baru(data["ASM vs tracker"], data.get("4G_ASM"), cfg.asm_thr)
+        pt = out_dir / f"ASM_temuan_baru_{rentang}.csv"
+        tb.to_csv(pt, index=False, encoding="utf-8-sig")
+        files_tb = [pt]
+        log(f"hygiene mentah: ASM temuan baru {len(tb)} cell di {tb['Site'].nunique()} site → {pt.name}")
     if not pecah:
         p = out_dir / f"Hygiene_Mentah_{rentang}.xlsx"
         n_cl = len(set(cl.values()))
@@ -496,7 +525,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         n0 = int((tanpa["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah: {len(tanpa)} site / {n_cl} cluster, {sum(len(x) for x in data.values()):,} baris → {p.name}"
             + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
-        return [p], tanpa
+        return [p] + files_tb, tanpa
     for c in sorted(set(cl.values())):
         p = out_dir / f"Hygiene_Mentah_{nama_berkas(c)}_{rentang}.xlsx"
         sh = {nm: df[df["Cluster"] == c] for nm, df in data.items()}
@@ -506,7 +535,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         n0 = int((t["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah {c}: {len(t)} site, {sum(len(x) for x in sh.values()):,} baris → {p.name}"
             + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
-    return files, tanpa
+    return files + files_tb, tanpa
 
 
 def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, cluster: str, dari: str, sampai: str, cfg=None):
