@@ -43,7 +43,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f7.py` | 11 | – | 0 |
 | `tests/run_gates_f8.py` | 6 | – | 0 |
 | `tests/run_gates_f9.py` | 5 | – | 0 |
-| `tests/run_gates_f10.py` | 6 | – | 0 |
+| `tests/run_gates_f10.py` | 8 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -100,6 +100,26 @@ disaring ke 10 site uji (preamble & kepala asli); CSV utuh lewat `test_data_path
   MGW-0067 tanpa ASM, KWG-0065 tidak ada di tarikan (= NO DATA Workable). ASM > 6 dB: 32 baris di 18 site. Berkas
   `state\output\hygiene_mentah\2026-10-15\ulang_F10\` + `Rincian_per_site_2026-10-15.csv` (berkas 17:53 di folder induk sedang
   terbuka di Excel → tidak ditimpa).
+
+### F10 lanjutan (review 0.17-F10 diterima, 16 Okt malam)
+- **Langkah 1 (v1.1.3) TERTUNDA**: berkas rno_kpi_trend.py v1.1.3 (md5 759586a9a13275d49f2a38652a8a2282) tidak ada di laptop
+  (dicari di D:\KERJA, Downloads, Desktop, Documents — hanya v1.1.2). Taruh berkasnya mis. di `awikwok\rno_kpi_trend.py`, lalu:
+  salin utuh ke `core/kpi_trend/`, `SUMBER_VERSI` = 1.1.3 + md5 baru, rebuild exe (build_exe.bat), G10.5 (exe vs hygiene = 0).
+- **F10-8** sebab tanpa data dipisah: 'tidak punya 5G (tidak ada di whole-network NR)' tidak dihitung data kurang; hanya
+  'punya 5G/4G tapi tidak ada di tarikan (sheet…)'. Whole-network laptop bertanggal 9 Okt (lebih tua dari tarikan) → site
+  yang punya data teknologi itu di tarikan hari ini tetap dianggap punya (BKS-1220 tidak ada di whole-network 9 Okt). 15 Okt
+  (151 site): data kurang 3 — MGW-0067 (4G_ASM), KWG-0065 (semua 4G; tidak punya 5G), KWG-1013 (punya 5G tapi 5G_TA/5G_RSSI
+  tidak ada); 54 site 'tidak punya 5G' = bukan data kurang (dulu 53–55 dihitung "tanpa data").
+- **F10-9** sheet 'ASM vs tracker': Issue Subcategory 06.x vs ASM > ambang hari itu. 15 Okt (tracker 'remaining SSH 16-oct
+  update'): masih > 6 dB 3 (CKG-0379 LC131 11,4 · CKR-1403 LC5/8/6/9 · CKR-1599 LC8/5); kode bukan 06.x tapi ASM di Detail
+  Hygiene 5 (KWG-1992, KWG-2022, TNG-1627, KWG-1982, SOR-0059); temuan baru 10 (mis. KWG-2071 LC4 19,4 / LC7 16,5, CKG-8232
+  LC5 12,8, MGW-0727 LC9 10,8); kandidat tutup 0. Berkas `state\output\hygiene_mentah\2026-10-15\ulang_F10b\`.
+- **MGW-0067 tanpa ASM**: small cell (eNodeB `XCH_561SC223N23_5G_XLC_SUNSET_ROAD_SC`, LocalCell 51/91) ada di 4G_TA/4G_RSSI
+  tetapi eNodeB-nya TIDAK ADA SAMA SEKALI di ekspor 4G_ASM (objek CellSectorEQUIP) IP69 maupun IP197 → bukan masalah app.
+  Dugaan: small cell tanpa objek sector equipment (antena terintegrasi) atau NE tidak terpilih di sub-report 4G_ASM — cek di
+  PRS (objek 4G_ASM) / MML `LST SECTOREQM` di eNodeB tsb.
+- **Review 0.16-F9** (KPI Status H-1 tanpa syarat Avail, kolom Pola site-wide, daftar kandidat pengecualian band) sudah
+  dikerjakan: commit f8753b1 (F9-7).
 
 ## F9 — Workable: cell down, Avail dari CSV, Source (15–16 Okt 2026)
 Commit: F9-1 2921038 · F9-2 60466d3 · F9-3 24b8980 (review user 16 Okt: diterima) · F9-4 c9d2fe9 · F9-5 afaa4f5 · F9-6 (versi 0.16-F9).
