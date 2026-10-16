@@ -311,7 +311,9 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
                         TO '{stage.as_posix()}' (FORMAT PARQUET, COMPRESSION ZSTD, COMPRESSION_LEVEL 9,
                         PARTITION_BY (date), OVERWRITE_OR_IGNORE true)""")
         shutil.rmtree(tahap1, ignore_errors=True)
-        st = con.execute(f"""SELECT COUNT(*), COUNT(DISTINCT (ne, local_cell)) FILTER (WHERE ne IS NOT NULL),
+        # F10-3: ASM (4G_SEQ) — local_cell = LC-sector equipment-eNodeB ID (kunci baris); jumlah cell = (eNodeB, LocalCell) unik
+        kc = "(ne, lc_id)" if tech == "4G_SEQ" and "lc_id" in ident.values() else "(ne, local_cell)"
+        st = con.execute(f"""SELECT COUNT(*), COUNT(DISTINCT {kc}) FILTER (WHERE ne IS NOT NULL),
                                     MIN(date)::VARCHAR, MAX(date)::VARCHAR,
                                     COUNT(*) FILTER (WHERE integrity < 1)
                              FROM read_parquet('{stage.as_posix()}/**/*.parquet', hive_partitioning = true)""").fetchone() \
@@ -359,7 +361,8 @@ def ingest_csv(path, root, log=print, cancel: threading.Event | None = None, nam
         log(f"{nama}: IP server tidak tercantum di nama berkas — beri nama report berakhiran _IP69/_IP197 di PRS")
     log(f"arsip {nama}: {sumber} {tech} {grain}" + (f" IP{ip or '?'}" if sumber == "PRS" else "")
         + f" {report}{'/' + sheet if sheet else ''} · {tmin}{'' if tmin == tmax else ' s/d ' + tmax} · "
-        f"{baris:,} baris, {ncell or '?'} cell, {len(cnt)} counter · Integrity<100% {kurang or 0} baris · "
+        f"{baris:,} baris{' (cell × sector equipment)' if tech == '4G_SEQ' else ''}, {ncell or '?'} cell, {len(cnt)} counter · "
+        f"Integrity<100% {kurang or 0} baris · "
         f"{mb:.1f} MB · {row['detik']} s" + (f" · {catatan}" if catatan else ""))
     return {**row, "status": "masuk", "counter": list(cnt.values())}
 
@@ -1115,7 +1118,9 @@ def lingkup(root, wholenet_dir=None, tugas: dict | None = None, lte: bool = True
     seq = [r for r in katalog(root) if r.get("tech") == "4G_SEQ" and r.get("grain") == "1d" and r.get("status") == "aktif"]
     if seq:
         akhir = max(r["tgl_max"] for r in seq)
-        n = sum(int(r.get("cell") or 0) for r in seq if r["tgl_max"] == akhir)
+        # F10-3: objek ASM = baris per hari (cell × sector equipment); kolom 'cell' katalog kini = (eNodeB, LocalCell) unik
+        n = sum(int(int(r.get("baris") or 0) / max(1, (date.fromisoformat(r["tgl_max"]) - date.fromisoformat(r["tgl_min"])).days + 1))
+                for r in seq if r["tgl_max"] == akhir)
         if n:
             lk[("4G_SEQ", "1d")] = (n, 1, 8)
             dug.discard(("4G_SEQ", "1d"))

@@ -106,12 +106,34 @@ def g_5g_ta():
     return ("PASS", f"{sumber}: {'; '.join(hasil)}; N.RA.TA.UE.Index0 terisi {n_ta:,} baris") if not bad         else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G10.3", "Label arsip ASM: jumlah cell = (eNodeB Name, Local cell ID) unik, bukan baris × sector equipment")
+def g_asm_cell():
+    import pandas as pd
+    from core import arsip_kpi as A
+    bad, hasil = [], []
+    t = Path(tempfile.mkdtemp())
+    for f in (asli("ZMG_Harian_*(4G_ASM).csv") or sorted(FX.glob("ZMG_Harian_*(4G_ASM).csv"))):
+        lines = f.read_text(encoding="utf-8-sig").splitlines()
+        i = next(k for k, l in enumerate(lines) if l.startswith("Date,"))
+        raw = pd.read_csv(f, skiprows=i, dtype=str, encoding="utf-8-sig")
+        raw = raw[raw["Date"].str.match(r"\d{4}-", na=False)]
+        harap = raw[["eNodeB Name", "Local cell ID"]].drop_duplicates().shape[0]
+        pesan = []
+        A.ingest(f, t / "kpi", log=pesan.append)
+        r = A.katalog(t / "kpi")[-1]
+        hasil.append(f"{'IP69' if 'IP69' in f.name else 'IP197'} {int(r['baris']):,} baris → {int(r['cell']):,} cell")
+        if int(r["cell"]) != harap or int(r["cell"]) >= int(r["baris"]) or "(cell × sector equipment)" not in " ".join(pesan):
+            bad.append(f"{f.name}: cell {r['cell']} (harap {harap}), baris {r['baris']}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", "; ".join(hasil) + " (= eNodeB+LocalCell unik dari CSV)") if not bad else ("FAIL", "; ".join(bad[:3]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta]
+    gates = [g_inbox, g_5g_ta, g_asm_cell]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
