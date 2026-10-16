@@ -2594,6 +2594,7 @@ class Workbench(tk.Tk):
         for w in self.draf_box.winfo_children():
             w.destroy()
         widths = {c: (300 if c == "KPI" else 420 if c == "Catatan" else 70 if c in ("Level",) else 170 if c == "Vonis"
+                      else 110 if c.startswith("Vonis ")
                       else 90 if c == "Ambang" else 80)
                   for c in cols}
         a, self.tv_draf = tree(self.draf_box, tuple(cols), widths, 10)

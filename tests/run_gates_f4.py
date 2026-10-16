@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -384,7 +385,10 @@ def g_ssh_ux():
     cols, rows = RV.tabel_draf(b, sec)
     # vonis per sel dari xlsx vs vonis yang dihitung ulang untuk tabel
     ws = openpyxl.load_workbook(path)[openpyxl.load_workbook(path).sheetnames[0]]
-    x_np = sum(1 for r in ws.iter_rows(min_row=6, values_only=True) for v in r if v == "NOT PASS")
+    # F10-11: hitung kolom 'Vonis S..' (laporan) saja — kolom 'Vonis PIC S..' berdampingan
+    hd = [c.value for c in ws[5]]
+    kv = [i for i, h in enumerate(hd) if isinstance(h, str) and re.fullmatch(r"Vonis S\d+", h)]
+    x_np = sum(1 for r in ws.iter_rows(min_row=6, values_only=True) for i in kv if r[i] == "NOT PASS")
     t_np = sum(1 for it in b if not it.get("belum") and "kategori" not in it for k in (["SITE"] * len(sec) if it["level"] == "Site" else sec)
                if __import__("core.ssh.rules", fromlist=["x"]).verdict(it["ambang"], it["before"].get(k), it["after"].get(k), it["kpi"]) == "NOT PASS")
     rp = RV.simpan_tinjauan(t / "review", {"site": "JAW-JB-KWG-1082", "peninjau": "uji", "status": "REVISI", "catatan": "uji"}, p1)

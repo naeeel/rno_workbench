@@ -52,15 +52,22 @@ def tabel_draf(baris: list, sectors: list) -> tuple[list[str], list[tuple]]:
     """Kolom + baris untuk Treeview: KPI, level, ambang, Before/After per sektor (atau SITE),
     vonis usulan (sama dengan write_site_sheet), catatan."""
     lab = [f"S{int(s)}" for s in sectors]
-    cols = ["KPI", "Level", "Ambang"] + [f"B {x}" for x in lab] + [f"A {x}" for x in lab] + ["Vonis", "Catatan"]
+    from core.ssh import vonis_profil as VP
+    tamb = VP.tambahan([it["kpi"] for it in baris if "kpi" in it])        # F10-11: vonis profil lain (mis. PIC)
+    cols = (["KPI", "Level", "Ambang"] + [f"B {x}" for x in lab] + [f"A {x}" for x in lab]
+            + [f"Vonis {p.nama}" for p in tamb] + ["Vonis", "Catatan"])
+
+    def gabung(v, site):
+        return v[0] if site else ("NOT PASS" if rules.NOT_PASS in v else rules.PASS if all(x == rules.PASS for x in v)
+                                  else "/".join(sorted(set(v))))
     fmt = lambda v: "" if v is None or (isinstance(v, float) and pd.isna(v)) else f"{v:,.4g}"
     rows = []
     for it in baris:
         if "kategori" in it:
-            rows.append((f"── {it['kategori']}", "", "", *[""] * (2 * len(sectors)), "KATEGORI", ""))
+            rows.append((f"── {it['kategori']}", "", "", *[""] * (2 * len(sectors) + len(tamb)), "KATEGORI", ""))
             continue
         if it.get("belum"):
-            rows.append((it["kpi"], it.get("level", ""), it.get("ambang_teks", ""), *[""] * (2 * len(sectors)),
+            rows.append((it["kpi"], it.get("level", ""), it.get("ambang_teks", ""), *[""] * (2 * len(sectors) + len(tamb)),
                          "BELUM DIPETAKAN", it.get("catatan", "")))
             continue
         site = it.get("level") == "Site"
@@ -68,10 +75,9 @@ def tabel_draf(baris: list, sectors: list) -> tuple[list[str], list[tuple]]:
         b = [fmt(it["before"].get(k)) for k in keys]
         a = [fmt(it["after"].get(k)) for k in keys]
         v = [rules.verdict(it["ambang"], it["before"].get(k), it["after"].get(k), it["kpi"]) for k in keys]
-        vonis = v[0] if site else ("NOT PASS" if rules.NOT_PASS in v else
-                                    rules.PASS if all(x == rules.PASS for x in v) else
-                                    "/".join(sorted(set(v))))
-        rows.append((it["kpi"], it.get("level", ""), it.get("ambang_teks", ""), *b, *a, vonis, it.get("catatan", "")))
+        vonis = gabung(v, site)
+        vp = [gabung([p.vonis(it["kpi"], it["before"].get(k), it["after"].get(k)) for k in keys], site) for p in tamb]
+        rows.append((it["kpi"], it.get("level", ""), it.get("ambang_teks", ""), *b, *a, *vp, vonis, it.get("catatan", "")))
     return cols, rows
 
 

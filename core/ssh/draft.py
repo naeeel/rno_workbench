@@ -509,12 +509,18 @@ def build(archive: Path, sample: Path, mapping_path: Path, before: tuple,
 
 
 def write_site_sheet(book: Workbook, sheet_name: str, baris: list, sectors: list,
-                     meta: dict) -> dict:
+                     meta: dict, profil: list | None = None) -> dict:
     """
     Tulis satu sheet draf "4G KPI" untuk satu site ke dalam Workbook yang
     sudah ada. Dipisah dari write() supaya bisa dipanggil berulang per site
     ke satu file gabungan (lihat ssh_batch.py).
+    F10-11: vonis berdampingan — 'Vonis S1..' = ambang laporan (seperti sebelumnya, dasar hitungan); tiap profil tambahan
+    (core/ssh/vonis_profil: 'PIC' = ambang toleransi reviewer Workable, profil lain dari data/ssh_vonis/*.csv) mendapat
+    kolom 'Ambang <profil>' + 'Vonis <profil> S1..'. Baris 4: ringkasan KPI×sektor PASS di profil tapi NOT PASS di laporan.
     """
+    from core.ssh import vonis_profil as VP
+    if profil is None:
+        profil = VP.tambahan([b["kpi"] for b in baris if "kpi" in b])
     sheet = book.create_sheet(sheet_name[:31])
 
     sheet["A1"] = "DRAF — bukan laporan final"
@@ -533,7 +539,10 @@ def write_site_sheet(book: Workbook, sheet_name: str, baris: list, sectors: list
             + [f"Before {x}" for x in label]
             + [f"After {x}" for x in label]
             + [f"Vonis {x}" for x in label]
+            + [h for p in profil for h in [f"Ambang {p.nama}"] + [f"Vonis {p.nama} {x}" for x in label]]
             + ["Override", "Alasan override", "Catatan pemetaan"])
+    beda = {p.nama: 0 for p in profil}            # KPI×sektor PASS di profil tapi NOT PASS di laporan
+    dinilai = {p.nama: 0 for p in profil}
     start = 5
     for index, text in enumerate(head, start=1):
         cell = sheet.cell(start, index, text)
@@ -598,10 +607,33 @@ def write_site_sheet(book: Workbook, sheet_name: str, baris: list, sectors: list
                 cell.fill = INFO_FILL
                 counts[rules.INFO] = counts.get(rules.INFO, 0) + 1
 
+        col = 4 + 3 * len(sectors)
+        for p in profil:                                   # F10-11: vonis profil tambahan berdampingan
+            sheet.cell(row, col, p.teks(item["kpi"])).font = BODY_FONT
+            for offset, sector in enumerate(sectors):
+                key = "SITE" if site_level else sector
+                b_, a_ = item["before"].get(key), item["after"].get(key)
+                v = p.vonis(item["kpi"], b_, a_)
+                cell = sheet.cell(row, col + 1 + offset, v)
+                cell.font = BODY_FONT
+                cell.fill = GOOD_FILL if v == rules.PASS else BAD_FILL if v == rules.NOT_PASS else INFO_FILL
+                if v in (rules.PASS, rules.NOT_PASS):
+                    dinilai[p.nama] += 1
+                    if v == rules.PASS and rules.verdict(item["ambang"], b_, a_, item["kpi"]) == rules.NOT_PASS:
+                        beda[p.nama] += 1
+            col += 1 + len(sectors)
+
         sheet.cell(row, len(head), item["catatan"]).font = NOTE_FONT
         row += 1
 
-    widths = ([40, 9, 13] + [13] * (3 * len(sectors)) + [12, 26, 46])
+    if profil:
+        sheet["A4"] = " · ".join(f"{beda[p.nama]} KPI×sektor PASS di {p.nama} tapi NOT PASS di laporan "
+                                 f"(dari {dinilai[p.nama]} KPI×sektor yang punya ambang {p.nama}; ambang {p.sumber})"
+                                 for p in profil) + " · '-' = KPI tanpa ambang di profil itu"
+        sheet["A4"].font = Font(name=FONT_NAME, bold=True, size=10)
+        counts["beda_profil"] = dict(beda)
+    widths = ([40, 9, 13] + [13] * (3 * len(sectors))
+              + [w for _ in profil for w in [11] + [13] * len(sectors)] + [12, 26, 46])
     for index, width in enumerate(widths, start=1):
         sheet.column_dimensions[get_column_letter(index)].width = width
     sheet.freeze_panes = sheet.cell(start + 1, 4)

@@ -1,0 +1,6 @@
+# Profil vonis draf SSH (F10-11). 'laporan' = ambang laporan SSH (kolom Vonis S1.. seperti sebelumnya).
+# 'PIC' = ambang toleransi reviewer DIBACA dari berkas ambang Workable (tidak disalin).
+# Profil ketiga (mis. SEMB): taruh satu berkas data/ssh_vonis/SEMB.csv berkolom kpi,ambang — otomatis ikut.
+nama,jenis,berkas,profil
+laporan,profil_ssh,core/ssh/profil_ssh_4g_EXP.csv,
+PIC,workable_ambang,data/workable_daily_ambang.csv,reviewer

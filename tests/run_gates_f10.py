@@ -414,12 +414,101 @@ def g_asm_tracker():
                     "→ status terpisah") if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
+def _baris_contoh():
+    """Draf CONTOH CKG-0081 (angka rekaan) → baris draft.build (before/after per sektor + ambang laporan)."""
+    import openpyxl
+    from core.ssh import rules
+    ws = openpyxl.load_workbook(FX / "CONTOH_Draf_SSH_4G_KPI_JAW-JK-CKG-0081.xlsx", data_only=True)["Draf 4G KPI"]
+    baris = []
+    for r in ws.iter_rows(min_row=6, values_only=True):
+        if r[0] and r[1] is None:
+            baris.append({"kategori": r[0]})
+        elif r[0]:
+            baris.append({"kpi": r[0], "level": r[1], "ambang_teks": r[2], "ambang": rules.parse_threshold(r[2]),
+                          "before": {i: rules.to_number(r[2 + i]) for i in (1, 2, 3)},
+                          "after": {i: rules.to_number(r[5 + i]) for i in (1, 2, 3)}, "belum": False,
+                          "catatan": ""})
+    return baris
+
+
+@gate("G10.9", "Draf SSH dua vonis: laporan (profil_ssh_4g_EXP) + PIC (ambang reviewer Workable, dibaca dari berkasnya); "
+               "ringkasan PASS PIC / NOT PASS laporan; profil ketiga cukup satu CSV")
+def g_vonis_pic():
+    import openpyxl
+    from core.ssh import draft, review as RV, rules, vonis_profil as VP
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    baris = _baris_contoh()
+    meta = {"site": "JAW-JK-CKG-0081", "before": ("2026-09-01", "2026-09-07"), "after": ("2026-09-09", "2026-09-15")}
+    path, counts = draft.write(baris, [1, 2, 3], [], t / "d.xlsx", meta)
+    ws = openpyxl.load_workbook(path)["Draf 4G KPI"]
+    hd = [c.value for c in ws[5]]
+    rows = {r[0]: dict(zip(hd, r)) for r in ws.iter_rows(min_row=6, values_only=True) if r[0]}
+    for kpi, amb_pic in (("SE MIDBAND_18", ">1.5"), ("SE MIDBAND_21", ">1.5")):
+        x = rows[kpi]
+        if [x[f"Vonis S{i}"] for i in (1, 2, 3)] != ["NOT PASS"] * 3 or [x[f"Vonis PIC S{i}"] for i in (1, 2, 3)] != ["NOT PASS"] * 3 \
+                or x["Ambang PIC"] != amb_pic:
+            bad.append(f"{kpi}: {x}")
+    if rows["SE MIDBAND_21"]["Ambang"] != ">1.7" or abs(rows["SE MIDBAND_18"]["After S2"] - 1.3855) > 1e-6:
+        bad.append("ambang laporan / nilai contoh")
+    harap = {"RANK2 MIDBAND_18": ">20%", "QPSK MIDBAND_18": "<50%", "CQI LOWBAND": ">7", "SE HIGHBAND": ">1.9",
+             "RRC Connection Setup Success Rate": "-"}
+    for k, v in harap.items():
+        if rows[k]["Ambang PIC"] != v:
+            bad.append(f"Ambang PIC {k}: {rows[k]['Ambang PIC']} (harap {v})")
+    if rows["RRC Connection Setup Success Rate"]["Vonis PIC S1"] != "-":
+        bad.append("KPI tanpa ambang PIC ≠ '-'")
+    # ringkasan dihitung ulang
+    pic = next(p for p in VP.tambahan([b["kpi"] for b in baris if "kpi" in b]) if p.nama == "PIC")
+    n = sum(1 for b in baris if "kpi" in b for s in (1, 2, 3)
+            if pic.vonis(b["kpi"], b["before"][s], b["after"][s]) == rules.PASS
+            and rules.verdict(b["ambang"], b["before"][s], b["after"][s], b["kpi"]) == rules.NOT_PASS)
+    if not str(ws["A4"].value).startswith(f"{n} KPI×sektor PASS di PIC tapi NOT PASS di laporan") or counts["beda_profil"]["PIC"] != n:
+        bad.append(f"ringkasan: {ws['A4'].value} (harap {n})")
+    # PIC dibaca dari berkas ambang Workable (bukan salinan): ubah SE L1800 di salinan berkas → vonis ikut
+    import csv as _csv
+    src = ROOT / "data" / "workable_daily_ambang.csv"
+    rr = list(_csv.DictReader(open(src, encoding="utf-8-sig")))
+    for r in rr:
+        if (r["profil"], r["kpi"], r["band"]) == ("reviewer", "SE", "L1800"):
+            r["ambang"] = "1.3"
+    alt = t / "ambang.csv"
+    with open(alt, "w", encoding="utf-8", newline="") as f:
+        w = _csv.DictWriter(f, fieldnames=list(rr[0]))
+        w.writeheader()
+        w.writerows(rr)
+    p2 = VP._workable("PIC", alt, "reviewer", ["SE MIDBAND_18"])
+    if p2.vonis("SE MIDBAND_18", None, 1.3855) != rules.PASS or "1.5" in (ROOT / "core" / "ssh" / "vonis_profil.py").read_text(encoding="utf-8").split("BAND_WORKABLE")[0]:
+        bad.append("PIC tidak dibaca dari berkas ambang Workable")
+    # profil ketiga: satu CSV di folder → ikut
+    (t / "vonis").mkdir()
+    (t / "vonis" / "SEMB.csv").write_text("kpi,ambang\nSE MIDBAND_18,>1.3\n", encoding="utf-8")
+    pr = VP.muat([b["kpi"] for b in baris if "kpi" in b], folder=t / "vonis")
+    if [p.nama for p in pr] != ["laporan", "PIC", "SEMB"]:
+        bad.append(f"profil: {[p.nama for p in pr]}")
+    from openpyxl import Workbook
+    wb = Workbook()
+    draft.write_site_sheet(wb, "x", baris, [1, 2, 3], meta, profil=pr[1:])
+    h3 = [c.value for c in wb["x"][5]]
+    if "Vonis SEMB S1" not in h3 or wb["x"].cell(6 + [r[0] for r in [[b.get("kpi") or b.get("kategori")] for b in baris]].index("SE MIDBAND_18"),
+                                                 h3.index("Vonis SEMB S1") + 1).value != "PASS":
+        bad.append("kolom profil SEMB")
+    cols, trows = RV.tabel_draf(baris, [1, 2, 3])
+    if "Vonis PIC" not in cols or cols[-2:] != ["Vonis", "Catatan"]:
+        bad.append(f"tabel UI: {cols[-4:]}")
+    shutil.rmtree(t, ignore_errors=True)
+    return ("PASS", f"CKG-0081 (contoh): SE MIDBAND_18 ≈1,36–1,40 → laporan NOT PASS (>1,5), PIC NOT PASS (>1,5); SE MIDBAND_21 "
+                    f"≈1,42–1,47 → laporan NOT PASS (>1,7), PIC NOT PASS (>1,5); RANK2/QPSK/CQI PIC >20%/<50%/>7, KPI tanpa "
+                    f"ambang PIC '-'; ringkasan {n} KPI×sektor PASS PIC/NOT PASS laporan; ambang PIC dibaca dari "
+                    "workable_daily_ambang.csv; SEMB.csv → kolom Vonis SEMB") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn, g_asm_tracker]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn, g_asm_tracker, g_vonis_pic]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
