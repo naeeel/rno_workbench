@@ -33,9 +33,12 @@ Urutan kerja harian:
    KPI Status H-1/H-2/H-3, PASS streak, Stabil (PASS ≥3 hari berturut; hari tanpa data = NO DATA). **Submission Plan…**
    (atau taruh di inbox) → tambahan sheet *Untuk Submission Plan* (urutan plan, siap tempel) dan *Beda plan vs app*.
    **Hygiene mentah** → satu workbook dengan kolom Cluster (opsi *pecah per cluster*) (4G_TA · 4G_ASM · 4G_RSSI · 5G_TA · 5G_RSSI, data
-   mentah sesuai grain tarikan — 5G_RSSI per jam, lainnya harian — tanpa PASS/FAIL, Tower ID + Cluster di depan, kolom
-   Average TA (m) di 4G_TA/5G_TA) untuk tanggal di kolom Tanggal,
-   site dari Submission Plan (cadangan daftar tab Tarik); site plan tanpa data tercatat di sheet *Site tanpa data*.
+   mentah sesuai grain tarikan — 5G_RSSI per jam, lainnya harian — Tower ID + Cluster + Priority Class / KPI Status /
+   Hygiene Class Workable terakhir di depan) untuk tanggal di kolom Tanggal. TA (Avg, % > 3 km, P90), ASM imbalance dan NI 5G
+   dihitung **mesin tunggal RNO_KPI_Trend** (`core/kpi_trend`, = RNO_KPI_Trend.exe); ambang di Pengaturan (`kt_*`); sheet
+   tambahan Harian_4G_Cell / Harian_5G_Cell / 5G_NI_Harian. Daftar site (pilihan di sebelah tombol): **remaining SSH =
+   Workable terakhir (urut Priority)** (default) · daftar tab Tarik · Submission Plan · daftar manual; site tanpa data + sebab
+   di log dan sheet *Site tanpa data*.
    Opsi "Closed_ = Admin/Doc" (default ON, menunggu konfirmasi): SSH Tracker `Closed_<kode>` dianggap issue selesai.
    Cell down (Integrity terisi, semua counter 0, PRB.DL.Avail 0) di H-1, H-2 atau H-3 → HOLD (Avail) + kolom Cell down H-1..H-3 (band k/n @H-x)/hari,
    KPI Status band aktif, sheet *Cell down*; band yang sengaja dimatikan: `data/workable_band_pengecualian.csv`.
@@ -71,7 +74,8 @@ rno_workbench/
     arsip_kpi.py           arsip KPI PRS: CSV/zip → Parquet (DuckDB), katalog batch, kompaksi/busy hour, kalender cakupan
     request.py             Request RNO: lingkup site/cluster/neighbor, KPI dari kpi_map → ΣNum/ΣDen → Excel
     submission_plan.py     Submission Plan harian: baca (kolom dari nama kepala), beda plan vs app, kelompok cluster
-    hygiene_mentah.py      data hygiene mentah per cluster dari arsip KPI (TA, ASM BH, RSSI BH)
+    hygiene_mentah.py      data hygiene mentah dari arsip KPI (TA, ASM, RSSI, 5G) + hasil mesin kpi_trend
+    kpi_trend/             salinan apa adanya RNO_KPI_Trend (mesin hitung TA/ASM/NI) — jangan diubah, ganti utuh per versi
     per_cluster.py         TQL / XML PRS satu berkas per cluster
     prs/scheduled.py       template PRS terjadwal (Yesterday + custom view, system counter)
     prs/                   presets (XML PRS dari template), xml_builder, counter_catalog, template_diff
@@ -93,6 +97,8 @@ python tests\run_gates_f5.py       # arsip KPI: template terjadwal, ingest Parqu
 python tests\run_gates_f6.py       # hygiene SSH Tracker, Workable multi-hari, Submission Plan, migrasi store, hygiene mentah, per cluster
 python tests\run_gates_f7.py       # Workable per band + Avail, template Workable, disk, proyeksi 5G, keluaran, migrasi selesai (--detail)
 python tests\run_gates_f8.py       # template by NE, ZMG_Harian, ekspor PRS zip/xlsx, Average TA, proyeksi tugas nyata
+python tests\run_gates_f9.py       # Workable cell down H-1..H-3, Avail dari CSV, banding Avail vs cell down (data nyata 13–15 Okt)
+python tests\run_gates_f10.py      # inbox ZMG_Harian, 5G_TA, label ASM, alarm SSH, mesin kpi_trend = exe, daftar site hygiene
 ```
 - **Data uji besar** (Master Tracker, Hygiene, Rinjani, RAN 5G, W36): `tests/test_data_paths.json` (path atau daftar path),
   didahulukan sebelum folder `RNO_TEST_DATA`. Nama berkas toleran spasi ("Master Tracker"/"Master_Tracker").

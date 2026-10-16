@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 STATE = Path(os.environ.get("RNO_WORKBENCH_STATE", ROOT / "state"))
 os.environ.setdefault("RNO_WORKBENCH_STATE", str(STATE / "app_gui"))
 SETTINGS = STATE / "workbench_settings.json"
-APP_VERSION = "0.16-F9"
+APP_VERSION = "0.17-F10"
 FONT, MONO = ("Segoe UI", 9), ("Consolas", 9)
 
 from core import runtime  # noqa: E402

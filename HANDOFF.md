@@ -8,7 +8,10 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 > cloud tersedia, gabungkan ke sini** (jangan dua berkas).
 
 ## Status singkat
-- Versi app: **0.16-F9** (`ui/workbench.py: APP_VERSION`), 16 Okt 2026 — F9: cell down (semua counter 0 & PRB.DL.Avail 0)
+- Versi app: **0.17-F10** (`ui/workbench.py: APP_VERSION`), 16 Okt 2026 — F10: inbox ZMG_Harian = ingest arsip saja, 5G_TA
+  DAY dikenali, label ASM, alarm SSH tracker di banding Avail, mesin hitung tunggal RNO_KPI_Trend (core/kpi_trend) untuk
+  hygiene mentah, daftar site hygiene = remaining SSH (Workable). Lihat "F10".
+- 0.16-F9, 16 Okt 2026 — F9: cell down (semua counter 0 & PRB.DL.Avail 0)
   di H-1..H-3 = HOLD (Avail) (bukan NO DATA), Avail dari CSV 4G_Workable_Daily + ke arsip, banding Avail (Unavail.Dur.Sys) vs
   cell down, sheet Source rentang CSV. Lihat "F9".
 - 0.15-F8, 14 Okt 2026 — F8: template PRS by NE (bukan custom view OSS), template harian utama ZMG_Harian (pagi) + 4G_Workable_Daily (sore), ekspor PRS zip-CSV/xlsx per sub-report, Average TA 4G/5G, hygiene mentah sesuai grain (BH tidak aktif), proyeksi disk dari tugas nyata. Lihat "F8".
@@ -40,6 +43,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f7.py` | 11 | – | 0 |
 | `tests/run_gates_f8.py` | 6 | – | 0 |
 | `tests/run_gates_f9.py` | 5 | – | 0 |
+| `tests/run_gates_f10.py` | 6 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -63,6 +67,39 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
 8. **Konfirmasi PIC lock manual** → salin baris yang disetujui dari sheet Source ("Lock manual → pengecualian?") ke
    `data/workable_band_pengecualian.csv` (app tidak menulis otomatis). Template 4G_Workable_Daily baru sudah dipakai (16 Okt).
+9. **RNO_KPI_Trend v1.1.3** → salin utuh ke `core/kpi_trend/rno_kpi_trend.py` (sekarang v1.1.2), perbarui `SUMBER_VERSI`, jalankan G10.5.
+
+## F10 — uji ZMG_Harian 15 Okt: inbox, 5G_TA, label ASM, alarm SSH, mesin hitung tunggal, daftar site hygiene (16 Okt 2026)
+Commit: F10-1 a061e51 · F10-2 9bc5dd2 · F10-3 df6ab63 · F10-4 e58b6ef · F10-5 3e2c09e · F10-6 + F10-7 (catatan ini, versi
+0.17-F10). Gerbang `tests/run_gates_f10.py` (G10.1–G10.6); fixture `tests/fixtures/f10` = CSV asli ZMG_Harian IP69/IP197 15 Okt
+disaring ke 10 site uji (preamble & kepala asli); CSV utuh lewat `test_data_paths.json` `zmg_harian_1015`, exe lewat `kpi_trend_exe`.
+- **F10-1 inbox**: sub-report ZMG_Harian (4G_TA/ASM/RSSI, 5G_TA/RSSI) = ingest arsip saja. 6 ERROR palsu 18:00 berasal dari
+  hitung % ter-resolve yang memakai pembaca Workable (`read_prs_csv`) — kini dibaca longgar (`inbox.entitas_cell`; ASM = objek
+  bukan cell) dan galatnya tidak menggagalkan berkas → "masuk: x selesai, y gagal" = status ingest arsip.
+- **F10-2 5G_TA DAY** kepala 'Date,gNodeB Name,Cell Name,NR Cell ID,…' dikenali (dulu hanya 'Time') → arsip 5G 1d: IP69
+  37.192, IP197 26.904 baris (G10.2, CSV asli).
+- **F10-3 label ASM**: jumlah cell = (eNodeB, LocalCell) unik — IP69 171.449 baris → 171.402 cell (dulu "171449 cell" dari kunci
+  LC-SE-eNodeB; selisihnya kecil karena hampir semua local cell punya 1 sector equipment). Proyeksi disk ASM kini dari baris/hari.
+- **F10-4** sheet "Avail vs cell down": 'lock manual' → **'Unavail.Sys = 0 (lock / cell tidak ter-setup)'** + kolom **Alarm
+  SSH tracker** (teks SA Alarm dari Detail Hygiene): CKR-1658 BBU CPRI Optical Module…Not Ready, KWG-2080 Board Not In Position
+  = hardware, bukan lock. Alarm juga ditempel di alasan kandidat pengecualian (tetap TIDAK ditulis otomatis).
+- **F10-5 mesin hitung tunggal** `core/kpi_trend/rno_kpi_trend.py` = salinan utuh RNO_KPI_Trend **v1.1.2** (md5 8210174613bb…,
+  sumber `awikwok\rno_kpi_trend.py` = exe 15 Okt 13:40) — **v1.1.3 yang disebut "dilampirkan" tidak ditemukan di laptop**; ganti
+  berkas utuh + `SUMBER_VERSI` lalu jalankan G10.5. Hygiene mentah: frame arsip → CSV format PRS → `process()` (TA 4G/5G, ASM,
+  NI 5G); rumus TA lama (`rata_ta`/bobot) dihapus. Kolom: Sampel TA, Avg TA (m), % TA > 3 km, TA P90 (m) di 4G_TA/5G_TA; Cell Name
+  (dari 4G_TA/4G_RSSI tarikan yang sama), # antena aktif, ASM max, ASM imbalance di 4G_ASM; sheet Harian_4G_Cell, Harian_5G_Cell,
+  5G_NI_Harian. Ambang di Pengaturan: kt_ta_bobot, kt_ta_jauh_km, kt_ta_p90, kt_asm_ambang, kt_asm_metode, kt_asm_abaikan,
+  kt_nr_ni_max, kt_rssi_max. G10.5: ASM > 6 CKR-1403 LC5/6/8/9 · CKR-1599 LC5/8 · KWG-2022 LC16 · TNG-1627 LC5/8 = catatan SSH;
+  CKG-0081 531/532 Avg TA 215/216 m, P90 380/381 m; hasil = RNO_KPI_Trend.exe (mode baris perintah) selisih 0.
+- **F10-6 daftar site hygiene mentah**: default **remaining SSH = Workable terakhir** (urut Priority; tanpa Workable → remaining
+  SSH tracker aktif); pilihan daftar tab Tarik / Submission Plan / daftar manual (combobox di sebelah tombol). Kolom Priority Class,
+  KPI Status, Hygiene Class dari Workable terakhir. Log: sumber + jumlah site, baris per sheet, site tanpa data + sebab.
+- **Langkah 7 — hygiene mentah 15 Okt dijalankan ulang** (jalur core app, 16 Okt): 5G_TA IP69/IP197 masuk arsip (lainnya sudah
+  dari 18:00, dilewati sha256). 152 site (remaining SSH = Workable 15 Okt) / 73 cluster: 4G_TA 1.794 baris/151 site · 4G_ASM
+  1.769/150 · 4G_RSSI 1.794/151 · 5G_TA 385/98 · 5G_RSSI 9.168/98 (per jam). Tanpa data: 53 site tanpa 5G (tanpa cell NR),
+  MGW-0067 tanpa ASM, KWG-0065 tidak ada di tarikan (= NO DATA Workable). ASM > 6 dB: 32 baris di 18 site. Berkas
+  `state\output\hygiene_mentah\2026-10-15\ulang_F10\` + `Rincian_per_site_2026-10-15.csv` (berkas 17:53 di folder induk sedang
+  terbuka di Excel → tidak ditimpa).
 
 ## F9 — Workable: cell down, Avail dari CSV, Source (15–16 Okt 2026)
 Commit: F9-1 2921038 · F9-2 60466d3 · F9-3 24b8980 (review user 16 Okt: diterima) · F9-4 c9d2fe9 · F9-5 afaa4f5 · F9-6 (versi 0.16-F9).
