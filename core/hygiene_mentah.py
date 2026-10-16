@@ -368,6 +368,60 @@ def sebab_tanpa(row: pd.Series, sheets: list[str], wn: dict[str, set] | None = N
     return " · ".join(bag)
 
 
+KOL_ASM_TRACKER = ["Tower ID", "Cluster", "Kode tracker", "ASM di Detail Hygiene", "Cell ASM > ambang (LC + nilai)",
+                   "ASM maks (dB)", "Status"]
+ST_MASIH, ST_NORMAL, ST_BARU = "masih > {a} dB", "sudah normal (kandidat tutup)", "tidak ada di tracker tapi > {a} dB (temuan baru)"
+ST_DETAIL, ST_TANPA = "kode bukan 06.x, ASM disebut di detail tracker — masih > {a} dB", "06.x di tracker, data ASM hari ini tidak ada"
+
+
+def asm_vs_tracker(asm: pd.DataFrame, ssh: pd.DataFrame | None, sites: list[str], cl: dict[str, str] | None = None,
+                   ambang: float = 6.0) -> pd.DataFrame:
+    """[F10-9] Site berkode Issue Subcategory 06.x (ASM) di SSH tracker vs hasil ASM > ambang hari itu (mesin kpi_trend).
+    ssh: kolom 'Site' (Tower ID final) atau 'ID', 'Issue Subcategory', opsional 'Detail Hygiene'. Hanya site di `sites`.
+    Status: masih > X dB · sudah normal (kandidat tutup) · tidak ada di tracker tapi > X dB (temuan baru); tambahan jujur:
+    kode bukan 06.x tapi ASM disebut di detail tracker · 06.x tanpa data ASM hari ini (tidak bisa dinilai)."""
+    cl = cl or {}
+    a = f"{ambang:g}"
+    kode, detail = {}, {}
+    if ssh is not None and len(ssh):
+        kunci = (ssh["Site"] if "Site" in ssh else ssh["ID"]).fillna("").astype(str)
+        isu = ssh["Issue Subcategory"].fillna("").astype(str) if "Issue Subcategory" in ssh else pd.Series("", index=ssh.index)
+        det = ssh["Detail Hygiene"].fillna("").astype(str) if "Detail Hygiene" in ssh else pd.Series("", index=ssh.index)
+        for s, i, d in zip(kunci, isu, det):
+            m = re.search(r"(?:^|_)(06\.\d+)\.?\s*([^_]*)", i)
+            if m:
+                pre = re.match(r"(Open|Closed)_", i)
+                kode[s] = f"{pre.group(1) + ' ' if pre else ''}{m.group(1)} {m.group(2).strip()}".strip()
+            dd = d.replace("_x000a_", "\n")                 # catatan bertanggal 'ASM 7-Oct: …' didahulukan
+            md = re.search(r"(ASM\s+\d{1,2}[- ]?[A-Za-z]{3,4}\s*:[^/\n]*)", dd) or re.search(r"(ASM[^/\n_]*)", dd)
+            if md:
+                detail[s] = md.group(1).strip()[:120]
+    v = pd.DataFrame(columns=["Tower ID", "Local cell ID", "Cell Name", "ASM imbalance (dB)"]) if asm is None else asm
+    v = v.assign(_v=pd.to_numeric(v["ASM imbalance (dB)"], errors="coerce"))
+    ada_asm = set(v["Tower ID"].astype(str))
+    rows = []
+    for s in sites:
+        x = v[(v["Tower ID"].astype(str) == s) & (v["_v"] > ambang)]
+        x = x.sort_values("_v", ascending=False).drop_duplicates(["Local cell ID"])
+        sel = ", ".join(f"LC{int(float(lc)) if str(lc).replace('.', '', 1).isdigit() else lc} {val:.1f}"
+                        for lc, val in zip(x["Local cell ID"], x["_v"]))
+        k = kode.get(s)
+        if k and len(x):
+            st = ST_MASIH.format(a=a)
+        elif k and s in ada_asm:
+            st = ST_NORMAL
+        elif k:
+            st = ST_TANPA
+        elif len(x):
+            st = ST_DETAIL.format(a=a) if s in detail else ST_BARU.format(a=a)
+        else:
+            continue
+        rows.append({"Tower ID": s, "Cluster": cl.get(s, ""), "Kode tracker": k or "", "ASM di Detail Hygiene": detail.get(s, ""),
+                     "Cell ASM > ambang (LC + nilai)": sel, "ASM maks (dB)": round(float(x["_v"].max()), 1) if len(x) else None,
+                     "Status": st})
+    return pd.DataFrame(rows, columns=KOL_ASM_TRACKER)
+
+
 def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_dir, peta: pd.DataFrame | None = None,
            log=print, pecah: bool = False, cfg=None, konteks: pd.DataFrame | None = None, wholenet=None,
            ssh: pd.DataFrame | None = None) -> tuple[list[Path], pd.DataFrame]:
@@ -419,6 +473,14 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
     tanpa["Tanpa data"] = [len(k) for _, k in pis]
     tanpa["Tidak berlaku"] = [", ".join(t) for t, _ in pis]
     tanpa["Sebab"] = tanpa.apply(lambda r: sebab_tanpa(r, sh_, wn), axis=1)
+    if ssh is not None:                                # F10-9: ASM di SSH tracker (06.x) vs ASM > ambang hari itu
+        at = asm_vs_tracker(data.get("4G_ASM"), ssh, list(cl), cl, cfg.asm_thr)
+        if kx is not None:
+            for j, k in enumerate(c for c in KONTEKS if c in kx.columns):
+                at.insert(2 + j, k, at["Tower ID"].map(kx[k]))
+        data["ASM vs tracker"] = at
+        log(f"hygiene mentah ASM vs tracker: " + (" · ".join(f"{k}: {n}" for k, n in at["Status"].value_counts().items())
+                                                   or "tidak ada site 06.x / ASM > ambang"))
     if wn is None:
         log("hygiene mentah: whole-network LTE/NR tidak ada — 'tidak punya 5G' vs 'tidak ada di tarikan' tidak bisa dipisah")
     log("hygiene mentah per sheet: " + " · ".join(f"{nm} {len(data[nm]):,} baris/{data[nm]['Tower ID'].nunique()} site"
@@ -486,6 +548,10 @@ def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, clu
                            if not BH_AKTIF else "BH aktif"),
                  ("BH", "TIDAK aktif (F8-5)" if not BH_AKTIF else "per cell per hari = jam dengan user terbanyak; kolom bh_driver = penentunya "
                         f"({DRV4} untuk 4G RSSI, {DRV4} cell 4G yang sama untuk ASM, {DRV5} untuk 5G RSSI)"),
+                 ("ASM vs tracker", "site berkode Issue Subcategory 06.x (ASM) di SSH tracker vs ASM imbalance > ambang hari "
+                                    "itu (mesin kpi_trend): masih > X dB / sudah normal (kandidat tutup) / tidak ada di "
+                                    "tracker tapi > X dB (temuan baru); 'kode bukan 06.x, ASM disebut di detail tracker' bila "
+                                    "ASM hanya ada di Detail Hygiene"),
                  ("Site", "daftar site (default remaining SSH = Workable, urut Priority); cluster dari daftar, cadangan "
                           "siteref; kolom Priority Class / KPI Status / Hygiene Class dari Workable terakhir")) \
             + tuple(catatan_trend(cfg or __import__("core.kpi_trend", fromlist=["Cfg"]).Cfg())):

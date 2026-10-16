@@ -2243,9 +2243,19 @@ class Workbench(tk.Tk):
             log.info("hygiene mentah: mesin hitung RNO_KPI_Trend v%s · TA bobot %s, %% > %g km, P90 %s · ASM %s > %g dB "
                      "(abaikan ≤ %g dBm) · NI 5G > %g dBm", K.VERSION, cfg.ta_weight, cfg.ta_far_km,
                      "ya" if cfg.ta_p90 else "tidak", cfg.asm_method, cfg.asm_thr, cfg.asm_ignore_below, cfg.nr_ni_max)
+            ssh_df = None                                    # F10-9: sheet 'ASM vs tracker' (Issue Subcategory 06.x)
+            if s.get("ssh_tracker") and Path(s["ssh_tracker"]).exists():
+                from core import ssh_tracker as ST
+                ssh_df = ST.read(s["ssh_tracker"])[0]
+                try:
+                    ssh_df = ssh_df.assign(Site=ST.site_final(ssh_df, snap))
+                except Exception:  # noqa: BLE001 — tanpa Master Tracker: kolom ID apa adanya
+                    pass
+            else:
+                log.info("hygiene mentah: SSH tracker belum dipilih — sheet 'ASM vs tracker' dilewati")
             files, tanpa = HM.ekspor(s["kpi_archive"], tgl, tgl, sc, Path(s["harian_out"]) / "hygiene_mentah" / tgl,
                                      peta=cells, log=log.info, pecah=pecah, cfg=cfg, konteks=konteks,
-                                     wholenet=s.get("wholenet"))
+                                     wholenet=s.get("wholenet"), ssh=ssh_df)
             tb = tanpa[(tanpa["Tanpa data"] == 0) & (tanpa["Sebab"] != "")]
             if len(tb):                                       # F10-8: tidak punya 4G/5G (whole-network) ≠ data kurang
                 log.info("hygiene mentah: %d site tidak punya sebagian teknologi (whole-network) — %s", len(tb),

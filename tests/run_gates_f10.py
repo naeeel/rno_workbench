@@ -374,12 +374,52 @@ def g_sebab_wn():
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G10.8", "Sheet 'ASM vs tracker': Issue Subcategory 06.x di SSH tracker vs ASM > 6 dB hari itu — masih > 6 / sudah normal "
+               "(kandidat tutup) / temuan baru")
+def g_asm_tracker():
+    import pandas as pd
+    from core import arsip_kpi as A, hygiene_mentah as HM, kpi_trend as K, ssh_tracker as ST
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    for f in sorted(FX.glob("ZMG_Harian_*.csv")):
+        A.ingest(f, t / "kpi", log=q)
+    ssh = ST.read(ROOT / "tests" / "fixtures" / "f9" / "remaining_SSH_14oct_update2.xlsx")[0]
+    # kasus 'sudah normal': CKR-1658 (ASM ≤ 6 dB hari itu) diberi kode 06.1 sintetis
+    ssh = pd.concat([ssh[ssh["ID"] != "JAW-JB-CKR-1658"],
+                     pd.DataFrame([{"ID": "JAW-JB-CKR-1658", "Issue Subcategory": "Open_06.1. ASM criteria > 6 dBm_uji"}])])
+    sites = ["JAW-JB-CKR-1403", "JAW-JB-CKR-1599", "JAW-JB-KWG-2022", "JAW-BT-TNG-1627", "JAW-JK-CKG-0081", "JAW-JB-CKR-1658",
+             "JAW-JB-KWG-2080", "JAW-JB-KWG-1082", "JAW-JK-CKG-0379", "JAW-JB-KWG-1982"]
+    fs, _ = HM.ekspor(t / "kpi", "2026-10-15", "2026-10-15", {s: "" for s in sites}, t / "o", log=q, cfg=K.Cfg(), ssh=ssh)
+    d = pd.read_excel(fs[0], sheet_name="ASM vs tracker").set_index("Tower ID")
+    shutil.rmtree(t, ignore_errors=True)
+    harap = {"JAW-JB-CKR-1403": ("masih > 6 dB", "LC5 7.4, LC8 7.3, LC6 7.0, LC9 6.5"),
+             "JAW-JB-CKR-1599": ("masih > 6 dB", "LC8 6.7, LC5 6.4"),
+             "JAW-JK-CKG-0379": ("masih > 6 dB", "LC131 11.4"),
+             "JAW-JB-CKR-1658": ("sudah normal (kandidat tutup)", ""),
+             "JAW-JB-KWG-1082": ("tidak ada di tracker tapi > 6 dB (temuan baru)", "LC5 7.0"),
+             "JAW-JB-KWG-2022": ("kode bukan 06.x, ASM disebut di detail tracker — masih > 6 dB", "LC16 6.6"),
+             "JAW-BT-TNG-1627": ("kode bukan 06.x, ASM disebut di detail tracker — masih > 6 dB", "LC5 8.5, LC8 8.0")}
+    for s, (st, cel) in harap.items():
+        if s not in d.index or d.at[s, "Status"] != st or str(d.at[s, "Cell ASM > ambang (LC + nilai)"]).replace("nan", "") != cel:
+            bad.append(f"{s}: {d.loc[s].to_dict() if s in d.index else 'tidak ada'}")
+    if "ASM 7-Oct" not in str(d.at["JAW-JB-CKR-1403", "ASM di Detail Hygiene"]) or "06.1" not in str(d.at["JAW-JB-CKR-1403", "Kode tracker"]):
+        bad.append(f"kode/detail CKR-1403: {d.at['JAW-JB-CKR-1403', 'Kode tracker']} · {d.at['JAW-JB-CKR-1403', 'ASM di Detail Hygiene']}")
+    if "JAW-JK-CKG-0081" in d.index or "JAW-JB-KWG-2080" in d.index:
+        bad.append("site tanpa 06.x dan tanpa ASM > 6 ikut")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if "ssh=ssh_df" not in ui:
+        bad.append("UI: tracker tidak diteruskan")
+    return ("PASS", "CKR-1403/CKR-1599/CKG-0379 06.1 → masih > 6 dB (LC + nilai); CKR-1658 06.1 (sintetis) ASM ≤ 6 → kandidat "
+                    "tutup; KWG-1082 LC5 7,0 → temuan baru; KWG-2022/TNG-1627/KWG-1982 ASM hanya di Detail Hygiene (kode 05/03/01) "
+                    "→ status terpisah") if not bad else ("FAIL", "; ".join(bad[:3]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn, g_asm_tracker]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)
