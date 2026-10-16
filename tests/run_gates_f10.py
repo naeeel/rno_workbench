@@ -48,7 +48,7 @@ def g_inbox():
     from core import arsip_kpi as A, inbox as IB
     bad = []
     t = Path(tempfile.mkdtemp())
-    fs = [f for f in sorted(FX.glob("ZMG_Harian_*.csv")) if "(5G_TA)" not in f.name]     # 5G_TA: G10.2
+    fs = sorted(FX.glob("ZMG_Harian_*.csv"))
     ok, gagal = IB.detect_many(fs)
     if gagal or len(ok) != len(fs):
         bad.append(f"deteksi gagal: {[(p.name, e[:60]) for p, e in gagal]}")
@@ -75,12 +75,43 @@ def g_inbox():
         if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G10.2", "5G_TA (DAY) kepala 'Date,gNodeB Name,Cell Name,NR Cell ID,…' dikenali → arsip 5G 1d")
+def g_5g_ta():
+    from core import arsip_kpi as A, inbox as IB
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    hasil = []
+    pakai = asli("ZMG_Harian_*(5G_TA).csv")
+    harap = {"IP69": 37192, "IP197": 26904}
+    for f in (pakai or sorted(FX.glob("ZMG_Harian_*(5G_TA).csv"))):
+        d = IB.detect(f)
+        if (d.jenis, d.tech, d.info.get("workable")) != ("PRS_RESULT", "5G", False):
+            bad.append(f"{f.name}: {d.jenis} {d.tech}")
+            continue
+        A.ingest(f, t / "kpi", log=q)
+        r = A.katalog(t / "kpi")[-1]
+        ip = "IP69" if "IP69" in f.name else "IP197"
+        hasil.append(f"{ip} {int(r['baris']):,} baris {r['tech']} {r['grain']}")
+        if (r["tech"], r["grain"], r["tgl_min"]) != ("5G", "1d", "2026-10-15") or (pakai and int(r["baris"]) != harap[ip]):
+            bad.append(f"{f.name}: {r['tech']} {r['grain']} {r['tgl_min']} {r['baris']} baris")
+    import duckdb
+    con = duckdb.connect()
+    kol = A.view(con, t / "kpi", "5G", "1d", "v", "PRS")
+    n_ta = con.execute('SELECT COUNT(*) FROM v WHERE "N.RA.TA.UE.Index0" IS NOT NULL').fetchone()[0] if "N.RA.TA.UE.Index0" in kol else 0
+    con.close()
+    if not n_ta:
+        bad.append("N.RA.TA.UE.Index0 tidak ada di arsip 5G 1d")
+    shutil.rmtree(t, ignore_errors=True)
+    sumber = "CSV asli (seluruh jaringan)" if pakai else "fixture (CSV asli belum ada di laptop → jumlah baris tidak dicek)"
+    return ("PASS", f"{sumber}: {'; '.join(hasil)}; N.RA.TA.UE.Index0 terisi {n_ta:,} baris") if not bad         else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox]
+    gates = [g_inbox, g_5g_ta]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

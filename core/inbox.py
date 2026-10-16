@@ -119,6 +119,16 @@ def _detect_csv(path: Path) -> Deteksi:
             return Deteksi(path, "PRS_RESULT", f"kepala '{h_[0]},eNodeB Name,Local cell ID,Sector equipment ID' "
                            f"(objek CellSectorEQUIP / ASM) · {n_c} counter", "PRS", "4G_SEQ", m.group(1) if m else "",
                            "", info={"workable": False, "asm": True})
+    for i_g, l_g in enumerate(lines):
+        # F10-2: hasil report PRS 5G harian per cell: 'Date,gNodeB Name,Cell Name,NR Cell ID,…' (ZMG_Harian 5G_TA, preamble
+        # Save Time di atasnya) — dulu hanya kepala 'Time' (5G_RSSI per jam) yang dikenali → ditolak
+        s_ = l_g.lstrip("﻿").strip('"')
+        if s_.startswith(("Date,", "Start Time,")) and "gNodeB Name" in s_ and "eNodeB Name" not in s_:
+            h_ = next(csv.reader([s_]))
+            m = re.search(r"IP[_-]?(\d{2,3})", path.stem)
+            n_c = sum(c.startswith("N.") for c in h_)
+            return Deteksi(path, "PRS_RESULT", f"kepala '{h_[0]},gNodeB Name,…' (5G per cell) · {n_c} counter", "PRS", "5G",
+                           m.group(1) if m else "", "", info={"workable": False})
     k = WP.kepala(lines)
     if k >= 0:
         # hasil run report PRS diunduh per sheet: "Date,eNodeB Name,…,Cell Name,…" tanpa preamble/footer
