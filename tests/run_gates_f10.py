@@ -325,7 +325,7 @@ def g_daftar_site():
     if list(t4.columns[2:5]) != HM.KONTEKS or list(dict.fromkeys(t4["Tower ID"])) != [s for s in uji if s in set(t4["Tower ID"])]:
         bad.append(f"konteks/urutan: {list(t4.columns[:5])} {list(dict.fromkeys(t4['Tower ID']))[:3]}")
     sb = tanpa.set_index("Tower ID")
-    if "tidak ada di arsip" not in str(sb.at["JAW-JB-BKS-1220", "Sebab"]) or "Priority Class" not in sb.columns:
+    if "tidak ada di tarikan" not in str(sb.at["JAW-JB-BKS-1220", "Sebab"]) or "Priority Class" not in sb.columns:
         bad.append(f"sebab: {sb.get('Sebab', pd.Series()).to_dict()}")
     if not any(m.startswith("hygiene mentah per sheet:") for m in log_):
         bad.append("log per sheet tidak ada")
@@ -338,12 +338,48 @@ def g_daftar_site():
                     f"BKS-1220 '{sb.at['JAW-JB-BKS-1220', 'Sebab'][:40]}…'") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G10.7", "Hygiene mentah: sebab tanpa data dipisah — 'tidak punya 5G/4G (tidak ada di whole-network)' vs 'punya tapi tidak "
+               "ada di tarikan' (hanya yang kedua = data kurang)")
+def g_sebab_wn():
+    from core import arsip_kpi as A, hygiene_mentah as HM, kpi_trend as K
+    bad = []
+    t = Path(tempfile.mkdtemp())
+    for f in sorted(FX.glob("ZMG_Harian_*.csv")):
+        A.ingest(f, t / "kpi", log=q)
+    uji = ["JAW-JB-CKR-1658", "JAW-JB-CKR-1403", "JAW-JB-KWG-0065", "BAL-BA-MGW-0067", "JAW-JB-BKS-1220"]
+    log_ = []
+    _, tanpa = HM.ekspor(t / "kpi", "2026-10-15", "2026-10-15", {s: "" for s in uji}, t / "o", log=log_.append,
+                         cfg=K.Cfg(), wholenet=FX / "wholenet")
+    shutil.rmtree(t, ignore_errors=True)
+    tb = tanpa.set_index("Tower ID")
+    harap = {  # site: (Tanpa data, potongan sebab)
+        "JAW-JB-CKR-1658": (0, ["tidak punya 5G (tidak ada di whole-network NR)"]),        # 4G saja → bukan data kurang
+        "JAW-JB-CKR-1403": (0, []),                                                          # 4G + 5G lengkap
+        "JAW-JB-KWG-0065": (3, ["tidak punya 5G", "punya 4G tapi tidak ada di tarikan (4G_TA, 4G_ASM, 4G_RSSI)"]),
+        "BAL-BA-MGW-0067": (5, ["punya 4G tapi tidak ada di tarikan", "punya 5G tapi tidak ada di tarikan"]),  # bukan di fixture tarikan
+        "JAW-JB-BKS-1220": (0, ["tidak punya 4G", "tidak punya 5G"]),                       # tidak ada di whole-network fixture
+    }
+    for s, (n, kata) in harap.items():
+        sb = str(tb.at[s, "Sebab"])
+        if int(tb.at[s, "Tanpa data"]) != n or any(k not in sb for k in kata) or (not kata and sb):
+            bad.append(f"{s}: {tb.at[s, 'Tanpa data']} · {sb}")
+    if not any("whole-network (" in m for m in log_):
+        bad.append("log tanggal whole-network")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if 'wholenet=s.get("wholenet")' not in ui or "tidak punya sebagian teknologi" not in ui:
+        bad.append("UI: wholenet tidak diteruskan / log")
+    return ("PASS", "CKR-1658 4G saja → 'tidak punya 5G' (bukan data kurang); KWG-0065 → 3 sheet 4G kurang + tidak punya 5G; "
+                    "MGW-0067 punya 4G+5G tapi tidak ada di tarikan → 5; BKS-1220 tidak di whole-network → tidak punya; "
+                    "site yang ada di tarikan dianggap punya teknologi walau whole-network lebih tua") \
+        if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site, g_sebab_wn]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

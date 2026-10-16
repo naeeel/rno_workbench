@@ -15,6 +15,7 @@ sudah diringkas ke BH oleh kompaksi (jam yang sama), jadi hasilnya tetap sama.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -306,26 +307,70 @@ def daftar_site(sumber: str, workable: pd.DataFrame | None = None, ssh_remaining
     return {s: "" for s in (tarik or [])}, f"daftar tab Tarik ({len(tarik or [])} site)"
 
 
-def sebab_tanpa(row: pd.Series, sheets: list[str]) -> str:
-    """[F10-6] Sebab site tanpa (sebagian) data hygiene mentah, dari pola sheet yang kosong."""
+_WN_CACHE: dict = {}
+WN_NAMA = {"4G": "LTE", "5G": "NR"}
+
+
+def site_wholenet(wholenet_dir) -> dict[str, set] | None:
+    """[F10-8] {'4G': {Tower ID}, '5G': {Tower ID}} dari whole-network LTE_/NR_Cell_WholeNetwork*.csv (tag #TOWER# di nama
+    NE); di-cache per (berkas, mtime). None bila folder/berkas tidak ada (sebab tanpa data tidak bisa dipisah)."""
+    if not wholenet_dir or not Path(wholenet_dir).is_dir():
+        return None
+    fs = sorted(f for f in Path(wholenet_dir).glob("*.csv") if re.match(r"(LTE|NR)_", f.name, re.I))
+    if not fs:
+        return None
+    key = tuple((str(f), f.stat().st_mtime) for f in fs)
+    if key not in _WN_CACHE:
+        from core.prs import xml_builder as B
+        out: dict[str, set] = {}
+        for f in fs:
+            try:
+                e = B.load_export(f)
+            except (ValueError, OSError):
+                continue
+            out.setdefault(e.tech, set()).update(e.index)
+        _WN_CACHE.clear()
+        _WN_CACHE[key] = out
+    return _WN_CACHE[key] or None
+
+
+def tech_sheet(nama: str) -> str:
+    return "5G" if nama.startswith("5G") else "4G"
+
+
+def pisah_tanpa(site: str, kosong: list[str], wn: dict[str, set] | None) -> tuple[list[str], list[str]]:
+    """[F10-8] Sheet kosong → (tidak berlaku: site TIDAK punya tech itu di whole-network, kurang: punya tech tapi tidak ada di
+    tarikan). Tanpa whole-network untuk tech itu → dianggap kurang."""
+    tdk, kurang = [], []
+    for s in kosong:
+        t = tech_sheet(s)
+        (tdk if wn and wn.get(t) and site not in wn[t] else kurang).append(s)
+    return tdk, kurang
+
+
+def sebab_tanpa(row: pd.Series, sheets: list[str], wn: dict[str, set] | None = None) -> str:
+    """[F10-6/F10-8] Sebab site tanpa (sebagian) data: 'tidak punya 5G (tidak ada di whole-network NR)' (bukan data kurang) vs
+    'punya 5G tapi tidak ada di tarikan (5G_TA, 5G_RSSI)' (data kurang); sama untuk 4G per sheet."""
     kosong = [s for s in sheets if row.get(s) == "tidak ada data"]
     if not kosong:
         return ""
-    if len(kosong) == len(sheets):
-        return "tidak ada di arsip untuk tanggal ini (site tidak ada di tarikan ZMG_Harian — cek objek NE / ID site baru)"
-    s4 = [s for s in sheets if s.startswith("4G")]
-    s5 = [s for s in sheets if s.startswith("5G")]
-    if set(kosong) == set(s5):
-        return "tanpa data 5G (site tanpa cell NR di tarikan / belum on-air 5G)"
-    if set(kosong) == set(s4):
-        return "tanpa data 4G (hanya 5G di tarikan)"
-    if kosong == ["4G_ASM"]:
-        return "ASM tidak ada (sector equipment eNodeB tidak ada di tarikan 4G_ASM)"
-    return "tidak ada di " + ", ".join(kosong)
+    site = str(row.get("Tower ID", ""))
+    tdk, kurang = pisah_tanpa(site, kosong, wn)
+    bag = []
+    for t in ("4G", "5G"):
+        if [s for s in tdk if tech_sheet(s) == t]:
+            bag.append(f"tidak punya {t} (tidak ada di whole-network {WN_NAMA[t]})")
+    for t in ("4G", "5G"):
+        ks = [s for s in kurang if tech_sheet(s) == t]
+        if ks:
+            bag.append(f"punya {t} tapi tidak ada di tarikan ({', '.join(ks)})" if wn and wn.get(t)
+                       else f"tidak ada di tarikan ({', '.join(ks)}; whole-network {WN_NAMA[t]} tidak ada → tidak bisa dipisah)")
+    return " · ".join(bag)
 
 
 def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_dir, peta: pd.DataFrame | None = None,
-           log=print, pecah: bool = False, cfg=None, konteks: pd.DataFrame | None = None) -> tuple[list[Path], pd.DataFrame]:
+           log=print, pecah: bool = False, cfg=None, konteks: pd.DataFrame | None = None, wholenet=None,
+           ssh: pd.DataFrame | None = None) -> tuple[list[Path], pd.DataFrame]:
     """site_cluster = {Tower ID: cluster} (urutan dict = urutan keluaran, mis. Priority Workable; '' → cluster siteref).
     F7-7: DEFAULT satu workbook (kolom Cluster); pecah=True → satu Excel per cluster. F10-5: TA/ASM/NI dihitung mesin tunggal
     core/kpi_trend (cfg dari Pengaturan). F10-6: konteks = Workable terakhir (Site + Priority Class, KPI Status, Hygiene
@@ -357,8 +402,25 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
                            **({k: kx[k].get(s) for k in KONTEKS if k in kx.columns} if kx is not None else {}),
                            **{nm: ("ada" if nm in data and (data[nm]["Tower ID"] == s).any() else "tidak ada data")
                               for nm in lembar()}} for s, c in cl.items()])
-    tanpa["Tanpa data"] = tanpa[list(lembar())].eq("tidak ada data").sum(axis=1)
-    tanpa["Sebab"] = tanpa.apply(lambda r: sebab_tanpa(r, list(lembar())), axis=1)
+    wn = site_wholenet(wholenet)
+    sh_ = list(lembar())
+    if wn is not None:
+        # whole-network bisa lebih tua dari tarikan (mis. 9 Okt vs 15 Okt: BKS-1220 belum ada) → site yang punya data
+        # teknologi itu di tarikan hari ini tetap dianggap punya teknologi tsb (salinan — cache tidak diubah)
+        wn = {k: set(v) for k, v in wn.items()}
+        for t in [x for x in ("4G", "5G") if wn.get(x)]:
+            wn[t] = set(wn[t]).union(*[set(data[n]["Tower ID"]) for n in data if n in sh_ and tech_sheet(n) == t])
+        umur = sorted({datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d")
+                       for f in Path(wholenet).glob("*.csv") if re.match(r"(LTE|NR)_", f.name, re.I)})
+        log(f"hygiene mentah: punya 4G/5G dari whole-network ({', '.join(umur)}) + data tarikan hari ini")
+    pis = [pisah_tanpa(s, [x for x in sh_ if tanpa.at[i, x] == "tidak ada data"], wn)
+           for i, s in zip(tanpa.index, tanpa["Tower ID"])]
+    # F10-8: hanya 'punya tech tapi tidak ada di tarikan' = data kurang; 'tidak punya 5G/4G' (whole-network) tidak dihitung
+    tanpa["Tanpa data"] = [len(k) for _, k in pis]
+    tanpa["Tidak berlaku"] = [", ".join(t) for t, _ in pis]
+    tanpa["Sebab"] = tanpa.apply(lambda r: sebab_tanpa(r, sh_, wn), axis=1)
+    if wn is None:
+        log("hygiene mentah: whole-network LTE/NR tidak ada — 'tidak punya 5G' vs 'tidak ada di tarikan' tidak bisa dipisah")
     log("hygiene mentah per sheet: " + " · ".join(f"{nm} {len(data[nm]):,} baris/{data[nm]['Tower ID'].nunique()} site"
                                                  if nm in data else f"{nm} 0" for nm in mentah + [n for n in data if n not in mentah]))
     out_dir = Path(out_dir)
@@ -368,7 +430,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
     if not pecah:
         p = out_dir / f"Hygiene_Mentah_{rentang}.xlsx"
         n_cl = len(set(cl.values()))
-        _tulis(p, data, tanpa[tanpa["Tanpa data"] > 0], f"{n_cl} cluster (kolom Cluster)", dari, sampai, cfg)
+        _tulis(p, data, tanpa[tanpa["Sebab"] != ""], f"{n_cl} cluster (kolom Cluster)", dari, sampai, cfg)
         n0 = int((tanpa["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah: {len(tanpa)} site / {n_cl} cluster, {sum(len(x) for x in data.values()):,} baris → {p.name}"
             + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
@@ -377,7 +439,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         p = out_dir / f"Hygiene_Mentah_{nama_berkas(c)}_{rentang}.xlsx"
         sh = {nm: df[df["Cluster"] == c] for nm, df in data.items()}
         t = tanpa[tanpa["Cluster"] == c]
-        _tulis(p, sh, t[t["Tanpa data"] > 0], c, dari, sampai, cfg)
+        _tulis(p, sh, t[t["Sebab"] != ""], c, dari, sampai, cfg)
         files.append(p)
         n0 = int((t["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah {c}: {len(t)} site, {sum(len(x) for x in sh.values()):,} baris → {p.name}"

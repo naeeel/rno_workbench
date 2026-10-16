@@ -2244,10 +2244,16 @@ class Workbench(tk.Tk):
                      "(abaikan ≤ %g dBm) · NI 5G > %g dBm", K.VERSION, cfg.ta_weight, cfg.ta_far_km,
                      "ya" if cfg.ta_p90 else "tidak", cfg.asm_method, cfg.asm_thr, cfg.asm_ignore_below, cfg.nr_ni_max)
             files, tanpa = HM.ekspor(s["kpi_archive"], tgl, tgl, sc, Path(s["harian_out"]) / "hygiene_mentah" / tgl,
-                                     peta=cells, log=log.info, pecah=pecah, cfg=cfg, konteks=konteks)
+                                     peta=cells, log=log.info, pecah=pecah, cfg=cfg, konteks=konteks,
+                                     wholenet=s.get("wholenet"))
+            tb = tanpa[(tanpa["Tanpa data"] == 0) & (tanpa["Sebab"] != "")]
+            if len(tb):                                       # F10-8: tidak punya 4G/5G (whole-network) ≠ data kurang
+                log.info("hygiene mentah: %d site tidak punya sebagian teknologi (whole-network) — %s", len(tb),
+                         " · ".join(f"{k}: {v}" for k, v in tb["Sebab"].value_counts().items()))
             n0 = tanpa[tanpa["Tanpa data"] > 0]
             if len(n0):
-                log.warning("hygiene mentah: %d dari %d site tanpa sebagian/semua data — %s (sheet 'Site tanpa data')",
+                log.warning("hygiene mentah: %d dari %d site data kurang (punya teknologi tapi tidak ada di tarikan) — %s "
+                            "(sheet 'Site tanpa data')",
                             len(n0), len(tanpa), " · ".join(f"{k}: {v}" for k, v in n0["Sebab"].value_counts().items()))
                 for _, r in n0.head(15).iterrows():
                     log.info("  tanpa data %s: %s", r["Tower ID"], r["Sebab"])
