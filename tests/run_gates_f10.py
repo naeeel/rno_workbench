@@ -285,12 +285,65 @@ def g_kpi_trend():
                     "kt_asm_ambang 7 → flag ASM>7dB") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+@gate("G10.6", "Daftar site hygiene mentah: default remaining SSH = Workable (urut Priority) + konteks Priority/KPI/Hygiene; "
+               "pilihan lain; log sumber, jumlah, site tanpa data + sebab")
+def g_daftar_site():
+    import re as _re
+    import pandas as pd
+    from openpyxl import load_workbook
+    from core import arsip_kpi as A, hygiene_mentah as HM, kpi_trend as K, ssh_tracker as ST
+    bad = []
+    f9 = ROOT / "tests" / "fixtures" / "f9"
+    kx = HM.konteks_workable(f9 / "Workable_Remaining_SSH_2026-10-13_PRS_fixCellDown.xlsx")
+    sc, ket = HM.daftar_site(HM.SUMBER_SITE[0], kx)
+    if list(sc) != list(kx.sort_values("Rank")["Site"]) or len(sc) != 152 or "urut Priority" not in ket:
+        bad.append(f"default: {len(sc)} site · {ket}")
+    rem = ST.remaining(ST.read(f9 / "remaining_SSH_14oct_update2.xlsx")[0])
+    sc2, ket2 = HM.daftar_site(HM.SUMBER_SITE[0], None, rem)
+    if not sc2 or "tracker" not in ket2:
+        bad.append(f"tanpa Workable: {ket2}")
+    for nm, kw, n in ((HM.SUMBER_SITE[1], {"tarik": ["A", "B"]}, 2), (HM.SUMBER_SITE[2], {"plan": {"A": "c"}}, 1),
+                      (HM.SUMBER_SITE[3], {"manual": ["X", "Y", "Z"]}, 3)):
+        s_, k_ = HM.daftar_site(nm, kx, **kw)
+        if len(s_) != n:
+            bad.append(f"{nm}: {len(s_)}")
+    # ekspor dengan konteks: kolom Priority Class / KPI Status / Hygiene Class, urutan = daftar, sebab tanpa data
+    t = Path(tempfile.mkdtemp())
+    for f in sorted(FX.glob("ZMG_Harian_*.csv")):
+        A.ingest(f, t / "kpi", log=q)
+    uji = [s for s in kx["Site"]
+           if s in {"JAW-JB-CKR-1403", "JAW-JB-CKR-1599", "JAW-JB-KWG-2022", "JAW-JB-CKR-1658", "JAW-JB-KWG-2080",
+                    "JAW-JB-KWG-1082"}] + ["JAW-JB-BKS-1220"]                      # BKS-1220: tidak ada di fixture
+    log_ = []
+    fs, tanpa = HM.ekspor(t / "kpi", "2026-10-15", "2026-10-15", {s: "" for s in uji}, t / "o", log=log_.append,
+                          cfg=K.Cfg(), konteks=kx)
+    wb = load_workbook(fs[0], read_only=True)
+    r = list(wb["4G_TA"].values)
+    t4 = pd.DataFrame(r[1:], columns=r[0])
+    wb.close()
+    shutil.rmtree(t, ignore_errors=True)
+    if list(t4.columns[2:5]) != HM.KONTEKS or list(dict.fromkeys(t4["Tower ID"])) != [s for s in uji if s in set(t4["Tower ID"])]:
+        bad.append(f"konteks/urutan: {list(t4.columns[:5])} {list(dict.fromkeys(t4['Tower ID']))[:3]}")
+    sb = tanpa.set_index("Tower ID")
+    if "tidak ada di arsip" not in str(sb.at["JAW-JB-BKS-1220", "Sebab"]) or "Priority Class" not in sb.columns:
+        bad.append(f"sebab: {sb.get('Sebab', pd.Series()).to_dict()}")
+    if not any(m.startswith("hygiene mentah per sheet:") for m in log_):
+        bad.append("log per sheet tidak ada")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if "HM.daftar_site(sumber, konteks, rem, tarik, plan, manual)" not in ui or "values=HM.SUMBER_SITE" not in ui \
+            or "daftar site = %s · %d site" not in ui or "tanpa data %s: %s" not in ui:
+        bad.append("UI: pilihan daftar site / log")
+    return ("PASS", f"default: {ket} (remaining SSH tracker aktif = Workable); tanpa Workable: {ket2}; pilihan tab Tarik / "
+                    f"Submission Plan / manual; ekspor: kolom {', '.join(HM.KONTEKS)} dari Workable, urutan Priority; sebab "
+                    f"BKS-1220 '{sb.at['JAW-JB-BKS-1220', 'Sebab'][:40]}…'") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend, g_daftar_site]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

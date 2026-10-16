@@ -1764,6 +1764,12 @@ class Workbench(tk.Tk):
         ttk.Button(row3, text="Simpan sebagai…", command=self._workable_save_as).pack(side="left", padx=6)
         ttk.Button(row3, text="Buka folder", command=lambda: self._open_path(Path(self.s["harian_out"]))).pack(side="left")
         ttk.Button(row3, text="Hygiene mentah", command=self._hygiene_mentah).pack(side="left", padx=(12, 0))
+        from core import hygiene_mentah as HM                   # F10-6: sumber daftar site hygiene mentah
+        self.hm_sumber = tk.StringVar(value=self.s.get("ui", {}).get("hm_sumber", HM.SUMBER_SITE[0]))
+        cb = ttk.Combobox(row3, textvariable=self.hm_sumber, values=HM.SUMBER_SITE, state="readonly", width=24)
+        cb.pack(side="left", padx=(6, 0))
+        cb.bind("<<ComboboxSelected>>", lambda e: self._hm_sumber_pilih())
+        self.hm_manual: list[str] = []
         ttk.Checkbutton(row3, text="pecah per cluster", variable=self.tarik_per_cluster).pack(side="left", padx=(6, 0))
         self.wd_file_lbl = tk.Label(row3, text="", bg=S.BG, fg=S.SUB, font=S.F["small"])
         self.wd_file_lbl.pack(side="left", padx=10)
@@ -2182,6 +2188,24 @@ class Workbench(tk.Tk):
         toks = [x for x in self._tarik_text.replace(",", " ").split() if x]
         return {x: "" for x in toks}, f"daftar tab Tarik ({len(toks)} site)"
 
+    def _hm_sumber_pilih(self):
+        from core import hygiene_mentah as HM
+        self.s.setdefault("ui", {})["hm_sumber"] = self.hm_sumber.get()
+        save_settings(self.s)
+        if self.hm_sumber.get() != HM.SUMBER_SITE[3]:
+            return
+        w = tk.Toplevel(self)                                   # daftar manual: satu site per baris / dipisah koma-spasi
+        w.title("Hygiene mentah — daftar site manual")
+        tx = tk.Text(w, width=40, height=18, font=S.F["mono"])
+        tx.pack(fill="both", expand=True, padx=8, pady=8)
+        tx.insert("1.0", "\n".join(self.hm_manual))
+
+        def ok():
+            self.hm_manual = [x for x in tx.get("1.0", "end").replace(",", " ").split() if x]
+            log.info("hygiene mentah: daftar manual %d site", len(self.hm_manual))
+            w.destroy()
+        ttk.Button(w, text="Pakai", style="Primary.TButton", command=ok).pack(pady=(0, 8))
+
     def _hygiene_mentah(self):
         from core import hygiene_mentah as HM
         tgl = self.wd["tanggal"].get().strip()
@@ -2190,24 +2214,45 @@ class Workbench(tk.Tk):
         except ValueError:
             log.warning("Hygiene mentah: isi Tanggal (YYYY-MM-DD) di tab Workable")
             return
-        s, cells = dict(self.s), self.sr_cells
+        s, cells, snap = dict(self.s), self.sr_cells, self.tracker_snap
         self._tarik_text = self.tarik_txt.get("1.0", "end")
         pecah = bool(self.tarik_per_cluster.get())
+        sumber, manual, wfile = self.hm_sumber.get(), list(self.hm_manual), self._workable_latest()
 
         def work():
-            sc, ket = self._sites_plan_atau_tarik()
-            log.info("hygiene mentah %s: site dari %s", tgl, ket)
+            # F10-6: default = remaining SSH yang sama dengan Workable (tracker aktif), urut Priority; konteks dari Workable
+            konteks = HM.konteks_workable(wfile) if wfile else None
+            rem = None
+            if sumber == HM.SUMBER_SITE[0] and (konteks is None or not len(konteks)) and s.get("ssh_tracker") \
+                    and Path(s["ssh_tracker"]).exists():
+                from core import ssh_tracker as ST
+                rem = ST.remaining(ST.read(s["ssh_tracker"])[0])
+                try:
+                    rem = rem.assign(Site=ST.site_final(rem, snap))
+                except Exception:  # noqa: BLE001 — tanpa Master Tracker: ID apa adanya
+                    pass
+            plan = self._plan_map(s) if sumber == HM.SUMBER_SITE[2] else None
+            tarik = [x for x in self._tarik_text.replace(",", " ").split() if x]
+            sc, ket = HM.daftar_site(sumber, konteks, rem, tarik, plan, manual)
+            if not sc:
+                raise runtime.DataTidakAda(f"hygiene mentah: daftar site kosong — {ket}")
+            log.info("hygiene mentah %s: daftar site = %s · %d site%s", tgl, ket, len(sc),
+                     f" · konteks Priority/KPI/Hygiene dari {wfile.name}" if konteks is not None and len(konteks) else "")
             from core import kpi_trend as K
             cfg = K.cfg_dari_pengaturan(s)                   # F10-5: ambang & opsi dari Pengaturan (kt_*)
             log.info("hygiene mentah: mesin hitung RNO_KPI_Trend v%s · TA bobot %s, %% > %g km, P90 %s · ASM %s > %g dB "
                      "(abaikan ≤ %g dBm) · NI 5G > %g dBm", K.VERSION, cfg.ta_weight, cfg.ta_far_km,
                      "ya" if cfg.ta_p90 else "tidak", cfg.asm_method, cfg.asm_thr, cfg.asm_ignore_below, cfg.nr_ni_max)
             files, tanpa = HM.ekspor(s["kpi_archive"], tgl, tgl, sc, Path(s["harian_out"]) / "hygiene_mentah" / tgl,
-                                     peta=cells, log=log.info, pecah=pecah, cfg=cfg)
+                                     peta=cells, log=log.info, pecah=pecah, cfg=cfg, konteks=konteks)
             n0 = tanpa[tanpa["Tanpa data"] > 0]
             if len(n0):
-                log.warning("hygiene mentah: %d site plan tanpa sebagian/semua data (%s) — lihat sheet 'Site tanpa data'",
-                            len(n0), ", ".join(n0["Tower ID"].head(8)) + (" …" if len(n0) > 8 else ""))
+                log.warning("hygiene mentah: %d dari %d site tanpa sebagian/semua data — %s (sheet 'Site tanpa data')",
+                            len(n0), len(tanpa), " · ".join(f"{k}: {v}" for k, v in n0["Sebab"].value_counts().items()))
+                for _, r in n0.head(15).iterrows():
+                    log.info("  tanpa data %s: %s", r["Tower ID"], r["Sebab"])
+                if len(n0) > 15:
+                    log.info("  … %d site lagi di sheet 'Site tanpa data'", len(n0) - 15)
             return files
         self.job("hygiene mentah", work,
                  lambda fs: fs and self._open_path(fs[0].parent))

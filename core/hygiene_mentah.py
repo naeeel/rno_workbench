@@ -266,6 +266,44 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
 
 
 KONTEKS = ["Priority Class", "KPI Status", "Hygiene Class"]
+SUMBER_SITE = ["remaining SSH (Workable)", "daftar tab Tarik", "Submission Plan", "daftar manual"]
+
+
+def konteks_workable(path) -> pd.DataFrame:
+    """[F10-6] Workable terakhir (sheet Priority) → Site, Rank, Cluster, Priority Class, KPI Status, Hygiene Class urut Rank
+    (= urutan Priority Workable). Kolom yang tidak ada → dilewati; berkas tidak terbaca → frame kosong."""
+    kol = ["Site", "Rank", "Cluster"] + KONTEKS
+    try:
+        d = pd.read_excel(path, sheet_name="Priority")
+    except (OSError, ValueError, KeyError):
+        return pd.DataFrame(columns=kol)
+    d = d[d["Site"].notna()] if "Site" in d else pd.DataFrame(columns=kol)
+    if "Rank" in d:
+        d = d.sort_values("Rank", kind="stable")
+    return d[[c for c in kol if c in d.columns]].drop_duplicates("Site").reset_index(drop=True)
+
+
+def daftar_site(sumber: str, workable: pd.DataFrame | None = None, ssh_remaining: pd.DataFrame | None = None,
+                tarik: list[str] | None = None, plan: dict[str, str] | None = None,
+                manual: list[str] | None = None) -> tuple[dict[str, str], str]:
+    """[F10-6] {site: cluster} berurutan + keterangan sumber. Default 'remaining SSH (Workable)' = site di Workable terakhir
+    (remaining SSH tracker aktif) urut Priority; tanpa Workable → remaining SSH tracker (urutan tracker)."""
+    if sumber == SUMBER_SITE[0]:
+        if workable is not None and len(workable):
+            cl = workable["Cluster"] if "Cluster" in workable else pd.Series("", index=workable.index)
+            return ({s: ("" if pd.isna(c) else str(c)) for s, c in zip(workable["Site"], cl)},
+                    f"remaining SSH = Workable terakhir ({len(workable)} site, urut Priority)")
+        if ssh_remaining is not None and len(ssh_remaining):
+            k = "Site" if "Site" in ssh_remaining else "ID"
+            cl = ssh_remaining.get("Cluster Name", pd.Series("", index=ssh_remaining.index))
+            return ({str(s): ("" if pd.isna(c) else str(c)) for s, c in zip(ssh_remaining[k], cl)},
+                    f"remaining SSH tracker aktif ({len(ssh_remaining)} site; Workable belum dihitung → urutan tracker)")
+        return {}, "remaining SSH: Workable/SSH tracker belum ada"
+    if sumber == SUMBER_SITE[2]:
+        return dict(plan or {}), f"Submission Plan ({len(plan or {})} site)"
+    if sumber == SUMBER_SITE[3]:
+        return {s: "" for s in (manual or [])}, f"daftar manual ({len(manual or [])} site)"
+    return {s: "" for s in (tarik or [])}, f"daftar tab Tarik ({len(tarik or [])} site)"
 
 
 def sebab_tanpa(row: pd.Series, sheets: list[str]) -> str:
