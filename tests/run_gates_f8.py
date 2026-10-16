@@ -150,24 +150,29 @@ def g_ekspor():
                     "tetap dikenali") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
-@gate("G8.4", "Average TA: 4G bobot titik tengah bin LTE (Index0–11), 5G bobot NR_Average TA (Index0–12; 13–15 apa adanya); Source mencatat")
+@gate("G8.4", "Average TA: 4G bobot titik tengah bin LTE (Index0–11), 5G bobot NR_Average TA (Index0–12; 13–15 apa adanya); "
+              "F10-5: dihitung mesin tunggal core/kpi_trend; Source mencatat")
 def g_ta():
     import csv as _csv
+    import numpy as np
     import pandas as pd
     from openpyxl import load_workbook
-    from core import arsip_kpi as A, hygiene_mentah as HM
+    from core import arsip_kpi as A, hygiene_mentah as HM, kpi_trend as K
     bad = []
     b4 = [78, 195, 390, 780, 1482, 2730, 5070, 10530, 22230, 41730, 65130, 76830]
     b5 = [19.5, 78, 195, 390, 741, 1365, 2535, 5265, 11115, 22815, 44265, 79365, 100815]
-    if HM.TA4_BOBOT != b4 or HM.TA5_BOBOT != b5:
-        bad.append("bobot TA")
-    # hitung tangan: bin berbobot saja
-    d = pd.DataFrame({**{f"L.RA.TA.UE.Index{i}": [0] * 12 for i in range(12)}})
-    d.loc[0, "L.RA.TA.UE.Index0"], d.loc[0, "L.RA.TA.UE.Index11"] = 3, 1
-    if abs(HM.rata_ta(d.iloc[:1], "L.RA.TA.UE.Index", b4).iloc[0] - round((3 * 78 + 76830) / 4, 1)) > 1e-6:
-        bad.append("rata_ta 4G")
+    for lo, b in ((K.KT.TA4_LO, b4), (K.KT.TA5_LO, b5)):      # bobot 'tengah' kpi_trend = titik tengah bin yang sama
+        lo = np.array(lo, dtype=float)
+        if list((lo + np.append(lo[1:], lo[-1])) / 2) != b:
+            bad.append("bobot TA kpi_trend")
+    if hasattr(HM, "rata_ta") or hasattr(HM, "TA4_BOBOT"):
+        bad.append("rumus TA duplikat masih ada di hygiene_mentah")
+    cfg = K.Cfg()
+    d = pd.DataFrame({f"L.RA.TA.UE.Index{i}": [3 if i == 0 else (1 if i == 11 else 0)] for i in range(12)})
+    if abs(K.ta_metrics(d, "4G", cfg)["Avg TA (m)"].iloc[0] - (3 * 78 + 76830) / 4) > 1e-6:
+        bad.append("ta_metrics 4G")
     e = pd.DataFrame({f"N.RA.TA.UE.Index{i}": [1 if i in (1, 15) else 0] for i in range(16)})
-    if HM.rata_ta(e, "N.RA.TA.UE.Index", b5).iloc[0] != 78:
+    if K.ta_metrics(e, "5G", cfg)["Avg TA (m)"].iloc[0] != 78:
         bad.append("5G: Index15 ikut dirata-rata")
     t = Path(tempfile.mkdtemp())
     A.ingest(next((FX / "f8").glob("ZMG_Harian_IP69_*.zip")), t / "kpi", log=q)
@@ -190,13 +195,12 @@ def g_ta():
     t4, t5 = lembar("4G_TA"), lembar("5G_TA")
     src = {r[0]: r[1] for r in wb["Source"].values}
     wb.close()
-    for df, pre, b in ((t4, "L.RA.TA.UE.Index", b4), (t5, "N.RA.TA.UE.Index", b5)):
-        harap = HM.rata_ta(df, pre, b)
-        if "Average TA (m)" not in df or not (df["Average TA (m)"].astype(float).round(1) == harap.astype(float)).all() \
-                or df["Average TA (m)"].isna().all():
-            bad.append(f"kolom Average TA {pre}")
-    if "N.RA.TA.UE.Index15" not in t5 or not all(k in src for k in ("Average TA 4G", "Average TA 5G", "Catatan TA")) \
-            or "5G_TA_ZMG" not in src.get("Catatan TA", "") or "Index13–15" not in src.get("Average TA 5G", ""):
+    for df, pre, tech in ((t4, "L.RA.TA.UE.Index", "4G"), (t5, "N.RA.TA.UE.Index", "5G")):
+        kol = [c for c in df.columns if str(c).startswith(pre)]
+        harap = K.ta_metrics(df[kol].apply(pd.to_numeric, errors="coerce"), tech, cfg)["Avg TA (m)"]
+        if "Avg TA (m)" not in df or df["Avg TA (m)"].isna().all()                 or not np.allclose(df["Avg TA (m)"].astype(float), harap.astype(float), equal_nan=True):
+            bad.append(f"kolom Avg TA {pre}")
+    if "N.RA.TA.UE.Index15" not in t5 or "Mesin hitung" not in src or "Index13–15" not in src.get("TA", ""):
         bad.append("Source / kolom mentah Index13–15")
     km = {r["kpi_pmows"]: r for r in _csv.DictReader(open(ROOT / "data" / "kpi_map_pmows_prs.csv", encoding="utf-8-sig"))}
     ex = km["Average TA (benar)"]["num_expr"]
@@ -204,8 +208,9 @@ def g_ta():
             or "156*L.RA.TA.UE.Index0" not in km["Average TA (meniru server)"]["num_expr"]:
         bad.append("kpi_map Average TA (benar)")
     shutil.rmtree(t, ignore_errors=True)
-    return ("PASS", f"4G_TA {len(t4)} baris & 5G_TA {len(t5)} baris: kolom 'Average TA (m)' = Σ(bobot×bin)/Σbin berbobot; 5G "
-                    "Index13–15 tampil apa adanya (tidak dirata-rata); Source mencatat bobot + 5G_TA_ZMG salah (bobot LTE); "
+    return ("PASS", f"4G_TA {len(t4)} baris & 5G_TA {len(t5)} baris: kolom 'Avg TA (m)' dari mesin tunggal kpi_trend (bobot titik "
+                    "tengah bin = 78…76830 m / NR 19,5…100815 m); 5G Index13–15 tampil apa adanya (tidak dirata-rata); Source "
+                    "mencatat mesin hitung; "
                     "Request 'Average TA (benar)' memakai bobot titik tengah bin LTE Index0–11 (versi server tetap pembanding)") \
         if not bad else ("FAIL", "; ".join(bad[:4]))
 

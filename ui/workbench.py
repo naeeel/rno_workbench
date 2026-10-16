@@ -57,6 +57,15 @@ DEFAULTS = {
     "template_terjadwal_lain": "",  # F8-6: template lain yang memang dijadwalkan di PRS (dipisah koma) → ikut proyeksi disk
     "tulis_arsip_lama": "0",     # F7-14: penulisan ganda ke arsip PMOWS lama dihentikan ("1" = saklar rollback darurat)
     "submission_plan": "",       # F6 D: Submission Plan harian (Site ID XL + Cluster) → Workable, hygiene mentah, TQL per cluster
+    # F10-5 mesin hitung tunggal (core/kpi_trend = RNO_KPI_Trend): ambang & opsi hygiene mentah → Cfg
+    "kt_ta_bobot": "tengah",     # bobot bin TA: 'tengah' (titik tengah, = NR_Average TA Dhika) | 'atas'
+    "kt_ta_jauh_km": "3",        # kolom % TA > X km
+    "kt_ta_p90": "1",            # kolom TA P90 (m)
+    "kt_asm_ambang": "6",        # ASM imbalance > X dB (Hygiene 06 ASM > 6)
+    "kt_asm_metode": "max-min",  # max-min | max-median | max-mean
+    "kt_asm_abaikan": "-130",    # antena ≤ X dBm dianggap tidak terpakai
+    "kt_nr_ni_max": "-105",      # NI 5G > X dBm = flag
+    "kt_rssi_max": "-105",       # UL RSSI 4G > X dBm = flag
 }
 
 
@@ -2188,8 +2197,13 @@ class Workbench(tk.Tk):
         def work():
             sc, ket = self._sites_plan_atau_tarik()
             log.info("hygiene mentah %s: site dari %s", tgl, ket)
+            from core import kpi_trend as K
+            cfg = K.cfg_dari_pengaturan(s)                   # F10-5: ambang & opsi dari Pengaturan (kt_*)
+            log.info("hygiene mentah: mesin hitung RNO_KPI_Trend v%s · TA bobot %s, %% > %g km, P90 %s · ASM %s > %g dB "
+                     "(abaikan ≤ %g dBm) · NI 5G > %g dBm", K.VERSION, cfg.ta_weight, cfg.ta_far_km,
+                     "ya" if cfg.ta_p90 else "tidak", cfg.asm_method, cfg.asm_thr, cfg.asm_ignore_below, cfg.nr_ni_max)
             files, tanpa = HM.ekspor(s["kpi_archive"], tgl, tgl, sc, Path(s["harian_out"]) / "hygiene_mentah" / tgl,
-                                     peta=cells, log=log.info, pecah=pecah)
+                                     peta=cells, log=log.info, pecah=pecah, cfg=cfg)
             n0 = tanpa[tanpa["Tanpa data"] > 0]
             if len(n0):
                 log.warning("hygiene mentah: %d site plan tanpa sebagian/semua data (%s) — lihat sheet 'Site tanpa data'",

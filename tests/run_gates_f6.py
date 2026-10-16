@@ -456,7 +456,8 @@ def _g_hygiene_mentah():
             bad.append(f"{ket}: berkas {nama}")
             return
         wa = wbs[nama[0]]
-        if wa.sheetnames != list(HM.lembar()) + ["Site tanpa data", "Source"]:
+        tambah = [x for x in wa.sheetnames[len(HM.lembar()):-2]]          # F10-5: hasil mesin hitung kpi_trend per cell
+        if wa.sheetnames[:len(HM.lembar())] != list(HM.lembar()) or wa.sheetnames[-2:] != ["Site tanpa data", "Source"]                 or not set(tambah) <= {"5G_NI_Harian", "Harian_4G_Cell", "Harian_5G_Cell"}:
             bad.append(f"{ket}: sheet {wa.sheetnames}")
 
         def df(wb, sh):

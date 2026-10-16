@@ -25,32 +25,101 @@ TA4 = [f"L.RA.TA.UE.Index{i}" for i in range(12)]
 TA5 = [f"N.RA.TA.UE.Index{i}" for i in range(16)]
 ASM = [f"L.CellSectorEQUIP.UL.RSSI.Avg.Ant{i}" for i in range(8)]
 DRV4, DRV5 = "L.Traffic.User.Avg", "N.User.RRCConn.Avg"
-#: F8-4 Average TA (m) = Σ(bobot_i × Index_i) / Σ Index_i (bin yang berbobot saja).
-#: 4G: titik tengah bin LTE Index0–11 (keputusan user 14 Okt).
-TA4_BOBOT = [78, 195, 390, 780, 1482, 2730, 5070, 10530, 22230, 41730, 65130, 76830]
-#: 5G: bobot NR dari user counter "NR_Average TA" (template 5G_TA_Dhika) Index0–12; Index13–15 tidak ada di definisi mana pun
-#: → tidak ikut dirata-rata, kolom mentahnya tetap tampil (dicatat di Source). "Average_TA (m)" di 5G_TA_ZMG memakai bobot
-#: LTE untuk counter NR → SALAH, tidak ditiru.
-TA5_BOBOT = [19.5, 78, 195, 390, 741, 1365, 2535, 5265, 11115, 22815, 44265, 79365, 100815]
-CATATAN_TA = [
-    ("Average TA 4G", "Σ(bobot×L.RA.TA.UE.Index_i)/ΣIndex_i, i = 0–11, bobot = titik tengah bin LTE (m): "
-                      + "; ".join(f"{b:g}" for b in TA4_BOBOT)),
-    ("Average TA 5G", "Σ(bobot×N.RA.TA.UE.Index_i)/ΣIndex_i, i = 0–12, bobot NR dari user counter 'NR_Average TA' "
-                      "(5G_TA_Dhika) (m): " + "; ".join(f"{b:g}" for b in TA5_BOBOT)
-                      + ". Index13–15 tidak ada di definisi mana pun → ditampilkan apa adanya, tidak ikut dirata-rata"),
-    ("Catatan TA", "'Average_TA (m)' di template 5G_TA_ZMG memakai bobot LTE untuk counter NR → salah, tidak ditiru"),
-]
+#: F10-5 MESIN HITUNG TUNGGAL: TA 4G/5G (Avg TA, % TA > X km, P90), ASM imbalance, NI 5G dihitung oleh core/kpi_trend
+#: (salinan apa adanya RNO_KPI_Trend; rumus = RNO_KPI_Trend.exe). Rumus Average TA lama (rata_ta + bobot, F8-4) DIHAPUS —
+#: bobot 'tengah' kpi_trend = titik tengah bin yang sama (4G 78…76830 m; 5G NR_Average TA Dhika 19,5…100815 m, Index13–15
+#: tidak berbobot). Ambang & opsi dari Pengaturan app (kt_*) → Cfg.
+def catatan_trend(cfg) -> list[tuple[str, str]]:
+    from core import kpi_trend as K
+    return [("Mesin hitung", f"RNO_KPI_Trend v{K.VERSION} (core/kpi_trend, salinan apa adanya; = RNO_KPI_Trend.exe)"),
+            ("TA", f"bobot bin '{cfg.ta_weight}', % TA > {cfg.ta_far_km:g} km, P90 {'ya' if cfg.ta_p90 else 'tidak'}; "
+                   "4G Index0–11 (1 TA = 78 m), 5G Index0–12 (NR_Average TA Dhika; Index13–15 tidak berbobot)"),
+            ("ASM", f"imbalance = {cfg.asm_method} antar antena aktif (> {cfg.asm_ignore_below:g} dBm, ≠ 0, ≥ 2 antena); "
+                    f"flag > {cfg.asm_thr:g} dB; nama cell dari 4G_TA/4G_RSSI tarikan yang sama (eNodeB Name + LocalCell ID)"),
+            ("NI 5G", f"N.UL.NI.Avg rata-rata & maks jam per cell per hari; flag > {cfg.nr_ni_max:g} dBm"),
+            ("Pengaturan", "kt_ta_bobot, kt_ta_jauh_km, kt_ta_p90, kt_asm_ambang, kt_asm_metode, kt_asm_abaikan, kt_nr_ni_max, "
+                           "kt_rssi_max (tab Pengaturan)")]
 
 
-def rata_ta(df: pd.DataFrame, prefix: str, bobot: list[float]) -> pd.Series:
-    """Average TA (m) per baris dari kolom <prefix>0..n (NaN bila Σ bin berbobot = 0 / kolom tidak ada)."""
-    kol = [f"{prefix}{i}" for i in range(len(bobot)) if f"{prefix}{i}" in df]
-    if not kol:
-        return pd.Series(float("nan"), index=df.index)
-    n = df[kol].apply(pd.to_numeric, errors="coerce").fillna(0)
-    w = pd.Series({f"{prefix}{i}": b for i, b in enumerate(bobot)})[kol]
-    den = n.sum(axis=1)
-    return (n.mul(w, axis=1).sum(axis=1) / den).where(den > 0).round(1)
+def _csv_prs(df: pd.DataFrame, path: Path) -> None:
+    """Frame arsip (nama kolom PRS) → CSV berformat hasil report PRS (kepala 'Date,'/'Start Time,', Integrity '%')."""
+    d = df.drop(columns=[c for c in ("Tower ID", "Cluster", "bh_driver") if c in df.columns])
+    for c, fmt in (("Date", "%Y-%m-%d"), ("Start Time", "%Y-%m-%d %H:%M")):
+        if c in d:
+            d[c] = pd.to_datetime(d[c]).dt.strftime(fmt)
+    if "Integrity" in d:
+        v = pd.to_numeric(d["Integrity"], errors="coerce")
+        d["Integrity"] = [f"{x * 100:g}%" if pd.notna(x) and x <= 1 else ("" if pd.isna(x) else f"{x:g}%") for x in v]
+    d.to_csv(path, index=False, encoding="utf-8")
+
+
+def hitung_trend(data: dict[str, pd.DataFrame], cfg=None, log=print):
+    """[F10-5] Satu mesin hitung: frame mentah arsip → CSV sementara (format hasil report PRS) → core.kpi_trend.process
+    (persis jalur RNO_KPI_Trend.exe). → Result (tables: TA_4G_Cell, TA_5G_Cell, ASM_Cell, NR_NI_Daily_Cell, Harian_4G_Cell,
+    Harian_5G_Cell, …) atau None bila tidak ada data. ASM: nama cell dari 4G_TA/4G_RSSI frame yang sama."""
+    import shutil
+    import tempfile
+    from core import kpi_trend as K
+    cfg = cfg or K.Cfg()
+    tmp = Path(tempfile.mkdtemp(prefix="kt_"))
+    try:
+        paths = []
+        for nama, df in data.items():
+            if df is not None and len(df):
+                p = tmp / f"{nama}.csv"
+                _csv_prs(df, p)
+                paths.append(str(p))
+        if not paths:
+            return None
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)          # All-NaN slice (cell ASM tanpa antena aktif)
+            return K.process(paths, cfg, log=lambda m: None)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def gabung_trend(data: dict[str, pd.DataFrame], R, cfg) -> dict[str, pd.DataFrame]:
+    """Tempel hasil mesin hitung ke sheet mentah (kunci Date + Cell Name [+ SE ID]) + sheet hasil per cell."""
+    from core import kpi_trend as K
+    if R is None:
+        return data
+    T, out = R.tables, dict(data)
+    far = K.KT.ta_far_col(cfg)
+    for nama, tab in (("4G_TA", "TA_4G_Cell"), ("5G_TA", "TA_5G_Cell")):
+        if nama in out and tab in T:
+            m = T[tab][["Date", "Cell Name", "Sampel TA", "Avg TA (m)", far] + (["TA P90 (m)"] if cfg.ta_p90 else [])]
+            d = out[nama].assign(_d=pd.to_datetime(out[nama]["Date"]).dt.strftime("%Y-%m-%d"))
+            out[nama] = d.merge(m.rename(columns={"Date": "_d"}), on=["_d", "Cell Name"], how="left").drop(columns="_d")
+    if "4G_ASM" in out and "ASM_Cell" in T:
+        d = out["4G_ASM"].copy()
+        peta = {}
+        for nm in ("4G_TA", "4G_RSSI"):                     # nama cell dari tarikan yang sama (eNodeB Name + LocalCell ID)
+            if nm in data and {"eNodeB Name", "LocalCell Id", "Cell Name"} <= set(data[nm].columns):
+                for e, l, c in data[nm][["eNodeB Name", "LocalCell Id", "Cell Name"]].drop_duplicates().itertuples(index=False):
+                    try:
+                        peta[(str(e), str(int(float(l))))] = c
+                    except (TypeError, ValueError):
+                        pass
+
+        def lc(x):
+            try:
+                return str(int(float(x)))
+            except (TypeError, ValueError):
+                return str(x)
+        kl = d["Local cell ID"].map(lc) if "Local cell ID" in d else pd.Series("", index=d.index)
+        d.insert(d.columns.get_loc("Local cell ID") + 1 if "Local cell ID" in d else 2, "Cell Name",
+                 [peta.get((str(e), l)) or f"{str(e).split('#')[0]}/LC{l}" for e, l in zip(d["eNodeB Name"], kl)])
+        d["_d"] = pd.to_datetime(d["Date"]).dt.strftime("%Y-%m-%d")
+        d["_se"] = d["Sector equipment ID"].astype(str) if "Sector equipment ID" in d else "-"
+        a = T["ASM_Cell"][["Date", "Cell Name", "SE ID", "# antena aktif", "ASM max (dBm)", "ASM imbalance (dB)"]]
+        out["4G_ASM"] = d.merge(a.rename(columns={"Date": "_d", "SE ID": "_se"}), on=["_d", "Cell Name", "_se"], how="left") \
+            .drop(columns=["_d", "_se"])
+    for tab, nm in (("NR_NI_Daily_Cell", "5G_NI_Harian"), ("Harian_4G_Cell", "Harian_4G_Cell"),
+                    ("Harian_5G_Cell", "Harian_5G_Cell")):
+        if tab in T and len(T[tab]):
+            out[nm] = T[tab].rename(columns={"Site": "Tower ID"})
+    return out
 
 RSSI4 = ["L.UL.Interference.Avg", "L.UL.Interference.Max", "L.UL.Interference.Min"]
 HARIAN_BH = "harian (report DAY, bukan BH)"
@@ -182,10 +251,6 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
                 if mode == RATA24:
                     df["waktu"] = pd.to_datetime(df["waktu"]).dt.normalize()
                 df = df.rename(columns={"tower": "Tower ID", "waktu": waktu, **NAMA_PRS[tech]})
-                if nama == "4G_TA":
-                    df["Average TA (m)"] = rata_ta(df, "L.RA.TA.UE.Index", TA4_BOBOT)
-                elif nama == "5G_TA":
-                    df["Average TA (m)"] = rata_ta(df, "N.RA.TA.UE.Index", TA5_BOBOT)
                 out[nama] = df
                 hilang = [c for c in cnt if c not in kol]
                 log(f"hygiene mentah {nama}: {len(df):,} baris, {df['Tower ID'].nunique()} site · {tech} {grain}"
@@ -200,28 +265,64 @@ def ambil(kpi_root, dari: str, sampai: str, sites: list[str], peta: pd.DataFrame
     return out
 
 
+KONTEKS = ["Priority Class", "KPI Status", "Hygiene Class"]
+
+
+def sebab_tanpa(row: pd.Series, sheets: list[str]) -> str:
+    """[F10-6] Sebab site tanpa (sebagian) data hygiene mentah, dari pola sheet yang kosong."""
+    kosong = [s for s in sheets if row.get(s) == "tidak ada data"]
+    if not kosong:
+        return ""
+    if len(kosong) == len(sheets):
+        return "tidak ada di arsip untuk tanggal ini (site tidak ada di tarikan ZMG_Harian — cek objek NE / ID site baru)"
+    s4 = [s for s in sheets if s.startswith("4G")]
+    s5 = [s for s in sheets if s.startswith("5G")]
+    if set(kosong) == set(s5):
+        return "tanpa data 5G (site tanpa cell NR di tarikan / belum on-air 5G)"
+    if set(kosong) == set(s4):
+        return "tanpa data 4G (hanya 5G di tarikan)"
+    if kosong == ["4G_ASM"]:
+        return "ASM tidak ada (sector equipment eNodeB tidak ada di tarikan 4G_ASM)"
+    return "tidak ada di " + ", ".join(kosong)
+
+
 def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_dir, peta: pd.DataFrame | None = None,
-           log=print, pecah: bool = False) -> tuple[list[Path], pd.DataFrame]:
-    """site_cluster = {Tower ID: cluster} (Submission Plan; '' → cluster siteref). F7-7 (user 14 Okt): DEFAULT satu
-    workbook untuk semua site (kolom Cluster di tiap sheet); pecah=True → satu Excel per cluster (plan 13 Okt = 17 cluster
-    untuk 21 site). → (berkas, tabel site tanpa data per sheet)."""
+           log=print, pecah: bool = False, cfg=None, konteks: pd.DataFrame | None = None) -> tuple[list[Path], pd.DataFrame]:
+    """site_cluster = {Tower ID: cluster} (urutan dict = urutan keluaran, mis. Priority Workable; '' → cluster siteref).
+    F7-7: DEFAULT satu workbook (kolom Cluster); pecah=True → satu Excel per cluster. F10-5: TA/ASM/NI dihitung mesin tunggal
+    core/kpi_trend (cfg dari Pengaturan). F10-6: konteks = Workable terakhir (Site + Priority Class, KPI Status, Hygiene
+    Class) → kolom di tiap sheet. → (berkas, tabel site tanpa data per sheet + Sebab)."""
     if not site_cluster:
         raise DataTidakAda("daftar site kosong — muat Submission Plan atau isi daftar site di tab Tarik")
     cl_ref = {}
     if peta is not None and "cluster" in peta:
         cl_ref = peta.dropna(subset=["tower"]).drop_duplicates("tower").set_index("tower")["cluster"].to_dict()
     cl = {s: (c or cl_ref.get(s) or "Tanpa cluster") for s, c in site_cluster.items()}
+    from core import kpi_trend as K
+    cfg = cfg or K.Cfg()
     data = ambil(kpi_root, dari, sampai, list(cl), peta, log)
     if not data:
         raise DataTidakAda(f"arsip KPI belum punya data hygiene mentah untuk {dari}..{sampai} — jadwalkan template "
-                           "4G_TA_Daily / 4G_ASM_Hourly / 5G_TA_Daily / 5G_RSSI_Hourly (+ 4G_KPI_Hourly_Core) dan "
-                           "masukkan hasilnya lewat inbox")
-    for nm, df in data.items():
+                           "ZMG_Harian (4G_TA, 4G_ASM, 4G_RSSI, 5G_TA, 5G_RSSI) dan masukkan hasilnya lewat inbox")
+    mentah = list(data)
+    data = gabung_trend(data, hitung_trend(data, cfg, log), cfg)
+    urut = {s: i for i, s in enumerate(cl)}
+    kx = konteks.drop_duplicates("Site").set_index("Site") if konteks is not None and len(konteks) else None
+    for nm, df in list(data.items()):
         df.insert(1, "Cluster", df["Tower ID"].map(cl))
+        if kx is not None:
+            for j, k in enumerate(c for c in KONTEKS if c in kx.columns):
+                df.insert(2 + j, k, df["Tower ID"].map(kx[k]))
+        data[nm] = df.assign(_u=df["Tower ID"].map(urut)).sort_values("_u", kind="stable").drop(columns="_u") \
+            .reset_index(drop=True)
     tanpa = pd.DataFrame([{"Tower ID": s, "Cluster": c,
+                           **({k: kx[k].get(s) for k in KONTEKS if k in kx.columns} if kx is not None else {}),
                            **{nm: ("ada" if nm in data and (data[nm]["Tower ID"] == s).any() else "tidak ada data")
                               for nm in lembar()}} for s, c in cl.items()])
     tanpa["Tanpa data"] = tanpa[list(lembar())].eq("tidak ada data").sum(axis=1)
+    tanpa["Sebab"] = tanpa.apply(lambda r: sebab_tanpa(r, list(lembar())), axis=1)
+    log("hygiene mentah per sheet: " + " · ".join(f"{nm} {len(data[nm]):,} baris/{data[nm]['Tower ID'].nunique()} site"
+                                                 if nm in data else f"{nm} 0" for nm in mentah + [n for n in data if n not in mentah]))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     rentang = dari if dari == sampai else f"{dari}_{sampai}"
@@ -229,7 +330,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
     if not pecah:
         p = out_dir / f"Hygiene_Mentah_{rentang}.xlsx"
         n_cl = len(set(cl.values()))
-        _tulis(p, data, tanpa[tanpa["Tanpa data"] > 0], f"{n_cl} cluster (kolom Cluster)", dari, sampai)
+        _tulis(p, data, tanpa[tanpa["Tanpa data"] > 0], f"{n_cl} cluster (kolom Cluster)", dari, sampai, cfg)
         n0 = int((tanpa["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah: {len(tanpa)} site / {n_cl} cluster, {sum(len(x) for x in data.values()):,} baris → {p.name}"
             + (f" · {n0} site tanpa data sama sekali" if n0 else ""))
@@ -238,7 +339,7 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
         p = out_dir / f"Hygiene_Mentah_{nama_berkas(c)}_{rentang}.xlsx"
         sh = {nm: df[df["Cluster"] == c] for nm, df in data.items()}
         t = tanpa[tanpa["Cluster"] == c]
-        _tulis(p, sh, t[t["Tanpa data"] > 0], c, dari, sampai)
+        _tulis(p, sh, t[t["Tanpa data"] > 0], c, dari, sampai, cfg)
         files.append(p)
         n0 = int((t["Tanpa data"] == len(lembar())).sum())
         log(f"hygiene mentah {c}: {len(t)} site, {sum(len(x) for x in sh.values()):,} baris → {p.name}"
@@ -246,14 +347,14 @@ def ekspor(kpi_root, dari: str, sampai: str, site_cluster: dict[str, str], out_d
     return files, tanpa
 
 
-def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, cluster: str, dari: str, sampai: str):
+def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, cluster: str, dari: str, sampai: str, cfg=None):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
     head_fill, head_font = PatternFill("solid", fgColor="1F3864"), Font(name="Arial", bold=True, color="FFFFFF", size=10)
     wb = Workbook()
     wb.remove(wb.active)
-    for nm in lembar():
+    for nm in list(lembar()) + [n for n in sheets if n not in lembar()]:
         df = sheets.get(nm)
         ws = wb.create_sheet(nm)
         if df is None:
@@ -285,7 +386,9 @@ def _tulis(path: Path, sheets: dict[str, pd.DataFrame], tanpa: pd.DataFrame, clu
                            if not BH_AKTIF else "BH aktif"),
                  ("BH", "TIDAK aktif (F8-5)" if not BH_AKTIF else "per cell per hari = jam dengan user terbanyak; kolom bh_driver = penentunya "
                         f"({DRV4} untuk 4G RSSI, {DRV4} cell 4G yang sama untuk ASM, {DRV5} untuk 5G RSSI)"),
-                 ("Site", "hanya site di Submission Plan / daftar; cluster dari plan, cadangan siteref")) + tuple(CATATAN_TA):
+                 ("Site", "daftar site (default remaining SSH = Workable, urut Priority); cluster dari daftar, cadangan "
+                          "siteref; kolom Priority Class / KPI Status / Hygiene Class dari Workable terakhir")) \
+            + tuple(catatan_trend(cfg or __import__("core.kpi_trend", fromlist=["Cfg"]).Cfg())):
         sm.append([a, b])
     sm.column_dimensions["A"].width, sm.column_dimensions["B"].width = 12, 120
     wb.save(path)

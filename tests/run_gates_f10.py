@@ -159,12 +159,138 @@ def g_alarm():
                     "pengecualian.csv tidak berubah") if not bad else ("FAIL", "; ".join(bad[:4]))
 
 
+def _jalur(kunci: str) -> Path | None:
+    try:
+        v = json.loads((ROOT / "tests" / "test_data_paths.json").read_text(encoding="utf-8")).get(kunci, "")
+    except (OSError, ValueError):
+        v = ""
+    return Path(v) if v and Path(v).exists() else None
+
+
+def _hygiene_f10(cfg):
+    """Fixture f10 → arsip sementara → hygiene mentah 15 Okt untuk 10 site uji → {sheet: DataFrame}."""
+    import re as _re
+    from openpyxl import load_workbook
+    import pandas as pd
+    from core import arsip_kpi as A, hygiene_mentah as HM
+    t = Path(tempfile.mkdtemp())
+    sites = set()
+    for f in sorted(FX.glob("ZMG_Harian_*.csv")):
+        A.ingest(f, t / "kpi", log=q)
+        sites |= set(_re.findall(r"#([A-Z]{3}-[A-Z]{2}-[A-Z]{3}-\d{4})#", f.read_text(encoding="utf-8-sig")))
+    fs, tanpa = HM.ekspor(t / "kpi", "2026-10-15", "2026-10-15", {s: "X" for s in sorted(sites)}, t / "o", log=q, cfg=cfg)
+    wb = load_workbook(fs[0], read_only=True)
+    out = {}
+    for ws in wb.worksheets:
+        r = list(ws.values)
+        out[ws.title] = pd.DataFrame(r[1:], columns=r[0]) if len(r) > 1 else pd.DataFrame()
+    wb.close()
+    shutil.rmtree(t, ignore_errors=True)
+    return out, tanpa
+
+
+def _sama(a, b, kunci):
+    """Selisih numerik maks antara dua tabel (kunci sama); None bila baris/kunci tidak sama."""
+    import numpy as np
+    import pandas as pd
+    a = a.copy(); b = b.copy()
+    for d in (a, b):
+        d["Date"] = d["Date"].astype(str).str[:10]
+    a, b = a.set_index(kunci).sort_index(), b.set_index(kunci).sort_index()
+    if list(a.index) != list(b.index):
+        return None
+    m = 0.0
+    for c in [c for c in b.columns if c in a.columns and c != "Flag"]:
+        x, y = pd.to_numeric(a[c], errors="coerce").to_numpy(float), pd.to_numeric(b[c], errors="coerce").to_numpy(float)
+        if (np.isnan(x) != np.isnan(y)).any():
+            return float("inf")
+        d = np.abs(x - y)[~np.isnan(x)]
+        m = max(m, float(d.max()) if len(d) else 0.0)
+    return m
+
+
+@gate("G10.5", "Mesin hitung tunggal core/kpi_trend (salinan apa adanya RNO_KPI_Trend): hygiene mentah = hasil exe; ASM & 5G TA "
+               "cocok catatan; nama cell ASM dari 4G_TA/4G_RSSI; ambang dari Pengaturan → Cfg")
+def g_kpi_trend():
+    import hashlib
+    import re as _re
+    import subprocess
+    import pandas as pd
+    from core import kpi_trend as K
+    bad, ket = [], []
+    md5 = hashlib.md5((ROOT / "core" / "kpi_trend" / "rno_kpi_trend.py").read_bytes()).hexdigest()
+    src = _jalur("kpi_trend_src")
+    if md5 != K.SUMBER_VERSI["md5"] or (src and hashlib.md5(src.read_bytes()).hexdigest() != md5):
+        bad.append(f"salinan kpi_trend berubah (md5 {md5})")
+    hm = (ROOT / "core" / "hygiene_mentah.py").read_text(encoding="utf-8")
+    if "def rata_ta" in hm or "TA4_BOBOT" in hm or "nanmax" in hm:
+        bad.append("rumus TA/ASM duplikat masih di hygiene_mentah")
+    cfg = K.cfg_dari_pengaturan({})
+    h, _ = _hygiene_f10(cfg)
+    asm = h["4G_ASM"]
+    harap = {"JAW-JB-CKR-1403": {"5", "6", "8", "9"}, "JAW-JB-CKR-1599": {"5", "8"}, "JAW-JB-KWG-2022": {"16"},
+             "JAW-BT-TNG-1627": {"5", "8"}}
+    for s, lcs in harap.items():
+        x = asm[(asm["Tower ID"] == s) & (pd.to_numeric(asm["ASM imbalance (dB)"], errors="coerce") > 6)]
+        dapat = {str(int(float(v))) for v in x["Local cell ID"]}
+        if dapat != lcs:
+            bad.append(f"ASM {s}: LC {sorted(dapat)} (harap {sorted(lcs)})")
+    ket.append("ASM > 6: " + " · ".join(f"{s[-8:]} LC{'/'.join(sorted(v, key=int))}" for s, v in harap.items()))
+    if asm["Cell Name"].astype(str).str.contains("/LC").any():
+        bad.append(f"ASM tanpa nama cell: {asm.loc[asm['Cell Name'].astype(str).str.contains('/LC'), 'Cell Name'].head(3).tolist()}")
+    t5 = h["5G_TA"]
+    for c in ("531", "532"):
+        r = t5[(t5["Tower ID"] == "JAW-JK-CKG-0081") & t5["Cell Name"].astype(str).str.contains(f"_{c}_")].iloc[0]
+        if abs(r["Avg TA (m)"] - 215) > 5 or abs(r["TA P90 (m)"] - 380) > 5:
+            bad.append(f"5G TA CKG-0081 {c}: {r['Avg TA (m)']:.0f}/{r['TA P90 (m)']:.0f}")
+        ket.append(f"CKG-0081 {c}: Avg TA {r['Avg TA (m)']:.0f} m, P90 {r['TA P90 (m)']:.0f} m")
+    # = jalur exe: process() langsung pada CSV asli fixture (kode yang sama dengan RNO_KPI_Trend.exe)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        Rx = K.process([str(f) for f in sorted(FX.glob("ZMG_Harian_*.csv"))], K.Cfg(), log=q)
+    sel = []
+    for tab, kunci in (("Harian_4G_Cell", ["Date", "Cell Name"]), ("Harian_5G_Cell", ["Date", "Cell Name"]),
+                       ("5G_NI_Harian", ["Date", "Cell Name"])):
+        src_t = Rx.tables["NR_NI_Daily_Cell" if tab == "5G_NI_Harian" else tab]
+        dd = _sama(h[tab], src_t, kunci) if tab in h else None
+        sel.append(f"{tab} {dd if dd is not None else 'beda baris'}")
+        if dd is None or dd > 1e-9:
+            bad.append(f"{tab} ≠ process(): {dd}")
+    exe = _jalur("kpi_trend_exe")
+    if exe:                                   # RNO_KPI_Trend.exe sungguhan (mode baris perintah) → workbook → banding
+        o = Path(tempfile.mkdtemp()) / "kt.xlsx"
+        r = subprocess.run([str(exe), *map(str, sorted(FX.glob("ZMG_Harian_*.csv"))), "-o", str(o), "--cli"],
+                           capture_output=True, text=True, timeout=300)
+        if not o.exists():
+            bad.append(f"exe gagal: {r.stdout[-200:]} {r.stderr[-200:]}")
+        else:
+            for tab in ("Harian_4G_Cell", "Harian_5G_Cell"):
+                raw = pd.read_excel(o, sheet_name=tab, header=None)
+                i = next(k for k in range(min(10, len(raw))) if "Date" in [str(v) for v in raw.iloc[k]])
+                xt = pd.read_excel(o, sheet_name=tab, header=i)
+                dd = _sama(h[tab], xt.rename(columns={"Site": "Tower ID"}), ["Date", "Cell Name"])
+                sel.append(f"exe {tab} {dd if dd is not None else 'beda baris'}")
+                if dd is None or dd > 1e-6:
+                    bad.append(f"{tab} ≠ RNO_KPI_Trend.exe: {dd}")
+            shutil.rmtree(o.parent, ignore_errors=True)
+    # ambang dari Pengaturan → Cfg (kt_asm_ambang 7: TNG-1627 8,5 dB flag, KWG-2022 6,6 dB tidak)
+    h7, _ = _hygiene_f10(K.cfg_dari_pengaturan({"kt_asm_ambang": "7"}))
+    hc = h7["Harian_4G_Cell"]
+    f_tng = " ".join(map(str, hc.loc[hc["Tower ID"] == "JAW-BT-TNG-1627", "Flag"]))
+    f_kwg = " ".join(map(str, hc.loc[hc["Tower ID"] == "JAW-JB-KWG-2022", "Flag"]))
+    if "ASM>7dB" not in f_tng or "ASM>" in f_kwg:
+        bad.append(f"Cfg dari Pengaturan: TNG {f_tng[:40]} / KWG {f_kwg[:40]}")
+    return ("PASS", f"kpi_trend v{K.VERSION} md5 = sumber; {'; '.join(ket)}; selisih maks vs mesin: {', '.join(sel)}; "
+                    "kt_asm_ambang 7 → flag ASM>7dB") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm, g_kpi_trend]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

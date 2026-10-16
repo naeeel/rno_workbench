@@ -8,5 +8,7 @@
   "rinjani": "D:/KERJA/reference/Rinjani_Internal_Clean_List.xlsx",
   "ran5g": "D:/KERJA/reference/RAN 5G_20260914115827875.xlsx",
   "w36": "D:/KERJA/reference/W36- Mapping Cell name to Sector_XLSmart_Huawei_20260907.xlsb",
-  "zmg_harian_1015": "D:/KERJA/DOWNLOAD/New folder"
+  "zmg_harian_1015": "D:/KERJA/DOWNLOAD/New folder",
+  "kpi_trend_exe": "D:/KERJA/testing app/awikwok/dist/RNO_KPI_Trend.exe",
+  "kpi_trend_src": "D:/KERJA/testing app/awikwok/rno_kpi_trend.py"
 }
