@@ -8,7 +8,10 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 > cloud tersedia, gabungkan ke sini** (jangan dua berkas).
 
 ## Status singkat
-- Versi app: **0.15-F8** (`ui/workbench.py: APP_VERSION`), 14 Okt 2026 — F8: template PRS by NE (bukan custom view OSS), template harian utama ZMG_Harian (pagi) + 4G_Workable_Daily (sore), ekspor PRS zip-CSV/xlsx per sub-report, Average TA 4G/5G, hygiene mentah sesuai grain (BH tidak aktif), proyeksi disk dari tugas nyata. Lihat "F8".
+- Versi app: **0.16-F9** (`ui/workbench.py: APP_VERSION`), 16 Okt 2026 — F9: cell down (semua counter 0 & PRB.DL.Avail 0)
+  di H-1..H-3 = HOLD (Avail) (bukan NO DATA), Avail dari CSV 4G_Workable_Daily + ke arsip, banding Avail (Unavail.Dur.Sys) vs
+  cell down, sheet Source rentang CSV. Lihat "F9".
+- 0.15-F8, 14 Okt 2026 — F8: template PRS by NE (bukan custom view OSS), template harian utama ZMG_Harian (pagi) + 4G_Workable_Daily (sore), ekspor PRS zip-CSV/xlsx per sub-report, Average TA 4G/5G, hygiene mentah sesuai grain (BH tidak aktif), proyeksi disk dari tugas nyata. Lihat "F8".
 - 0.14-F7: Workable per band satuan (PIC 13 Okt) + Avail stable, availability dari template Workable, tarikan nyata ASM/RSSI 4G/5G, peringatan disk 60 hari, proyeksi 5G dari whole-network, keluaran satu workbook, **migrasi arsip PMOWS lama selesai** (store bersama satu-satunya tujuan tulis; arsip lama read-only). Lihat bagian "F7".
 - 0.13-F6: bug hygiene SSH Tracker (Open_/Closed_),
   Workable multi-hari, Submission Plan, migrasi bertahap ke store bersama (Workable + draf SSH), data hygiene mentah per
@@ -24,7 +27,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
   `_backup\`, `__pycache__\`, `*.parquet` kecuali parquet acuan kecil (`data/indicator_catalog.parquet`, salinan legacy &
   golden, `tests/fixtures/**`) yang dibutuhkan app/gerbang. Backup `_backup\` tetap dibuat sebelum perubahan besar.
 
-## Gerbang (laptop Windows, 14 Okt 2026)
+## Gerbang (laptop Windows, 16 Okt 2026)
 | Suite | PASS | PENDING | FAIL |
 |---|---|---|---|
 | `tests/run_gates.py` (F0) | 8 | – | 0 |
@@ -36,6 +39,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f6.py` | 7 | – | 0 |
 | `tests/run_gates_f7.py` | 11 | – | 0 |
 | `tests/run_gates_f8.py` | 6 | – | 0 |
+| `tests/run_gates_f9.py` | 4 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -57,8 +61,13 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
    Sampai ada keputusan: dilaporkan, tidak dinilai. Usul: band dari siteref F3 (W36) sebagai sumber utama, kode nama cadangan.
 6. F5 — lihat bagian "F5 — arsip KPI harian" di bawah (yang menunggu dari user).
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
+8. **Impor ulang template 4G_Workable_Daily baru di PRS** (dengan L.Cell.Unavail.Dur.Sys) + tarik → banding nyata Avail vs
+   cell down (F9-5, sheet "Avail vs cell down"); CSV di prs_result s/d 15 Okt masih template lama.
 
-## F9 — Workable: cell down, Avail dari CSV, Source (15 Okt 2026)
+## F9 — Workable: cell down, Avail dari CSV, Source (15–16 Okt 2026)
+Commit: F9-1 2921038 · F9-2 60466d3 · F9-3 24b8980 (review user 16 Okt: diterima) · F9-4 c9d2fe9 · F9-5 afaa4f5 · F9-6 (versi 0.16-F9).
+Selisih aturan sesudah F9-4: kolom "Cell down H-1" (F9-1 di bawah) kini "Cell down H-1..H-3", syarat cell down H-1 → H-1..H-3.
+
 ### F9-1 cell down = HOLD (Avail), bukan NO DATA (temuan user 14 Okt)
 - Cell dengan Integrity terisi, `L.ChMeas.PRB.DL.Avail` = 0 dan SEMUA counter = 0 = cell down (tidak melayani sepanjang hari),
   dideteksi per cell per hari (`workable_prs.cell_down`). ≥1 cell down di H-1 → KPI Status HOLD (Avail), Priority "HOLD · Avail
@@ -91,6 +100,29 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 ### F9-3 sheet Source: rentang CSV & tanggal dinilai
 - Baris "Source" kini "PRS 4G_Workable_Daily (Day) · rentang CSV 2026-10-11 s/d 2026-10-13 · dinilai H-1 = 2026-10-13 · …" dan
   baris baru "Data CSV" = rentang tanggal per berkas yang dipakai (dulu hanya "tanggal 2026-10-13 (Day)") (G9.3).
+
+### F9-4 cell down H-1..H-3 → HOLD (Avail) (16 Okt, konsisten dengan aturan Avail PIC ≥99% H-1..H-3)
+- ≥1 cell down di H-1, H-2 **atau** H-3 (jendela = hari Avail, `AVAIL_HARI`) → HOLD (Avail). Dulu hanya H-1 → site yang cell-nya
+  mati di H-2/H-3 lolos padahal aturan Avail menahannya.
+- Kolom "Cell down H-1" → **"Cell down H-1..H-3"**: band k/n per hari, mis. "L2300 1/3 @H-2, L2300 1/3 @H-3" (n = cell band itu
+  pada hari itu; H-1 dulu, band urut frekuensi). Avail "N · cell down H-2, H-3 (PRB.Avail=0)" (hari yang ada cell down).
+  "KPI Status band aktif" tetap dari data H-1 (band mati penuh di H-1 dikeluarkan).
+- PASS streak, pembanding @TDD, kolom profil tetap dari status sebelum override (`attrs["status_asli"]`); "KPI Status H-1" =
+  status tampil hari dinilai (HOLD), sama seperti acuan.
+- Gate G9.1 (CSV 11–13 Okt): **17 HOLD (Avail)** (dulu 14), tambahan JAW-JB-CKR-8573 (L2300 1/3 @H-2/H-3; sebelumnya PASS/P2),
+  JAW-JB-KWG-1940 (L1800+L2100 1/3 @H-2/H-3; FAIL/P3), JAW-JB-CKR-1384 (L1800+L2100 1/4 @H-2/H-3; FAIL/P3). Site lain = acuan.
+  Priority 13 Okt: P1 10 · P2 26 · P3 78 · HOLD QPSK 20 · HOLD Avail 17 · P4 1.
+
+### F9-5 banding Avail (Unavail.Dur.Sys) vs cell down
+- `workable_prs.banding_avail(jendela, tanggal, ambang, pengecualian)`: per site, Avail dari L.Cell.Unavail.Dur.Sys (ada
+  hari×band < ambang di H-1..H-n) vs deteksi cell down; site yang beda + sebab:
+  **lock manual** (cell down, Unavail.Dur.Sys ≈ 0 s — counter Sys tidak menghitung lock) · **sistem (gangguan sebagian hari)**
+  (Avail < 99% tanpa cell down; counter tidak nol) · **+ integrity < 100%** (ada baris site dengan Integrity < 100%).
+- UI (Hitung, sumber PRS): log "Avail (Unavail.Dur.Sys) vs cell down: x/y site sama, z beda — …", sheet **"Avail vs cell down"**,
+  baris Source. CSV tanpa kolom (template lama) → log "banding dilewati; impor ulang template 4G_Workable_Daily baru".
+- **Data nyata belum ada**: CSV terbaru di prs_result (15 Okt 23:29, IP69/IP197, 12–14 Okt) masih template lama (35 kolom, tanpa
+  L.Cell.Unavail.Dur.Sys). G9.4 memakai salinan sintetis (lock manual / sistem / integrity 95%) — banding nyata menunggu
+  impor ulang template baru di PRS + tarikan.
 
 ### Catatan gerbang G2.9 (15 Okt)
 - G2.9 (jendela: Masuk → arsip → draf SSH) dua kali gagal diam-diam saat suite penuh (stdout & stderr kosong, ±8 s), tidak bisa
