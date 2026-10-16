@@ -128,12 +128,43 @@ def g_asm_cell():
     return ("PASS", "; ".join(hasil) + " (= eNodeB+LocalCell unik dari CSV)") if not bad else ("FAIL", "; ".join(bad[:3]))
 
 
+@gate("G10.4", "Sheet 'Avail vs cell down': label 'Unavail.Sys = 0 (lock / cell tidak ter-setup)' + kolom 'Alarm SSH tracker'; "
+               "kandidat pengecualian tidak ditulis")
+def g_alarm():
+    from core import ssh_tracker as ST, workable_prs as WP
+    bad = []
+    f9 = ROOT / "tests" / "fixtures" / "f9"
+    peng = ROOT / "data" / "workable_band_pengecualian.csv"
+    isi0 = peng.read_bytes()
+    semua = WP.baca(sorted((f9 / "real_1315").glob("4G_Workable_Daily_IP*.csv")), None, log=q)
+    ssh, _ = ST.read(f9 / "remaining_SSH_14oct_update2.xlsx")
+    bd = WP.tambah_alarm(WP.banding_avail(semua, "2026-10-15", 99.0, {}), WP.alarm_tracker(ssh))
+    sh = bd["sheet"].set_index("Site")
+    if "lock manual" in " ".join(sh["Sebab"]) or "Alarm SSH tracker" not in sh.columns:
+        bad.append(f"label/kolom: {sorted(set(sh['Sebab']))}")
+    for s, kata in (("JAW-JB-CKR-1658", "BBU CPRI Optical Module"), ("JAW-JB-KWG-2080", "Board Not In Position")):
+        if not str(sh.at[s, "Sebab"]).startswith(WP.SEBAB_SYS0) or kata not in str(sh.at[s, "Alarm SSH tracker"]):
+            bad.append(f"{s}: {sh.at[s, 'Sebab']} · {sh.at[s, 'Alarm SSH tracker']}")
+    lk = bd["lock"].set_index(["site", "band"])
+    if "Board Not In Position" not in lk.at[("JAW-JB-KWG-2080", "L2300"), "alasan"]             or not lk["alasan"].str.startswith("Unavail.Sys=0?").all():
+        bad.append(f"alasan: {lk.at[('JAW-JB-KWG-2080', 'L2300'), 'alasan']}")
+    if peng.read_bytes() != isi0:
+        bad.append("workable_band_pengecualian.csv berubah")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if "WP.tambah_alarm(bd, WP.alarm_tracker(ssh_semua" not in ui or "lock manual =" in ui:
+        bad.append("UI: kolom alarm tidak diisi / label lama")
+    n = int(sh["Sebab"].str.startswith(WP.SEBAB_SYS0).sum())
+    return ("PASS", f"data nyata 13–15 Okt: {n} site '{WP.SEBAB_SYS0}'; CKR-1658 alarm '{str(sh.at['JAW-JB-CKR-1658', 'Alarm SSH tracker'])[:45]}…', "
+                    f"KWG-2080 '{str(sh.at['JAW-JB-KWG-2080', 'Alarm SSH tracker'])[:30]}…'; alasan kandidat memuat alarm; "
+                    "pengecualian.csv tidak berubah") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_inbox, g_5g_ta, g_asm_cell]
+    gates = [g_inbox, g_5g_ta, g_asm_cell, g_alarm]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

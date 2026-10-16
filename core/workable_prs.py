@@ -224,7 +224,11 @@ def ringkas_cell_down(df_h1: pd.DataFrame, df_semua: pd.DataFrame, tanggal: str,
 
 
 KOL_BANDING = ["Site", "Status Avail (Unavail.Dur.Sys)", "Status cell down", "Avail < ambang (band hari)",
-               "Cell down (band k/n @H-x)", "Unavail.Dur.Sys cell down (s)", "Integrity min", "Sebab", "Pola"]
+               "Cell down (band k/n @H-x)", "Unavail.Dur.Sys cell down (s)", "Integrity min", "Sebab", "Pola",
+               "Alarm SSH tracker"]
+#: F10-4 (koreksi user 16 Okt): cell down + Unavail.Dur.Sys = 0 tidak selalu lock — CKR-1658 (BBU CPRI Optical Module Not
+#: Ready) dan KWG-2080 (Board Not In Position) juga Sys = 0 tapi penyebabnya hardware → label netral + kolom alarm SSH tracker
+SEBAB_SYS0 = "Unavail.Sys = 0 (lock / cell tidak ter-setup)"
 TOL_POLA = 0.5          # poin %: semua band site turun dengan % 'sama' pada hari yang sama → site-wide (power/TX)
 
 
@@ -232,7 +236,8 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
     """[F9-5] Bandingkan per site: Avail dari L.Cell.Unavail.Dur.Sys (ada hari×band < ambang di jendela H-1..H-n) vs deteksi
     cell down (semua counter 0 & PRB.DL.Avail 0). Hanya bila CSV memuat kolom Unavail (template 4G_Workable_Daily baru).
     → dict(ada, sheet (hanya site yang statusnya beda), n_site, n_sama, sebab {sebab: n}). Sebab:
-      - 'lock manual': cell down tetapi Unavail.Dur.Sys ≈ 0 s → cell dimatikan/di-lock operator, counter Sys tidak menghitung;
+      - SEBAB_SYS0 'Unavail.Sys = 0 (lock / cell tidak ter-setup)': cell down tetapi Unavail.Dur.Sys ≈ 0 s → lock operator,
+        cell tidak ter-setup, atau hardware (lihat kolom 'Alarm SSH tracker', diisi tambah_alarm);
       - 'sistem (gangguan sebagian hari)': Avail < ambang tanpa cell down → cell mati sebagian hari, counter tidak nol;
       - 'sistem (cell down, Avail band tetap ≥ ambang)': jarang — Unavail tercatat tapi band banyak cell;
       - '+ integrity < 100%': ada baris site di jendela dengan Integrity < 100% (jam hilang; counter/Unavail parsial).
@@ -290,7 +295,7 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
         kn = max(g.groupby("date")["cell"].nunique().items(), key=lambda t: t[1])
         sifat = (f"persisten {len(hr)}/{n_hr} hari" if len(hr) >= n_hr else
                  f"sementara {len(hr)}/{n_hr} hari" + (" site-wide - bukan lock band?" if set(hr) <= sw.get(s, set()) else ""))
-        lock.append({"site": s, "band": f"L{b}", "alasan": f"lock manual? cell down {kn[1]}/{n_cell.get((s, b, kn[0]), kn[1])} @"
+        lock.append({"site": s, "band": f"L{b}", "alasan": f"Unavail.Sys=0? cell down {kn[1]}/{n_cell.get((s, b, kn[0]), kn[1])} @"
                      f"{'/'.join(hx(x) for x in hr)} Unavail.Dur.Sys 0 s; {sifat} (s/d {tanggal}) - menunggu konfirmasi PIC",
                      "_p": len(hr) >= n_hr})
     lock = pd.DataFrame(lock, columns=["site", "band", "alasan", "_p"])
@@ -303,7 +308,7 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
     for s in sorted(s_av ^ s_cd):
         u = un.loc[un["site"] == s, UNAVAIL]
         if s in s_cd:
-            sb = "lock manual" if u.fillna(0).max() < 3600 else "sistem (cell down, Avail band tetap ≥ ambang)"
+            sb = SEBAB_SYS0 if u.fillna(0).max() < 3600 else "sistem (cell down, Avail band tetap ≥ ambang)"
         else:
             sb = "sistem (gangguan sebagian hari)"
         im = integ.get(s)
@@ -318,6 +323,43 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
     n_site = d["site"].nunique()
     return dict(ada=True, sheet=pd.DataFrame(baris, columns=KOL_BANDING), n_site=n_site, n_sama=n_site - len(baris),
                 sebab=sebab, lock=lock)
+
+
+def alarm_ssh(teks) -> str | None:
+    """[F10-4] Teks SA Alarm dari Issue/Detail Hygiene SSH tracker: 'SA Alarm 12-Oct: A, B // …' dan 'SA Alarm "A"' → 'A, B | …'."""
+    import re
+    t = str(teks or "").replace("_x000a_", "\n")
+    if t in ("", "nan", "None"):
+        return None
+    hasil = re.findall(r"SA Alarm[^:\"\n]*?:\s*(.+?)(?=\s*//|\n|$)", t) + re.findall(r'SA Alarm\s*"([^"]+)"', t)
+    hasil = [x.strip(" ,;") for x in hasil if x.strip(" ,;")]
+    return " | ".join(dict.fromkeys(hasil)) or None
+
+
+def tambah_alarm(bd: dict, alarm: dict[str, str]) -> dict:
+    """[F10-4] Isi kolom 'Alarm SSH tracker' sheet banding + catatan alarm di alasan calon pengecualian. alarm = {site: teks}."""
+    if not bd.get("ada"):
+        return bd
+    sh = bd["sheet"].copy()
+    sh["Alarm SSH tracker"] = sh["Site"].map(alarm)
+    lk = bd["lock"].copy()
+    if len(lk):
+        lk["alasan"] = [a + (f"; alarm SSH: {alarm[s]}" if alarm.get(s) else "") for s, a in zip(lk["site"], lk["alasan"])]
+    return {**bd, "sheet": sh, "lock": lk}
+
+
+def alarm_tracker(ssh: pd.DataFrame, site: pd.Series | None = None) -> dict[str, str]:
+    """{site: teks SA Alarm} dari SSH tracker (kolom Detail Hygiene, cadangan Issue Subcategory). site = Site final per baris
+    (ssh_tracker.site_final) bila ada; selain itu kolom ID."""
+    if ssh is None or ssh.empty:
+        return {}
+    kunci = (site if site is not None else ssh["ID"]).astype(str)
+    out = {}
+    for k, *teks in zip(kunci, *[ssh[c] if c in ssh else [None] * len(ssh) for c in ("Detail Hygiene", "Issue Subcategory")]):
+        a = alarm_ssh(" // ".join(str(x) for x in teks if x is not None and str(x) != "nan"))
+        if a:
+            out[k] = a
+    return out
 
 
 def baris_pengecualian(lock: pd.DataFrame) -> list[str]:

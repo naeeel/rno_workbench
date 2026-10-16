@@ -263,7 +263,7 @@ def g_banding():
                       integ={s_int: "95"})
     bd = WP.banding_avail(WP.baca(fs, None, log=q), TGL, 99.0, {})
     sh = bd["sheet"].set_index("Site")
-    harap = {s_lock: "lock manual", s_sys: "sistem (gangguan sebagian hari)",
+    harap = {s_lock: WP.SEBAB_SYS0, s_sys: "sistem (gangguan sebagian hari)",
              s_int: "sistem (gangguan sebagian hari) + integrity < 100%"}
     if not bd["ada"] or set(sh.index) != set(harap):
         bad.append(f"site beda {sorted(sh.index)} (harap {sorted(harap)})")
@@ -343,7 +343,7 @@ def g_nyata():
     if peng.read_bytes() != isi0:
         bad.append("workable_band_pengecualian.csv berubah (tidak boleh ditulis otomatis)")
     ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
-    if "WP.baris_pengecualian(lk)" not in ui or "Lock manual → pengecualian?" not in ui:
+    if "WP.baris_pengecualian(lk)" not in ui or "Unavail.Sys = 0 → pengecualian?" not in ui:
         bad.append("UI: ringkasan lock manual di Source tidak ada")
     n_sw = int(sh["Pola"].str.startswith("site-wide").sum())
     return ("PASS", f"{s}: cell down @H-3 saja → KPI Status HOLD (Avail), H-1 {e.at[s, 'KPI Status H-1']}; tidak ada HOLD (Avail) "

@@ -1972,26 +1972,34 @@ class Workbench(tk.Tk):
                 lembar_cd = cd["sheet"][cd["sheet"]["Site"].isin(set(hasil["Site"].astype(str)))]
                 ekstra = [("Cell down", lembar_cd)]
                 bd = cd.get("banding") or {}
+                if bd.get("ada") and ssh_semua is not None:          # F10-4: alarm SA dari SSH tracker (Detail Hygiene)
+                    try:
+                        from core import ssh_tracker as ST
+                        bd = WP.tambah_alarm(bd, WP.alarm_tracker(ssh_semua, ST.site_final(ssh_semua, snap)))
+                    except Exception as e:  # noqa: BLE001 — kolom alarm pelengkap
+                        log.info("Avail vs cell down: kolom alarm SSH tracker tidak terisi — %s", e)
+                        bd = WP.tambah_alarm(bd, WP.alarm_tracker(ssh_semua))
                 if bd.get("ada"):
                     ekstra.append(("Avail vs cell down", bd["sheet"][bd["sheet"]["Site"].isin(set(hasil["Site"].astype(str)))]))
                     sumber = (sumber or []) + [("Avail vs cell down", f"{bd['n_sama']}/{bd['n_site']} site status sama; beda: "
                                                 + (", ".join(f"{k} {n}" for k, n in bd["sebab"].items()) or "-")
-                                                + ". lock manual = cell down tapi Unavail.Dur.Sys ≈ 0 s (Sys tidak menghitung lock); "
+                                                + f". {WP.SEBAB_SYS0} = cell down tapi Unavail.Dur.Sys ≈ 0 s (lock operator, cell "
+                                                "tidak ter-setup, atau hardware — lihat kolom 'Alarm SSH tracker'); "
                                                 "sistem = Avail < ambang tanpa cell down (mati sebagian hari); Pola site-wide "
                                                 "(power/TX) = semua band turun % sama di hari yang sama")]
-                    # F9-7: calon pengecualian band (lock manual) — siap salin, TIDAK ditulis otomatis (menunggu PIC)
+                    # F9-7/F10-4: calon pengecualian band (Unavail.Sys = 0) — siap salin, TIDAK ditulis otomatis (menunggu PIC)
                     lk = bd["lock"][bd["lock"]["site"].isin(set(hasil["Site"].astype(str)))]
                     baris = WP.baris_pengecualian(lk)
                     if baris:
                         n_p = int(lk["persisten"].sum())
-                        log.warning("Lock manual (cell down + Unavail.Dur.Sys = 0): %d band di %d site (%d persisten) — calon "
+                        log.warning("Unavail.Sys = 0 (cell down + Unavail.Dur.Sys = 0): %d band di %d site (%d persisten) — calon "
                                     "data/workable_band_pengecualian.csv, lihat sheet Source; tidak ditulis otomatis",
                                     len(lk), lk["site"].nunique(), n_p)
-                        sumber = sumber + [("Lock manual → pengecualian?",
+                        sumber = sumber + [("Unavail.Sys = 0 → pengecualian?",
                                             f"{len(lk)} band di {lk['site'].nunique()} site ({n_p} persisten semua hari, di atas). "
                                             "Salin baris yang dikonfirmasi PIC ke data/workable_band_pengecualian.csv "
                                             "(kepala: site,band,alasan) — app TIDAK menulis otomatis. 'sementara … site-wide' "
-                                            "= seluruh site mati hari itu, kemungkinan bukan lock band")] + \
+                                            "= seluruh site mati hari itu, kemungkinan bukan lock band; alasan memuat alarm SSH tracker bila ada (hardware → bukan pengecualian)")] + \
                             [("", b) for b in baris]
                 d0, d1, nh = cd["rentang"]
                 kcd = WD.kol_cell_down(cd["rentang"][2])
