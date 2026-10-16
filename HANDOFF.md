@@ -39,7 +39,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f6.py` | 7 | – | 0 |
 | `tests/run_gates_f7.py` | 11 | – | 0 |
 | `tests/run_gates_f8.py` | 6 | – | 0 |
-| `tests/run_gates_f9.py` | 4 | – | 0 |
+| `tests/run_gates_f9.py` | 5 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -61,8 +61,8 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
    Sampai ada keputusan: dilaporkan, tidak dinilai. Usul: band dari siteref F3 (W36) sebagai sumber utama, kode nama cadangan.
 6. F5 — lihat bagian "F5 — arsip KPI harian" di bawah (yang menunggu dari user).
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
-8. **Impor ulang template 4G_Workable_Daily baru di PRS** (dengan L.Cell.Unavail.Dur.Sys) + tarik → banding nyata Avail vs
-   cell down (F9-5, sheet "Avail vs cell down"); CSV di prs_result s/d 15 Okt masih template lama.
+8. **Konfirmasi PIC lock manual** → salin baris yang disetujui dari sheet Source ("Lock manual → pengecualian?") ke
+   `data/workable_band_pengecualian.csv` (app tidak menulis otomatis). Template 4G_Workable_Daily baru sudah dipakai (16 Okt).
 
 ## F9 — Workable: cell down, Avail dari CSV, Source (15–16 Okt 2026)
 Commit: F9-1 2921038 · F9-2 60466d3 · F9-3 24b8980 (review user 16 Okt: diterima) · F9-4 c9d2fe9 · F9-5 afaa4f5 · F9-6 (versi 0.16-F9).
@@ -123,6 +123,20 @@ Selisih aturan sesudah F9-4: kolom "Cell down H-1" (F9-1 di bawah) kini "Cell do
 - **Data nyata belum ada**: CSV terbaru di prs_result (15 Okt 23:29, IP69/IP197, 12–14 Okt) masih template lama (35 kolom, tanpa
   L.Cell.Unavail.Dur.Sys). G9.4 memakai salinan sintetis (lock manual / sistem / integrity 95%) — banding nyata menunggu
   impor ulang template baru di PRS + tarikan.
+
+### F9-7 review data nyata 13–15 Okt (template Unavail baru; review 0.16-F9 diterima 16 Okt)
+- **KPI Status H-1/H-2/H-3 = penilaian KPI hari itu saja** (tanpa syarat Avail / override cell down). HOLD (Avail) hanya di
+  KPI Status utama + Priority. PASS streak menghitung kolom harian ini (H-1 dulu: status sebelum override cell down — sama
+  untuk acuan 13 Okt). Contoh nyata: JAW-JK-CKG-0173 cell down hanya @H-3 → KPI Status HOLD (Avail), H-1 PASS.
+- Sheet "Avail vs cell down" + kolom **Pola**: 'site-wide (power/TX) @H-x' bila pada hari itu semua band site turun dengan %
+  sama (selisih ≤ `TOL_POLA` 0,5 poin) atau semua cell semua band mati; selain itu 'per band/cell'. Data nyata: 16/23 site
+  beda status = site-wide (mis. TGR-8593 76,9% semua band @H-1); per band/cell mis. CBN-3786, lock L2300 KWG-2080.
+- Source "Lock manual → pengecualian?": band dengan cell down + Unavail.Dur.Sys = 0 (semua site di keluaran), satu baris
+  `site,band,alasan` per band siap salin ke `data/workable_band_pengecualian.csv` — **tidak ditulis otomatis** (menunggu PIC).
+  Urutan: persisten semua hari dulu; "sementara … site-wide - bukan lock band?" = seluruh site mati hari itu (BKS-1220 @H-2,
+  CBI-0269 @H-3), kemungkinan bukan lock band. Data nyata 15 Okt: 18 band, 7 persisten (TGR-0090 L2300, TGR-8667 L2300,
+  CBI-0269 L2300, CKR-1658 L2300, KWG-1013 L850 + L2300, KWG-2080 L2300).
+- Fixture nyata `tests/fixtures/f9/real_1315/` (CSV IP69+IP197 13–15 Okt) → G9.5.
 
 ### Catatan gerbang G2.9 (15 Okt)
 - G2.9 (jendela: Masuk → arsip → draf SSH) dua kali gagal diam-diam saat suite penuh (stdout & stderr kosong, ±8 s), tidak bisa

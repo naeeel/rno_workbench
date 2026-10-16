@@ -34,23 +34,24 @@ def gate(gid, desc):
     return deco
 
 
-def workable(csv_files, pengecualian=None, n_av=3):
+def workable(csv_files, pengecualian=None, n_av=3, tgl=TGL):
     """Alur tab Workable (sumber PRS, remaining SSH): CSV → cell down → run_remaining → riwayat → TDD → label engineering."""
     import pandas as pd
     from core import ssh_tracker as ST, workable_daily as WD, workable_prs as WP
     semua = WP.baca(csv_files, None, log=q)
-    t1 = pd.Timestamp(TGL)
+    TGL_ = tgl
+    t1 = pd.Timestamp(TGL_)
     h1 = semua[semua["date"] == t1]
     jendela = semua[(semua["date"] > t1 - pd.Timedelta(days=n_av)) & (semua["date"] <= t1)]
     kecuali = WP.pengecualian_band() if pengecualian is None else pengecualian
-    cd = WP.ringkas_cell_down(h1, jendela, TGL, kecuali)
+    cd = WP.ringkas_cell_down(h1, jendela, TGL_, kecuali)
     cd["pengecualian"] = kecuali
     av = WP.avail_long(semua)
     snap = pd.read_parquet(F9 / "tracker_2026-10-14_subset.parquet")
     ssh, _ = ST.read(F9 / "remaining_SSH_14oct_update2.xlsx")
     with WD.aturan(per_band=True, profil="reviewer", avail=True, hari=n_av):
         pb = WP.per_band(h1, log=q)
-        h, pb2, _ = WD.run_remaining(Path(tempfile.mkdtemp()) / "k", ssh, TGL, snap, log=q, per_band=pb,
+        h, pb2, _ = WD.run_remaining(Path(tempfile.mkdtemp()) / "k", ssh, TGL_, snap, log=q, per_band=pb,
                                      avail=av if len(av) else None, cell_down=cd)
         amb = WD.load_ambang(avail=False)
 
@@ -61,8 +62,8 @@ def workable(csv_files, pengecualian=None, n_av=3):
                     return None
                 return WD.nilai_site(WP.per_band(dd[dd["site"].isin(set(h["Site"]))], log=q), amb) \
                     .set_index("Site")["Status"].astype(str).to_dict()
-        h = WD.riwayat_status(h, TGL, status_hari)
-        h = WP.tdd_sensitif(h1, h, avail=av if len(av) else None, tanggal=TGL)
+        h = WD.riwayat_status(h, TGL_, status_hari)
+        h = WP.tdd_sensitif(h1, h, avail=av if len(av) else None, tanggal=TGL_)
     return WD.engineering(h).set_index("Site"), cd, h
 
 
@@ -87,7 +88,8 @@ def g_cell_down():
     pasang = [("KPI Status", "KPI Status", lain), ("Priority Class", "Priority Class", lain),
               ("Cell down hari", "Cell down hari (11–13 Okt)", lain),
               ("KPI Status band aktif", "KPI Status band aktif", lain), ("SE HB TDD-sensitive", "SE HB TDD-sensitive", ref.index),
-              ("PASS streak", "PASS streak", ref.index), ("KPI Status H-1", "KPI Status H-1", lain),
+              ("PASS streak", "PASS streak", ref.index),
+              ("KPI Status H-1", "KPI Status H-1", ref.index[~ref["KPI Status"].eq("HOLD (Avail)")]),
               ("Status (spesifikasi 8 Okt)", "Status (spesifikasi 8 Okt)", ref.index)]
     teks = lambda s: s.astype(object).where(s.notna(), "").astype(str).str.replace(r"\.0$", "", regex=True)  # noqa: E731
     if set(e.index) != set(ref.index):
@@ -115,9 +117,12 @@ def g_cell_down():
         if h1 != r1 or (s in TAMBAHAN_F94) != (pd.notna(v) and not h1):
             bad.append(f"{kcd} {s}: {v!r} vs acuan H-1 {r1!r}")
             break
-    for s in TAMBAHAN_F94:                                   # KPI Status H-1 = status tampil hari dinilai (seperti acuan)
-        if e.at[s, "KPI Status H-1"] != "HOLD (Avail)" or "2/3 hari" not in str(e.at[s, "Cell down hari"]):
+    # F9-7: KPI Status H-1 = penilaian KPI hari itu saja → site cell down: H-1 = status sebelum override (tambahan: acuan)
+    for s in TAMBAHAN_F94:
+        if e.at[s, "KPI Status H-1"] != ref.at[s, "KPI Status"] or "2/3 hari" not in str(e.at[s, "Cell down hari"]):
             bad.append(f"{s}: H-1 {e.at[s, 'KPI Status H-1']} hari {e.at[s, 'Cell down hari']}")
+    if e[[f"KPI Status H-{i}" for i in (1, 2, 3)]].eq("HOLD (Avail)").any().any():
+        bad.append("HOLD (Avail) muncul di KPI Status H-1..H-3")
     if e.at["JAW-JB-CKR-8573", kcd] != "L2300 1/3 @H-2, L2300 1/3 @H-3":
         bad.append(f"CKR-8573: {e.at['JAW-JB-CKR-8573', kcd]!r}")
     # Failed KPI: acuan menghitung selisih dari SE yang sudah dibulatkan (KWG-2080 22,5% vs 22,4% app) → banding tanpa angka %
@@ -305,12 +310,54 @@ def g_source():
         if not bad else ("FAIL", "; ".join(bad))
 
 
+@gate("G9.5", "Data nyata 13–15 Okt (template Unavail): H-1 = KPI saja, Pola site-wide vs per band, calon pengecualian lock manual "
+              "(tidak ditulis)")
+def g_nyata():
+    import pandas as pd
+    from core import workable_prs as WP
+    bad = []
+    fs = sorted((F9 / "real_1315").glob("4G_Workable_Daily_IP*.csv"))
+    tg = "2026-10-15"
+    peng = ROOT / "data" / "workable_band_pengecualian.csv"
+    isi0 = peng.read_bytes()
+    e, cd, h = workable(fs, pengecualian={}, tgl=tg)
+    kcd = "Cell down H-1..H-3"
+    s = "JAW-JK-CKG-0173"                                   # cell down hanya H-3 (13 Okt)
+    if s not in e.index or "@H-3" not in str(e.at[s, kcd]) or "@H-1" in str(e.at[s, kcd])             or e.at[s, "KPI Status"] != "HOLD (Avail)"             or e.at[s, "KPI Status H-1"] not in ("PASS", "MARGINAL", "FAIL", "HOLD (QPSK)"):
+        bad.append(f"{s}: {e.at[s, kcd] if s in e.index else '-'} · {e.at[s, 'KPI Status'] if s in e.index else ''} · "
+                   f"H-1 {e.at[s, 'KPI Status H-1'] if s in e.index else ''}")
+    if e[[f"KPI Status H-{i}" for i in (1, 2, 3)]].eq("HOLD (Avail)").any().any():
+        bad.append("HOLD (Avail) di KPI Status H-x")
+    semua = WP.baca(fs, None, log=q)
+    bd = WP.banding_avail(semua, tg, 99.0, {})
+    sh = bd["sheet"].set_index("Site")
+    if "Pola" not in sh.columns or not str(sh.at["JAW-BT-TGR-8593", "Pola"]).startswith("site-wide (power/TX) @H-1")             or sh.at["JAW-JB-CBN-3786", "Pola"] != "per band/cell" or sh.at["JAW-JB-KWG-2080", "Pola"] != "per band/cell":
+        bad.append(f"Pola: {sh['Pola'].to_dict() if 'Pola' in sh else '-'}")
+    lk = bd["lock"]
+    baris = WP.baris_pengecualian(lk)
+    p7 = set(map(tuple, lk[lk["persisten"]][["site", "band"]].values))
+    harap = {("JAW-BT-TGR-0090", "L2300"), ("JAW-BT-TGR-8667", "L2300"), ("JAW-JB-CBI-0269", "L2300"),
+             ("JAW-JB-CKR-1658", "L2300"), ("JAW-JB-KWG-1013", "L850"), ("JAW-JB-KWG-1013", "L2300"), ("JAW-JB-KWG-2080", "L2300")}
+    if p7 != harap or not baris or not all(len(next(__import__("csv").reader([b]))) == 3 for b in baris):
+        bad.append(f"lock persisten {sorted(p7)}; {len(baris)} baris")
+    if peng.read_bytes() != isi0:
+        bad.append("workable_band_pengecualian.csv berubah (tidak boleh ditulis otomatis)")
+    ui = (ROOT / "ui" / "workbench.py").read_text(encoding="utf-8")
+    if "WP.baris_pengecualian(lk)" not in ui or "Lock manual → pengecualian?" not in ui:
+        bad.append("UI: ringkasan lock manual di Source tidak ada")
+    n_sw = int(sh["Pola"].str.startswith("site-wide").sum())
+    return ("PASS", f"{s}: cell down @H-3 saja → KPI Status HOLD (Avail), H-1 {e.at[s, 'KPI Status H-1']}; tidak ada HOLD (Avail) "
+                    f"di H-1..H-3; banding {bd['n_sama']}/{bd['n_site']} sama, Pola site-wide {n_sw}/{len(sh)} (TGR-8593 "
+                    f"{sh.at['JAW-BT-TGR-8593', 'Pola']}); lock manual {len(lk)} band ({len(p7)} persisten) → {len(baris)} baris "
+                    "site,band,alasan di Source; pengecualian.csv tidak berubah") if not bad else ("FAIL", "; ".join(bad[:4]))
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
-    gates = [g_cell_down, g_avail_csv, g_source, g_banding]
+    gates = [g_cell_down, g_avail_csv, g_source, g_banding, g_nyata]
     for g in gates:
         g()
     w = max(len(d) for _, d, _, _ in R)

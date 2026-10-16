@@ -238,18 +238,22 @@ def terapkan_cell_down(hasil: pd.DataFrame, pb: pd.DataFrame, cd: dict, ambang: 
 
 
 def riwayat_status(hasil: pd.DataFrame, tanggal: str, status_hari, n_tampil: int = 3, n_streak: int = 7) -> pd.DataFrame:
-    """Tambah 'KPI Status H-1…H-n' (H-1 = tanggal dinilai), 'PASS streak' (hari PASS berturut-turut mundur dari H-1, s/d
+    """Tambah 'KPI Status H-1…H-n' (H-1 = tanggal dinilai; semua = penilaian KPI hari itu tanpa syarat Avail, F9-7),
+    'PASS streak' (hari PASS berturut-turut mundur dari H-1, s/d
     n_streak hari) dan 'Stabil' (PASS ≥ 3 hari berturut-turut). status_hari(tgl) → {site: Status internal} atau None bila
     data hari itu tidak ada → 'Data kurang' (NO DATA), tidak dilewati."""
     from datetime import date as _d
     kol = "Status KPI" if "Status KPI" in hasil.columns else "Status"
     out = hasil.copy()
     sites = out["Site"].astype(str)
-    hari = [hasil.set_index("Site")[kol].astype(str).to_dict()]
-    # F9-1: PASS streak memakai status KPI sebelum override cell down (KPI Status H-1 tetap HOLD (Avail))
-    h1_streak = dict(hari[0])
-    h1_streak.update({str(s): v for s, v in hasil.attrs.get("status_asli", {}).items()})
+    # F9-7: H-1 = penilaian KPI hari itu saja (tanpa syarat Avail / override cell down), sama seperti H-2/H-3; HOLD (Avail)
+    # hanya di KPI Status utama + Priority. Cadangan bila status_hari(H-1) tidak ada: status sebelum override (F9-1).
+    h1 = hasil.set_index("Site")[kol].astype(str).to_dict()
+    h1.update({str(s): v for s, v in hasil.attrs.get("status_asli", {}).items()})
     t0 = _d.fromisoformat(tanggal)
+    h1.update({str(s): v for s, v in (status_hari(tanggal) or {}).items()})
+    hari = [h1]
+    h1_streak = h1
     for k in range(1, max(n_tampil, n_streak)):
         m = status_hari(f"{t0 - timedelta(days=k)}")
         hari.append(m or {})
@@ -818,6 +822,8 @@ LEGEND = [
     ("NO DATA", "Site/cell not in the PRS result (check NE objects), or at least one KPI × band missing"),
     ("Avail", "Y (3/3 days) = stable ≥99% · N = a day <99% (→ HOLD (Avail)) · 'not yet evaluated (k/3 days)' = availability "
               "data incomplete, KPI Status not downgraded"),
+    ("KPI Status H-1..H-3", "KPI-only evaluation of that day (no Avail rule / cell-down override); HOLD (Avail) appears only "
+                            "in KPI Status + Priority. PASS streak counts these daily KPI results"),
     (None, None),
     ("Hygiene Class", None),
     ("Admin/Doc", "00 Clear · 01.4 MR on Discovery No Data · 07 AOR No Photo (data/document)"),

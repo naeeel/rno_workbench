@@ -1937,7 +1937,7 @@ class Workbench(tk.Tk):
             sumber = (sumber or []) + [("Multi-hari", f"KPI Status H-1 = {tg[0] if tg else tgl}, H-2 = {tg[1] if len(tg) > 1 else '?'}, "
                                                       f"H-3 = {tg[2] if len(tg) > 2 else '?'}; PASS streak dihitung s/d 7 hari; "
                                                       "Stabil = PASS ≥ 3 hari berturut-turut; hari tanpa data = NO DATA; "
-                                                      "H-2/H-3 = penilaian KPI hari itu tanpa syarat Avail")]
+                                                      "H-1/H-2/H-3 = penilaian KPI hari itu saja tanpa syarat Avail; HOLD (Avail) hanya di KPI Status utama + Priority")]
             # dampak opsi L700 = LB: hitung ulang dengan opsi dibalik (diam), tampilkan site yang statusnya berubah
             try:
                 alt = hitung(not l700, lambda *a: None)[0]
@@ -1971,7 +1971,22 @@ class Workbench(tk.Tk):
                     sumber = (sumber or []) + [("Avail vs cell down", f"{bd['n_sama']}/{bd['n_site']} site status sama; beda: "
                                                 + (", ".join(f"{k} {n}" for k, n in bd["sebab"].items()) or "-")
                                                 + ". lock manual = cell down tapi Unavail.Dur.Sys ≈ 0 s (Sys tidak menghitung lock); "
-                                                "sistem = Avail < ambang tanpa cell down (mati sebagian hari)")]
+                                                "sistem = Avail < ambang tanpa cell down (mati sebagian hari); Pola site-wide "
+                                                "(power/TX) = semua band turun % sama di hari yang sama")]
+                    # F9-7: calon pengecualian band (lock manual) — siap salin, TIDAK ditulis otomatis (menunggu PIC)
+                    lk = bd["lock"][bd["lock"]["site"].isin(set(hasil["Site"].astype(str)))]
+                    baris = WP.baris_pengecualian(lk)
+                    if baris:
+                        n_p = int(lk["persisten"].sum())
+                        log.warning("Lock manual (cell down + Unavail.Dur.Sys = 0): %d band di %d site (%d persisten) — calon "
+                                    "data/workable_band_pengecualian.csv, lihat sheet Source; tidak ditulis otomatis",
+                                    len(lk), lk["site"].nunique(), n_p)
+                        sumber = sumber + [("Lock manual → pengecualian?",
+                                            f"{len(lk)} band di {lk['site'].nunique()} site ({n_p} persisten semua hari, di atas). "
+                                            "Salin baris yang dikonfirmasi PIC ke data/workable_band_pengecualian.csv "
+                                            "(kepala: site,band,alasan) — app TIDAK menulis otomatis. 'sementara … site-wide' "
+                                            "= seluruh site mati hari itu, kemungkinan bukan lock band")] + \
+                            [("", b) for b in baris]
                 d0, d1, nh = cd["rentang"]
                 kcd = WD.kol_cell_down(cd["rentang"][2])
                 n_cd = int(hasil[kcd].notna().sum()) if kcd in hasil else 0

@@ -224,7 +224,8 @@ def ringkas_cell_down(df_h1: pd.DataFrame, df_semua: pd.DataFrame, tanggal: str,
 
 
 KOL_BANDING = ["Site", "Status Avail (Unavail.Dur.Sys)", "Status cell down", "Avail < ambang (band hari)",
-               "Cell down (band k/n @H-x)", "Unavail.Dur.Sys cell down (s)", "Integrity min", "Sebab"]
+               "Cell down (band k/n @H-x)", "Unavail.Dur.Sys cell down (s)", "Integrity min", "Sebab", "Pola"]
+TOL_POLA = 0.5          # poin %: semua band site turun dengan % 'sama' pada hari yang sama → site-wide (power/TX)
 
 
 def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pengecualian: dict | None = None) -> dict:
@@ -234,8 +235,12 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
       - 'lock manual': cell down tetapi Unavail.Dur.Sys ≈ 0 s → cell dimatikan/di-lock operator, counter Sys tidak menghitung;
       - 'sistem (gangguan sebagian hari)': Avail < ambang tanpa cell down → cell mati sebagian hari, counter tidak nol;
       - 'sistem (cell down, Avail band tetap ≥ ambang)': jarang — Unavail tercatat tapi band banyak cell;
-      - '+ integrity < 100%': ada baris site di jendela dengan Integrity < 100% (jam hilang; counter/Unavail parsial)."""
-    kosong = dict(ada=False, sheet=pd.DataFrame(columns=KOL_BANDING), n_site=0, n_sama=0, sebab={})
+      - '+ integrity < 100%': ada baris site di jendela dengan Integrity < 100% (jam hilang; counter/Unavail parsial).
+    F9-7: kolom Pola ('site-wide (power/TX) @H-x' bila semua band site turun dengan % sama (selisih ≤ TOL_POLA) atau semua
+    cell semua band mati pada hari yang sama; selain itu 'per band/cell') dan lock = calon baris pengecualian (site, band,
+    alasan) dari cell down + Unavail.Dur.Sys = 0 di SEMUA site (termasuk yang statusnya sama)."""
+    kosong = dict(ada=False, sheet=pd.DataFrame(columns=KOL_BANDING), n_site=0, n_sama=0, sebab={},
+                  lock=pd.DataFrame(columns=["site", "band", "alasan", "persisten"]))
     if jendela is None or jendela.empty or UNAVAIL not in jendela or jendela[UNAVAIL].notna().sum() == 0:
         return kosong
     from core.workable_daily import band_group
@@ -249,19 +254,49 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
     hx = lambda x: f"H-{(t0 - pd.Timestamp(x)).days + 1}"  # noqa: E731
     av = avail_long(d)
     av["pct"] = av["up_s"] / av["periode_s"] * 100
-    rendah = av[av["pct"] < ambang].sort_values(["site", "date"], ascending=[True, False])
+    av["_b"] = pd.to_numeric(av["band"], errors="coerce")
+    rendah = av[av["pct"] < ambang].sort_values(["site", "date", "_b"], ascending=[True, False, True])
     t_av = rendah.groupby("site").apply(lambda g: ", ".join(f"L{b} {p:.1f}% {hx(x)}" for b, p, x in
                                                              zip(g["band"], g["pct"], g["date"])), include_groups=False)
+    # F9-7 Pola: hari dengan SEMUA band site turun bersama (Avail: semua < ambang & selisih ≤ TOL_POLA poin; cell down: semua
+    # cell semua band mati) = site-wide (power/TX); selain itu per band/cell
+    sw = {}
+    for (s, x), g in av.groupby(["site", "date"]):
+        if (g["pct"] < ambang).all() and g["pct"].max() - g["pct"].min() <= TOL_POLA:
+            sw.setdefault(s, set()).add(x)
     cdd = cell_down(d)
     d["d"] = pd.to_datetime(d["date"]).dt.strftime("%Y-%m-%d")
     un = cdd.merge(d[["d", "ne", "cell", UNAVAIL]], left_on=["date", "ne", "cell"], right_on=["d", "ne", "cell"], how="left")
     n_cell = d.groupby(["site", "band", "d"])["cell"].nunique()
+    n_site_hari = d.groupby(["site", "d"])["band"].unique().to_dict()                     # band yang ada per site per hari
     t_cd = {}
     for s, g in cdd.groupby("site"):
         k = g.groupby(["date", "band"])["cell"].nunique()
         t_cd[s] = ", ".join(f"L{b} {k[(x, b)]}/{n_cell.get((s, b, x), k[(x, b)])} @{hx(x)}"
                             for x in sorted(k.index.get_level_values(0).unique(), reverse=True)
                             for b in sorted(k.loc[x].index, key=lambda v: int(v)))
+        for x in k.index.get_level_values(0).unique():
+            semua_b = set(n_site_hari.get((s, x), ()))
+            if semua_b and all(k.get((x, b), 0) >= n_cell.get((s, b, x), 1) for b in semua_b):
+                sw.setdefault(s, set()).add(x)
+    pola = lambda s: (f"site-wide (power/TX) @{', '.join(hx(x) for x in sorted(sw[s], reverse=True))}"  # noqa: E731
+                      if s in sw else "per band/cell")
+    # F9-7 calon pengecualian: band dengan cell down + Unavail.Dur.Sys = 0 (lock manual), semua site — TIDAK ditulis otomatis
+    lk = un[un[UNAVAIL].fillna(-1).eq(0)]
+    n_hr = d["d"].nunique()
+    lock = []
+    for (s, b), g in lk.groupby(["site", "band"]):
+        hr = sorted(g["date"].unique(), reverse=True)
+        kn = max(g.groupby("date")["cell"].nunique().items(), key=lambda t: t[1])
+        sifat = (f"persisten {len(hr)}/{n_hr} hari" if len(hr) >= n_hr else
+                 f"sementara {len(hr)}/{n_hr} hari" + (" site-wide - bukan lock band?" if set(hr) <= sw.get(s, set()) else ""))
+        lock.append({"site": s, "band": f"L{b}", "alasan": f"lock manual? cell down {kn[1]}/{n_cell.get((s, b, kn[0]), kn[1])} @"
+                     f"{'/'.join(hx(x) for x in hr)} Unavail.Dur.Sys 0 s; {sifat} (s/d {tanggal}) - menunggu konfirmasi PIC",
+                     "_p": len(hr) >= n_hr})
+    lock = pd.DataFrame(lock, columns=["site", "band", "alasan", "_p"])
+    if len(lock):                                                   # persisten dulu (calon pengecualian paling kuat)
+        lock = lock.assign(_b=lock["band"].str[1:].astype(int)).sort_values(["_p", "site", "_b"], ascending=[False, True, True])
+    lock = lock.rename(columns={"_p": "persisten"}).drop(columns="_b", errors="ignore").reset_index(drop=True)
     integ = d.groupby("site")["integrity"].min() if "integrity" in d else pd.Series(dtype=float)
     s_av, s_cd = set(t_av.index), set(t_cd)
     baris, sebab = [], {}
@@ -279,10 +314,20 @@ def banding_avail(jendela: pd.DataFrame, tanggal: str, ambang: float = 99.0, pen
                       "Status cell down": "ya" if s in s_cd else "tidak", "Avail < ambang (band hari)": t_av.get(s),
                       "Cell down (band k/n @H-x)": t_cd.get(s),
                       "Unavail.Dur.Sys cell down (s)": ", ".join(f"{v:g}" for v in sorted(set(u.dropna()))) if len(u) else None,
-                      "Integrity min": None if pd.isna(im) else f"{im * 100:.0f}%", "Sebab": sb})
+                      "Integrity min": None if pd.isna(im) else f"{im * 100:.0f}%", "Sebab": sb, "Pola": pola(s)})
     n_site = d["site"].nunique()
     return dict(ada=True, sheet=pd.DataFrame(baris, columns=KOL_BANDING), n_site=n_site, n_sama=n_site - len(baris),
-                sebab=sebab)
+                sebab=sebab, lock=lock)
+
+
+def baris_pengecualian(lock: pd.DataFrame) -> list[str]:
+    """[F9-7] Baris CSV 'site,band,alasan' siap salin ke data/workable_band_pengecualian.csv (tidak ditulis otomatis)."""
+    import csv as _csv
+    buf = io.StringIO()
+    w = _csv.writer(buf, lineterminator="\n")
+    for _, r in (lock if lock is not None else pd.DataFrame()).iterrows():
+        w.writerow([r["site"], r["band"], r["alasan"]])
+    return buf.getvalue().splitlines()
 
 
 def avail_long(df: pd.DataFrame, sumber: str = "PRS Workable") -> pd.DataFrame:
