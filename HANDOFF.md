@@ -43,7 +43,7 @@ Satu-satunya catatan serah terima (status, keputusan, temuan, riwayat). Cara pak
 | `tests/run_gates_f7.py` | 11 | – | 0 |
 | `tests/run_gates_f8.py` | 6 | – | 0 |
 | `tests/run_gates_f9.py` | 5 | – | 0 |
-| `tests/run_gates_f10.py` | 8 | – | 0 |
+| `tests/run_gates_f10.py` | 10 | – | 0 |
 
 Sebab PENDING: G1.5 butuh `Workable_Status_V2.xlsx` · G2.5 & G3.1 (→ G3.3/G3.5/G3.10) butuh **Hygiene Report** (belum ada
 di laptop) · G4.5 tinjauan RNO atas draf KWG-1082 · G4.21 kesetaraan PMOWS vs PRS (menunggu tarikan PMOWS 8 Okt) ·
@@ -67,6 +67,7 @@ Mode gerbang data besar (dicetak di keluaran gerbang): G2.2, G3.4, G4.14 memakai
 7. Pensiun app lama (satu hari kerja penuh tanpa app lama).
 8. **Konfirmasi PIC lock manual** → salin baris yang disetujui dari sheet Source ("Lock manual → pengecualian?") ke
    `data/workable_band_pengecualian.csv` (app tidak menulis otomatis). Template 4G_Workable_Daily baru sudah dipakai (16 Okt).
+10. **Siteref W40** (Mapping Cell name to Sector) → diff W36→W40, W36 cadangan, regresi Workable 15 Okt + draf CKG-0081 (berkas belum ada di laptop).
 9. **RNO_KPI_Trend v1.1.3** → salin utuh ke `core/kpi_trend/rno_kpi_trend.py` (sekarang v1.1.2), perbarui `SUMBER_VERSI`, jalankan G10.5.
 
 ## F10 — uji ZMG_Harian 15 Okt: inbox, 5G_TA, label ASM, alarm SSH, mesin hitung tunggal, daftar site hygiene (16 Okt 2026)
@@ -120,6 +121,24 @@ disaring ke 10 site uji (preamble & kepala asli); CSV utuh lewat `test_data_path
   PRS (objek 4G_ASM) / MML `LST SECTOREQM` di eNodeB tsb.
 - **Review 0.16-F9** (KPI Status H-1 tanpa syarat Avail, kolom Pola site-wide, daftar kandidat pengecualian band) sudah
   dikerjakan: commit f8753b1 (F9-7).
+
+### F10 lanjutan 2 (review c72b035/9031a69/1faf474 diterima, 16 Okt malam)
+- **kpi_trend v1.1.3 MASIH TERTUNDA**: `D:\KERJA\testing app\awikwok\rno_kpi_trend.py` tetap v1.1.2 (md5 8210174613bb…,
+  `VERSION = "1.1.2"`, diubah 15 Okt 13:34); pencarian seluruh D:\ dan C:\Users\Nhael untuk `VERSION = "1.1.3"` / md5
+  759586a9… nihil. Build exe tidak dijalankan (exe dari v1.1.2 tetap).
+- **Siteref W40 TERTUNDA**: berkas "Mapping Cell name to Sector_XLSmart_Huawei" W40 tidak ada di laptop (hanya W36_20260907 di
+  D:\KERJA\reference). Diff W36→W40 + regresi Workable 15 Okt / draf CKG-0081 menunggu berkasnya.
+- **F10-11 draf SSH dua vonis**: `core/ssh/vonis_profil.py` + `data/ssh_vonis_profil.csv`. Kolom 'Vonis S1..' = laporan
+  (profil_ssh_4g_EXP.csv, seperti sebelumnya, dasar hitungan PASS/NOT PASS); 'Ambang PIC' + 'Vonis PIC S1..' = ambang toleransi
+  reviewer DIBACA dari data/workable_daily_ambang.csv (LOWBAND→L850/L900, MIDBAND_18→L1800, MIDBAND_21→L2100, HIGHBAND→L2300;
+  CQI >7, Rank2 >20%, QPSK <50%, SE >1,1/1,5/1,5/1,9); KPI tanpa ambang PIC '-'. Baris 4 sheet: jumlah KPI×sektor PASS di PIC tapi
+  NOT PASS di laporan. Profil ketiga (mis. SEMB): satu berkas `data/ssh_vonis/SEMB.csv` (kpi,ambang) → otomatis ikut. Tabel UI:
+  kolom 'Vonis PIC'. G10.9 memakai `CONTOH_Draf_SSH_4G_KPI_JAW-JK-CKG-0081.xlsx` (angka rekaan): SE MIDBAND_18 1,36–1,40 →
+  laporan NOT PASS (>1,5) & PIC NOT PASS (>1,5); SE MIDBAND_21 1,42–1,47 → laporan NOT PASS (>1,7) & PIC NOT PASS (>1,5);
+  ringkasan 0 (tidak ada KPI×sektor yang PASS PIC tapi NOT PASS laporan di contoh itu).
+- **F10-12** CSV `ASM_temuan_baru_<tgl>.csv` (Site, Cell Name, Local cell ID, ASM imbalance (dB), Tanggal) di samping hygiene
+  mentah, dari sheet ASM vs tracker status 'temuan baru'. 15 Okt: 14 cell di 10 site (`state\output\hygiene_mentah\2026-10-15\
+  ulang_F10c\`) — mis. KWG-2071 LC4 19,4 / LC7 16,5, CKG-8232 LC5 12,8, MGW-0727 LC9 10,8.
 
 ## F9 — Workable: cell down, Avail dari CSV, Source (15–16 Okt 2026)
 Commit: F9-1 2921038 · F9-2 60466d3 · F9-3 24b8980 (review user 16 Okt: diterima) · F9-4 c9d2fe9 · F9-5 afaa4f5 · F9-6 (versi 0.16-F9).
