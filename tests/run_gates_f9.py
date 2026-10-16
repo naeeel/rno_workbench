@@ -66,7 +66,11 @@ def workable(csv_files, pengecualian=None, n_av=3):
     return WD.engineering(h).set_index("Site"), cd, h
 
 
-@gate("G9.1", "Cell down (Integrity terisi, semua counter 0, PRB.DL.Avail 0) → HOLD (Avail), bukan NO DATA; = acuan fixCellDown 13 Okt")
+TAMBAHAN_F94 = {"JAW-JB-CKR-8573", "JAW-JB-KWG-1940", "JAW-JB-CKR-1384"}   # cell down hanya H-2/H-3 (11–12 Okt)
+
+
+@gate("G9.1", "Cell down H-1..H-3 (Integrity terisi, semua counter 0, PRB.DL.Avail 0) → HOLD (Avail), bukan NO DATA; "
+              "= acuan fixCellDown 13 Okt + 3 site H-2/H-3 (F9-4)")
 def g_cell_down():
     import pandas as pd
     from core import workable_daily as WD, workable_prs as WP
@@ -74,18 +78,48 @@ def g_cell_down():
     fs = sorted(F9.glob("4G_Workable_Daily_IP*.csv"))
     e, cd, h = workable(fs, pengecualian={})
     ref = pd.read_excel(ACUAN, sheet_name="Priority").set_index("Site")
-    pasang = [("KPI Status", "KPI Status"), ("Priority Class", "Priority Class"), ("Avail", "Avail"),
-              ("Cell down H-1", "Cell down H-1 (PRB.Avail=0, semua counter 0)"), ("Cell down hari", "Cell down hari (11–13 Okt)"),
-              ("KPI Status band aktif", "KPI Status band aktif"), ("SE HB TDD-sensitive", "SE HB TDD-sensitive"),
-              ("PASS streak", "PASS streak"), ("KPI Status H-1", "KPI Status H-1"), ("Status (spesifikasi 8 Okt)",
-                                                                                    "Status (spesifikasi 8 Okt)")]
+    kcd = WD.kol_cell_down(3)
+    if kcd not in e.columns or "Cell down H-1" in e.columns:
+        bad.append(f"kolom {kcd} tidak ada / kolom lama masih ada")
+    # F9-4: 3 site tambahan (cell down hanya H-2/H-3) → HOLD (Avail); site lain = acuan. Kolom yang ikut override dibanding
+    # hanya pada site non-tambahan; PASS streak / TDD-sensitive / H-1 / profil = status sebelum override → semua site = acuan.
+    lain = ref.index.difference(sorted(TAMBAHAN_F94))
+    pasang = [("KPI Status", "KPI Status", lain), ("Priority Class", "Priority Class", lain),
+              ("Cell down hari", "Cell down hari (11–13 Okt)", lain),
+              ("KPI Status band aktif", "KPI Status band aktif", lain), ("SE HB TDD-sensitive", "SE HB TDD-sensitive", ref.index),
+              ("PASS streak", "PASS streak", ref.index), ("KPI Status H-1", "KPI Status H-1", lain),
+              ("Status (spesifikasi 8 Okt)", "Status (spesifikasi 8 Okt)", ref.index)]
     teks = lambda s: s.astype(object).where(s.notna(), "").astype(str).str.replace(r"\.0$", "", regex=True)  # noqa: E731
     if set(e.index) != set(ref.index):
         bad.append(f"site beda: {sorted(set(e.index) ^ set(ref.index))[:5]}")
-    for a, b in pasang:
-        x, y = teks(e[a].reindex(ref.index)), teks(ref[b])
+    for a, b, idx in pasang:
+        x, y = teks(e[a].reindex(idx)), teks(ref[b].reindex(idx))
         if (x != y).any():
             bad.append(f"{a}: {int((x != y).sum())} site beda (mis. {list(x[x != y].index[:3])})")
+    # Avail: site cell down → 'N · cell down H-x[, …] (PRB.Avail=0)'; lainnya = acuan
+    av_ref, av_e = teks(ref["Avail"]), teks(e["Avail"])
+    for s in ref.index:
+        v = av_e[s]
+        harap = av_ref[s] if not (av_ref[s].startswith("N · cell down") or s in TAMBAHAN_F94) else None
+        if (harap is not None and v != harap) or (harap is None and not (v.startswith("N · cell down H-") and v.endswith(
+                "(PRB.Avail=0)"))):
+            bad.append(f"Avail {s}: {v}")
+            break
+    # Kolom 'Cell down H-1..H-3': bagian @H-1 = kolom acuan 'Cell down H-1' (band k/n)
+    for s in ref.index:
+        v = e.at[s, kcd]
+        h1 = ", ".join(sorted((p.replace(" @H-1", "") for p in str(v).split(", ") if p.endswith("@H-1")),
+                              key=lambda p: int(p.split(" ")[0][1:]))) if pd.notna(v) else ""
+        r1 = ref.at[s, "Cell down H-1 (PRB.Avail=0, semua counter 0)"]
+        r1 = ", ".join(sorted(str(r1).split(", "), key=lambda p: int(p.split(" ")[0][1:]))) if pd.notna(r1) else ""
+        if h1 != r1 or (s in TAMBAHAN_F94) != (pd.notna(v) and not h1):
+            bad.append(f"{kcd} {s}: {v!r} vs acuan H-1 {r1!r}")
+            break
+    for s in TAMBAHAN_F94:                                   # KPI Status H-1 = status tampil hari dinilai (seperti acuan)
+        if e.at[s, "KPI Status H-1"] != "HOLD (Avail)" or "2/3 hari" not in str(e.at[s, "Cell down hari"]):
+            bad.append(f"{s}: H-1 {e.at[s, 'KPI Status H-1']} hari {e.at[s, 'Cell down hari']}")
+    if e.at["JAW-JB-CKR-8573", kcd] != "L2300 1/3 @H-2, L2300 1/3 @H-3":
+        bad.append(f"CKR-8573: {e.at['JAW-JB-CKR-8573', kcd]!r}")
     # Failed KPI: acuan menghitung selisih dari SE yang sudah dibulatkan (KWG-2080 22,5% vs 22,4% app) → banding tanpa angka %
     norm = lambda s: teks(s).str.replace(r"below [\d.]+%", "below ?", regex=True)  # noqa: E731
     fk = norm(e["Failed KPI (value vs threshold)"].reindex(ref.index)) != norm(ref["Failed KPI (value vs threshold)"])
@@ -112,10 +146,15 @@ def g_cell_down():
     if WP.pengecualian_band() != {}:
         bad.append("data/workable_band_pengecualian.csv harus kosong secara default")
     pc = e["Priority Class"].value_counts().to_dict()
-    return ("PASS", f"CSV 11–13 Okt IP69+IP197: {n_hold} site HOLD (Avail) (cell down H-1), {n_nd} NO DATA (KWG-0065 'tidak ada "
-                    f"di CSV PRS — cek objek NE'); per site = acuan (KPI Status, Priority, Avail, Cell down H-1/hari, band aktif, "
-                    f"TDD-sensitive, PASS streak); sheet Cell down {len(a_)} cell = acuan; Priority {pc}; pengecualian band "
-                    "TGR-0090 L2300 → tidak HOLD") if not bad and (n_hold, n_nd) == (14, 1) else \
+    tamb = sorted(s for s in e.index[e["KPI Status"] == "HOLD (Avail)"] if ref.at[s, "KPI Status"] != "HOLD (Avail)")
+    if set(tamb) != TAMBAHAN_F94:
+        bad.append(f"site HOLD tambahan {tamb}")
+    asal = {s: f"{ref.at[s, 'KPI Status']}/{str(ref.at[s, 'Priority Class'])[:2]}" for s in tamb}
+    return ("PASS", f"CSV 11–13 Okt IP69+IP197: {n_hold} site HOLD (Avail) (cell down H-1..H-3; acuan H-1 saja 14, tambahan "
+                    f"{asal}), {n_nd} NO DATA (KWG-0065); site lain = acuan (KPI Status, Priority, Avail, cell down @H-1, band "
+                    f"aktif); PASS streak/TDD/profil = acuan untuk semua site; sheet Cell down {len(a_)} cell = acuan; "
+                    f"Priority {pc}; pengecualian band TGR-0090 L2300 → tidak HOLD") \
+        if not bad and (n_hold, n_nd) == (17, 1) else \
         ("FAIL", "; ".join(bad[:4]) or f"HOLD (Avail) {n_hold}, NO DATA {n_nd}")
 
 
@@ -157,10 +196,10 @@ def g_avail_csv():
     t = Path(tempfile.mkdtemp())
     e0, _, _ = workable(sorted(F9.glob("4G_Workable_Daily_IP*.csv")), pengecualian={})
     site_uji = next(s for s in e0.index if e0.at[s, "KPI Status"] == "PASS" and pd.notna(e0.at[s, "SE L1800"])
-                    and pd.isna(e0.at[s, "Cell down H-1"]))
+                    and pd.isna(e0.at[s, WD.kol_cell_down(3)]))
     fs = _csv_unavail(t, {(site_uji, "18", "2026-10-12"): 3600})          # L1800 95,8% di H-2
     e, cd, h = workable(fs, pengecualian={})
-    lengkap = e[e["Cell down H-1"].isna() & e["KPI Status"].ne("NO DATA")]
+    lengkap = e[e[WD.kol_cell_down(3)].isna() & e["KPI Status"].ne("NO DATA")]
     n_y = int(lengkap["Avail"].eq("Y (3/3 hari)").sum())
     if site_uji in e.index:
         if e.at[site_uji, "KPI Status"] != "HOLD (Avail)" or not str(e.at[site_uji, "Avail"]).startswith("N") \
@@ -168,9 +207,9 @@ def g_avail_csv():
             bad.append(f"{site_uji}: {e.at[site_uji, 'KPI Status']} {e.at[site_uji, 'Avail']}")
     else:
         bad.append(f"{site_uji} tidak ada di hasil")
-    n_cd = int(e["Avail"].eq(WD.CELL_DOWN_AVAIL).sum())
-    if n_y < 0.8 * len(lengkap) or n_cd != 14:
-        bad.append(f"Avail Y 3/3 {n_y}/{len(lengkap)} site lengkap, cell down {n_cd} (harus 14 — Unavail tidak menggantikan deteksi)")
+    n_cd = int(e["Avail"].astype(str).str.startswith("N · cell down H-").sum())
+    if n_y < 0.8 * len(lengkap) or n_cd != 17:
+        bad.append(f"Avail Y 3/3 {n_y}/{len(lengkap)} site lengkap, cell down {n_cd} (harus 17 — Unavail tidak menggantikan deteksi)")
     # arsip: ingest CSV ber-Unavail → avail_hari dari arsip = avail_long dari CSV
     for f in fs:
         A.ingest_csv(f, t / "kpi", log=q)
@@ -190,7 +229,7 @@ def g_avail_csv():
         bad.append("UI tidak menyimpan CSV Workable ke arsip")
     shutil.rmtree(t, ignore_errors=True)
     return ("PASS", f"CSV 3 hari + L.Cell.Unavail.Dur.Sys: Avail 'Y (3/3 hari)' untuk {n_y}/{len(lengkap)} site lengkap tanpa cell "
-                    f"down; {site_uji} L1800 95,8% H-2 → HOLD (Avail); cell down tetap 14 site (Unavail tidak menangkap lock "
+                    f"down; {site_uji} L1800 95,8% H-2 → HOLD (Avail); cell down tetap 17 site (Unavail tidak menangkap lock "
                     f"manual); arsip (source=PRS, 4G 1d) = CSV untuk {len(a_csv)} site×band×hari; UI menyimpan CSV ke arsip") \
         if not bad else ("FAIL", "; ".join(bad[:4]))
 

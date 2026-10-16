@@ -1953,11 +1953,13 @@ class Workbench(tk.Tk):
                 lembar_cd = cd["sheet"][cd["sheet"]["Site"].isin(set(hasil["Site"].astype(str)))]
                 ekstra = [("Cell down", lembar_cd)]
                 d0, d1, nh = cd["rentang"]
-                n_cd = int(hasil["Cell down H-1"].notna().sum()) if "Cell down H-1" in hasil else 0
+                kcd = WD.kol_cell_down(cd["rentang"][2])
+                n_cd = int(hasil[kcd].notna().sum()) if kcd in hasil else 0
                 sumber = (sumber or []) + [
                     ("Cell down", f"cell dengan Integrity terisi, L.ChMeas.PRB.DL.Avail = 0 dan SEMUA counter = 0 = cell tidak "
-                                  f"melayani sepanjang hari (bukan data hilang) → ≥1 cell down di H-1 = HOLD (Avail), Avail "
-                                  f"'{WD.CELL_DOWN_AVAIL}'. {n_cd} site; {len(lembar_cd)} cell di sheet 'Cell down' "
+                                  f"melayani sepanjang hari (bukan data hilang) → ≥1 cell down di H-1..H-{nh} = HOLD (Avail) "
+                                  f"(konsisten dengan Avail ≥99% H-1..H-3), Avail 'N · cell down H-x (PRB.Avail=0)'. {n_cd} site; "
+                                  f"{len(lembar_cd)} cell di sheet 'Cell down' "
                                   f"(jendela {d0} s/d {d1}, {nh} hari). 'KPI Status band aktif' = penilaian KPI dari band hidup "
                                   "saja. L.Cell.Unavail.Dur.Sys tidak menangkap lock manual, jadi deteksi ini tetap jalan. "
                                   "Band yang sengaja dimatikan: data/workable_band_pengecualian.csv"),

@@ -177,17 +177,28 @@ def band_group(b) -> str | None:
     return "LB" if t == "700" else BAND_GROUP.get(t)
 
 
-CELL_DOWN_AVAIL = "N · cell down H-1 (PRB.Avail=0)"
+CELL_DOWN_AVAIL = "N · cell down H-1 (PRB.Avail=0)"           # contoh (hanya H-1); umum: avail_cell_down(['H-1', 'H-2'])
+
+
+def avail_cell_down(label: list[str]) -> str:
+    return f"N · cell down {', '.join(label)} (PRB.Avail=0)"
+
+
+def kol_cell_down(n_hari: int) -> str:
+    """Nama kolom 'Cell down H-1..H-n' (F9-4; dulu 'Cell down H-1')."""
+    return f"Cell down H-1..H-{max(1, int(n_hari or 1))}"
 
 
 def terapkan_cell_down(hasil: pd.DataFrame, pb: pd.DataFrame, cd: dict, ambang: dict, tracker=None, log=print) -> pd.DataFrame:
-    """[F9-1] Site dengan ≥1 cell down di H-1 (workable_prs.ringkas_cell_down) → Status 'Tidak stabil' (HOLD (Avail)),
-    Avail 'N · cell down H-1 (PRB.Avail=0)', kolom Cell down H-1 / Cell down hari / Status band aktif. Band mati sebagian
+    """[F9-1, F9-4] Site dengan ≥1 cell down di H-1..H-n (workable_prs.ringkas_cell_down; konsisten dengan aturan Avail PIC
+    ≥99% H-1..H-3) → Status 'Tidak stabil' (HOLD (Avail)), Avail 'N · cell down H-1, H-2 (PRB.Avail=0)', kolom
+    'Cell down H-1..H-n' (band k/n @H-x) / Cell down hari / Status band aktif (dari data H-1). Band mati sebagian
     dulu tersembunyi (rasio hanya dari cell hidup → bisa PASS), band mati penuh dulu NO DATA. Status band aktif = penilaian
     KPI hanya dari band yang hidup ('— (site down)' bila semua band mati); Failed/Missing KPI ikut penilaian band aktif."""
     per = cd.get("site", {})
     out = hasil.copy()
-    for c in ("Cell down H-1", "Cell down hari", "Status band aktif"):
+    kol_cd = kol_cell_down(cd.get("rentang", (None, None, 1))[2])
+    for c in (kol_cd, "Cell down hari", "Status band aktif"):
         out[c] = None
     if not per or out.empty:
         return out
@@ -214,12 +225,12 @@ def terapkan_cell_down(hasil: pd.DataFrame, pb: pd.DataFrame, cd: dict, ambang: 
         out.at[i, "Status band aktif"] = ba
         asli[r["Site"]] = r["Status"]           # status sebelum override (pembanding @TDD; kolom 'Status (profil)' tetap)
         out.at[i, "Status"] = "Tidak stabil"
-        out.at[i, "Avail"] = CELL_DOWN_AVAIL
-        out.at[i, "Cell down H-1"] = info["h1"]
+        out.at[i, "Avail"] = avail_cell_down(info["label"])
+        out.at[i, kol_cd] = info["h13"]
         out.at[i, "Cell down hari"] = info["hari"]
     d0, d1, nh = cd.get("rentang", (None, None, 0))
-    log(f"cell down (semua counter 0 & PRB.DL.Avail = 0, Integrity terisi): {n} site dengan ≥1 cell down H-1 → HOLD (Avail); "
-        f"rentang CSV {d0} s/d {d1} ({nh} hari)")
+    log(f"cell down (semua counter 0 & PRB.DL.Avail = 0, Integrity terisi): {n} site dengan ≥1 cell down di H-1..H-{nh} → "
+        f"HOLD (Avail); jendela {d0} s/d {d1} ({nh} hari)")
     out.attrs.update(hasil.attrs)
     out.attrs["cell_down_rentang"] = (d0, d1, nh)
     out.attrs["status_asli"] = asli
@@ -792,7 +803,8 @@ LEGEND = [
     (LABEL_KELAS["KPI belum ada"], "No daily KPI for the date, or availability data H-1..H-3 missing (see Missing KPI) "
                                    "— pull data first"),
     (LABEL_KELAS["Jangan submit"], "QPSK ratio ≥ 50% on any band — do not submit"),
-    (LABEL_KELAS["Tidak stabil"], "Availability < 99% on any band on any of H-1..H-3, or ≥1 cell down on H-1 (all counters 0, "
+    (LABEL_KELAS["Tidak stabil"], "Availability < 99% on any band on any of H-1..H-3, or ≥1 cell down on any of H-1..H-3 "
+                                  "(all counters 0, "
                                   "PRB.DL.Avail = 0) — do not submit"),
     (None, None),
     ("KPI Status", None),
@@ -800,7 +812,8 @@ LEGEND = [
     ("MARGINAL", f"≤{HAMPIR_MAX_GAGAL} KPI × band fail, each gap ≤{HAMPIR_MAX_GAP:.0%} from threshold"),
     ("FAIL", "More failures or larger gap"),
     ("HOLD (QPSK)", "QPSK ≥ 50%"),
-    ("HOLD (Avail)", "Availability < 99% on a band on any of H-1..H-3, or ≥1 cell down on H-1 (see 'Cell down H-1' and sheet "
+    ("HOLD (Avail)", "Availability < 99% on a band on any of H-1..H-3, or ≥1 cell down on any of H-1..H-3 (see 'Cell down "
+                     "H-1..H-3' and sheet "
                      "'Cell down'; 'KPI Status band aktif' = KPI of the live bands only)"),
     ("NO DATA", "Site/cell not in the PRS result (check NE objects), or at least one KPI × band missing"),
     ("Avail", "Y (3/3 days) = stable ≥99% · N = a day <99% (→ HOLD (Avail)) · 'not yet evaluated (k/3 days)' = availability "

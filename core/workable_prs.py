@@ -179,8 +179,10 @@ def cell_down(df: pd.DataFrame) -> pd.DataFrame:
 def ringkas_cell_down(df_h1: pd.DataFrame, df_semua: pd.DataFrame, tanggal: str,
                       pengecualian: dict | None = None) -> dict:
     """Ringkasan per site untuk Workable: {'site': {...}, 'sheet': DataFrame, 'rentang': (d0, d1, n_hari)}.
-    per site (hanya site dengan ≥1 cell down di H-1): h1 'L850 2/3, …' (k cell mati / n cell band itu di H-1), hari 'L850 1/3
-    hari, …' (hari dengan ≥1 cell mati di rentang CSV), penuh {band mati semua di H-1}. Band di tabel pengecualian dilewati."""
+    F9-4 (konsisten dengan aturan Avail PIC ≥99% H-1..H-3): per site dengan ≥1 cell down di HARI MANA PUN pada jendela
+    H-1..H-n (df_semua = baris jendela): teks 'L850 2/3 @H-1, L1800 3/3 @H-2' (k cell mati / n cell band itu pada hari itu),
+    hari 'L850 1/3 hari, …', label ['H-1', 'H-2'], penuh {band mati semua di H-1} (untuk KPI band aktif = data H-1).
+    Band di tabel pengecualian dilewati."""
     from core.workable_daily import band_group
     pengecualian = pengecualian or {}
     semua = df_semua if df_semua is not None and len(df_semua) else df_h1
@@ -192,14 +194,23 @@ def ringkas_cell_down(df_h1: pd.DataFrame, df_semua: pd.DataFrame, tanggal: str,
     h1 = df_h1[df_h1["site"].notna() & df_h1["band"].notna()].copy()
     h1["lab"] = "L" + h1["band"].astype(str)
     n_cell = h1.groupby(["site", "lab"])["cell"].nunique()
+    sm = semua[semua["site"].notna() & semua["band"].notna()].copy()
+    sm["lab"] = "L" + sm["band"].astype(str)
+    sm["d"] = pd.to_datetime(sm["date"]).dt.strftime("%Y-%m-%d")
+    n_cell_hari = sm.groupby(["site", "lab", "d"])["cell"].nunique()
+    t0 = pd.Timestamp(tanggal)
+    lab_h = lambda d: f"H-{(t0 - pd.Timestamp(d)).days + 1}"  # noqa: E731
     per = {}
-    c1 = cd[cd["date"] == tanggal]
-    for s, part in c1.groupby("site"):
-        k = part.groupby("lab")["cell"].nunique()
-        hr = cd[cd["site"] == s].groupby("lab")["date"].nunique()
-        per[s] = dict(h1=", ".join(f"{b} {k[b]}/{int(n_cell.get((s, b), k[b]))}" for b in sorted(k.index)),
+    for s, part in cd.groupby("site"):
+        k = part.groupby(["date", "lab"])["cell"].nunique()
+        hari_urut = sorted(k.index.get_level_values(0).unique(), reverse=True)            # H-1 dulu
+        teks = ", ".join(f"{b} {k[(d, b)]}/{int(n_cell_hari.get((s, b, d), k[(d, b)]))} @{lab_h(d)}"
+                         for d in hari_urut for b in sorted(k.loc[d].index, key=lambda x: int(x[1:])))
+        hr = part.groupby("lab")["date"].nunique()
+        k1 = k.loc[tanggal] if tanggal in k.index.get_level_values(0) else pd.Series(dtype=int)
+        per[s] = dict(h13=teks, label=[lab_h(d) for d in hari_urut],
                       hari=", ".join(f"{b} {hr[b]}/{n_hari} hari" for b in sorted(hr.index)),
-                      penuh={b for b in k.index if k[b] >= int(n_cell.get((s, b), k[b]))},
+                      penuh={b for b in k1.index if k1[b] >= int(n_cell.get((s, b), k1[b]))},
                       bands=set(n_cell.loc[s].index) if s in n_cell.index.get_level_values(0) else set())
     sheet = pd.DataFrame(columns=["Site", "Band", "Cell Name", "Tanggal semua counter = 0", f"Jumlah hari (dari {n_hari})",
                                   "eNodeB Name"])
