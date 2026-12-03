@@ -1,24 +1,53 @@
-# RNO Workbench — version control lokal (tanpa remote). Lihat HANDOFF.md "Version control".
-# data kerja & hasil: arsip KPI, siteref, draf, log, settings
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Environment dan rahasia lokal
+.env
+.env.*
+!.env.example
+
+# RNO Workbench — data kerja & hasil: arsip KPI, siteref, draf, log, settings
 state/
 _state/
 _backup/
-__pycache__/
-*.py[cod]
-.venv/
-venv/
 *.tmp
 *.log
+*.bak
+*.swp
 ~$*
 
-# berkas data besar / hasil olahan
+# Cache dan hasil tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# File editor dan sistem operasi
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Berkas data besar / hasil olahan
 *.parquet
 *.parquet.tmp
 *.duckdb
 *.duckdb.wal
 GATE_F*.md
 
-# parquet ACUAN kecil yang dibutuhkan app & gerbang (bukan data kerja) — tetap dilacak
+# Parquet acuan kecil yang dibutuhkan app & gerbang (bukan data kerja) — tetap dilacak
 !data/indicator_catalog.parquet
 !ui/legacy/indicator_catalog.parquet
 !tests/golden_f1/legacy_ref/arsip/indicator_catalog.parquet
